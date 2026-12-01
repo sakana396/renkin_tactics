@@ -11,7 +11,7 @@ import (
 )
 
 // TestIT09Measure は手直し前後の比較用の試遊（DES-NG-23 案）。
-// TC-DES-NG-23-01 は制作記録の進路、02 は 3 章だけ進路と隊分けを変えた試案、03 は制作記録の進路で工夫 Bait を足した打ち手。
+// TC-DES-NG-23-01 は制作記録の進路、02 は 3 章だけ進路と隊分けを変えた試案、03 は制作記録の進路で工夫 Bait と HealItems（E-173）を足した打ち手、09 は 03 に爆弾を足した打ち手。
 func TestIT09Measure(t *testing.T) {
 	for _, tc := range []struct {
 		id                  string
@@ -43,6 +43,8 @@ func TestIT09Measure(t *testing.T) {
 						f.Hold = false
 						f.Bait = tc.bait
 						f.Bomb = tc.bomb
+						// 釣り役入りの打ち手（03・09）は、薬の選び方も正す（E-173）。01・02 は前の記録のまま。
+						f.HealItems = tc.bait
 						plan := autoPlan{Order: []string{"dain", "tori", "nemu", "aoi", "haru"}, Routes: [][]tactics.Pos{route}}
 						if revised && i == 2 {
 							plan.Groups = map[string]int{"dain": 0, "tori": 1, "nemu": 2, "aoi": 3, "haru": 4}

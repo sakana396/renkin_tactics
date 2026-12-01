@@ -3,7 +3,7 @@
 - 2026-11-25、Issue #235。対象は現在の data/alchemy。TC-DES-NG-23-01。
 - 各章を `NewCampaignAt` で独立に直接開始（前章の定義上の報酬・加入を含み、実際の前章プレイによる成長・消費は持ち越さない）、離脱、先頭から最大6人、seed 1〜20、最大40ターン。回復薬・杖を使う。爆弾・粘着瓶・剛力薬は使わない。
 - `smartAll` から Hold を外し、巻き戻しを使う。行動順はダイン・トーリ・ネム・アオイ・ハル。進路は順に 1章 (8,12)→(8,8)→(8,5)、2章 (4,10)→(4,7)→(8,3)、3章 (8,10)→(8,6)→(8,3)。各章制作記録の既存測定に合わせた。
-- `RENKIN_IT09_MEASURE=1 go test ./internal/core -run '^TestIT09Measure$' -v -count=1`。勝・負・時間切れはそれぞれ W・L・T、各セルは「結果/倒れた人数/ターン」。41 は40ターンを超えた時間切れ。倒れた人数は巻き戻し後の最終盤面。
+- `RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09Measure$' -v -count=1`。勝・負・時間切れはそれぞれ W・L・T、各セルは「結果/倒れた人数/ターン」。41 は40ターンを超えた時間切れ。倒れた人数は巻き戻し後の最終盤面。
 
 | seed | 1章 | 2章 | 3章 |
 |---:|---|---|---|
@@ -45,7 +45,7 @@
 
 TC-DES-NG-23-02。1・2章は以前と同じ。3章は各人を別の隊とし、各隊の進路を (12,2) とする。各人が進路点から距離4以内に来ると指揮官を目標にする。出撃・順序・道具・seed・巻き戻し・ターン上限は以前と同じ。東側から施設に近づく試案であり、隊分けと進路を同時に変えているため、それぞれの効果は分離できない。共通の打ち手は変更していない。
 
-`RENKIN_IT09_MEASURE=1 go test ./internal/core -run '^TestIT09Measure$/^TC-DES-NG-23-02$' -v -count=1`。形式は上表と同じ。1・2章の全セルは上表と一致した。
+`RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09Measure$/^TC-DES-NG-23-02$' -v -count=1`。形式は上表と同じ。1・2章の全セルは上表と一致した。
 
 | seed | 3章 | seed | 3章 |
 |---:|---|---:|---|
@@ -85,7 +85,7 @@ TC-DES-NG-23-02。1・2章は以前と同じ。3章は各人を別の隊とし�
 
 条件は TC-DES-NG-23-01 と同じ（制作記録の進路・行動順、直接開始、離脱、seed 1〜20、最大 40 ターン、回復薬と杖を使い、爆弾・粘着瓶・剛力薬は使わない、巻き戻しあり、Hold なし）で、Bait だけを足した。章のデータは変えていない。
 
-`RENKIN_IT09_MEASURE=1 go test ./internal/core -run '^TestIT09Measure$/^TC-DES-NG-23-03$' -v -count=1`。形式は最初の表と同じ。
+`RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09Measure$/^TC-DES-NG-23-03$' -v -count=1`。形式は最初の表と同じ。
 
 | seed | 1章 | 2章 | 3章 |
 |---:|---|---|---|
@@ -126,7 +126,7 @@ TC-DES-NG-23-02。1・2章は以前と同じ。3章は各人を別の隊とし�
 
 2026-11-28。上記 TC-DES-NG-23-03 と同じ章の直接開始・離脱・進路・行動順・seed 1〜20・40ターン上限・Hold なし・Bait と巻き戻しありで、爆弾を有効にした。粘着瓶・剛力薬は使わない。初期在庫は各章の直接開始時の定義どおりで、主人公は小・大爆弾を各1個、2章以降に加入するハルは小爆弾を1個持つ。全体在庫の小爆弾1個は配布しない。03 と初期条件は同じ。使用・撃破は巻き戻し後の確定した経過で数える。41は時間切れ。
 
-実行: `RENKIN_IT09_MEASURE=1 go test ./internal/core -run '^TestIT09Measure$/^TC-DES-NG-23-09$' -v -count=1`。各セルは結果/倒れた人数/ターン/爆弾使用数/爆弾撃破数。
+実行: `RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09Measure$/^TC-DES-NG-23-09$' -v -count=1`。各セルは結果/倒れた人数/ターン/爆弾使用数/爆弾撃破数。
 
 | seed | 1章 | 2章 | 3章 |
 |---:|---|---|---|

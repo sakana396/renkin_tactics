@@ -43,6 +43,9 @@ type smartFeatures struct {
 	Bait bool
 	// Bomb は、味方を巻き込まず、2 体以上かボスを倒す爆弾を、攻撃・回復と点数で比べて使う（DES-NG-23。pickBomb）。
 	Bomb bool
+	// HealItems は、薬を選ぶとき回復しない道具（爆弾など）を飛ばす（E-173。DES-NG-23）。偽なら持ち物のうち数が残る最初の道具を薬とみなし、
+	// 薬が尽きると爆弾を選んで失敗し、その場で待つ（旧作の測定の動き）。smartAll には入れない。新作の測定（measure_it09_test.go）で使う。
+	HealItems bool
 }
 
 // smartAll はすべての工夫を使う賢い打ち手。
@@ -889,9 +892,8 @@ func (p *smartPlayer) potion(i int) *smartOption {
 		if it.Count <= 0 {
 			continue
 		}
-		// 道具ありの打ち手は、回復しない道具（爆弾など）を薬として使おうとしない（#235 後半 3a）。
-		// 道具なしの打ち手（Bomb が偽）は、反復 6〜9 の測定の動きを保つため、この確かめをしない（薬が尽きると爆弾を選んで失敗し、その場で待つ）。
-		if p.f.Bomb && it.Item.Heal <= 0 {
+		// 工夫 HealItems では、回復しない道具（爆弾など）を薬として使おうとしない（E-173）。
+		if p.f.HealItems && it.Item.Heal <= 0 {
 			continue
 		}
 		to := p.bestTile(i, sortedTiles(p.b.Reachable(i)), min(u.Stats.HP, u.HP+it.Item.Heal))

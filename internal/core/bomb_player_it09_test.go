@@ -100,6 +100,8 @@ func TestBombOption(t *testing.T) {
 				ally.ID = "ally"
 				ally.Lord = false
 				ally.Pos = tactics.Pos{X: 2, Y: 1}
+				// 仲間は爆弾を持たない（主人公の爆弾が味方を巻き込むことだけを確かめる）。
+				ally.Items = nil
 				setup.Units = append(setup.Units, ally)
 			}
 			setup.Reinforcements = nil
@@ -292,22 +294,23 @@ func TestBombBossIgnoresSafety(t *testing.T) {
 	}
 }
 
-// TestPotionSkipsBomb は、道具ありの打ち手が回復しない道具を薬として選ばないことを確かめる（DES-NG-23）。
-// 2 人目の自軍が主人公の隣で威力 8 の爆弾を投げ、主人公（最大 HP の 6 割未満になる HP）を巻き込んで減らす（DES-NG01 の固定ダメージ）。
-// 主人公の持ち物が [爆弾, 薬] なら、道具ありは薬（添字 1）を、道具なし（Bomb が偽）は今の動きのまま先頭の爆弾（添字 0）を選ぶ。
-// 持ち物が爆弾だけなら、道具ありは薬の候補なし、道具なしは爆弾（添字 0）。
+// TestPotionSkipsBomb は、工夫 HealItems（E-173）の薬の選び方を確かめる（DES-NG-23）。
+// 2 人目の自軍が主人公の隣で威力 8 の爆弾を投げ、主人公を HP15→7（最大の 6 割未満）に減らす（DES-NG01 の固定ダメージ）。
+// HealItems なら回復しない道具を飛ばす: 持ち物が [爆弾, 薬] なら薬（添字 1）、爆弾だけなら候補なし。道具なし・道具ありで同じ。
+// HealItems が偽（旧作の smartAll）は、数が残る最初の道具（爆弾、添字 0）を薬とみなす今の動き。
 func TestPotionSkipsBomb(t *testing.T) {
 	potion := tactics.Item{ID: "potion", Name: "薬", Heal: 10}
 	for _, tc := range []struct {
-		id       string
-		bomb     bool
-		potion   bool
-		wantItem int // -1 は候補なし
+		id              string
+		bomb, healItems bool
+		potion          bool
+		wantItem        int // -1 は候補なし
 	}{
-		{"TC-DES-NG-23-16 道具ありは爆弾を飛ばして薬", true, true, 1},
-		{"TC-DES-NG-23-16 道具ありで爆弾だけなら候補なし", true, false, -1},
-		{"TC-DES-NG-23-16 道具なしは先頭の爆弾（既知の不具合を保つ）", false, true, 0},
-		{"TC-DES-NG-23-16 道具なしで爆弾だけでも爆弾", false, false, 0},
+		{"TC-DES-NG-23-16 新作の道具なしは爆弾を飛ばして薬", false, true, true, 1},
+		{"TC-DES-NG-23-16 新作の道具ありは爆弾を飛ばして薬", true, true, true, 1},
+		{"TC-DES-NG-23-16 新作で爆弾だけなら候補なし", false, true, false, -1},
+		{"TC-DES-NG-23-16 新作の道具ありで爆弾だけなら候補なし", true, true, false, -1},
+		{"TC-DES-NG-23-16 旧作は先頭の爆弾", false, false, true, 0},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			setup, player, enemy := smallBoard(t)
@@ -337,7 +340,7 @@ func TestPotionSkipsBomb(t *testing.T) {
 			if u.HP != 15-8 || u.HP*10 >= u.Stats.HP*6 {
 				t.Fatalf("前提: 主人公の HP = %d/%d、期待 7/15", u.HP, u.Stats.HP)
 			}
-			p := &smartPlayer{autoPlayer: &autoPlayer{b: b, ids: make([]string, len(setup.Units)), step: map[int]int{}}, f: smartFeatures{Bomb: tc.bomb, Threat: true}}
+			p := &smartPlayer{autoPlayer: &autoPlayer{b: b, ids: make([]string, len(setup.Units)), step: map[int]int{}}, f: smartFeatures{Bomb: tc.bomb, HealItems: tc.healItems, Threat: true}}
 			p.refresh()
 			o := p.potion(0)
 			got := -1
@@ -349,4 +352,49 @@ func TestPotionSkipsBomb(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestBombRewindLaterTurn は、爆弾を使ったターンより後のターンへ巻き戻したとき、smartPlay がそのターンの初めに覚えた
+// 使用数・撃破数に戻すことを確かめる（DES-NG-23、REV-135 の R-04）。
+// 盤面: 動かない主人公 (0,1) が爆弾 1 個（威力 8・半径 1・射程 3）を持ち、HP8 の動かない敵 2 体 (3,1)・(4,1) を 1 ターン目に
+// 爆弾で倒す（2 体なので使う）。動かない仲間 (0,0) の隣 (1,0) に、2 ターン目の敵の番に強い敵の増援が現れ（現れた番は動かない）、
+// 3 ターン目の敵の番に仲間を確実に倒す。仲間は動けないので、やり直しても倒れ、巻き戻し（主人公の分の 3 回を除く 7 回）は
+// 3 ターン目 2 回 → 2 ターン目 2 回 → 3 ターン目 1 回の順に使われ、最後は 3 ターン目の初めに戻る（smartPlay の巻き戻しの決まり）。
+// 2・3 ターン目の初めの使用数・撃破数は 1・2 なので、最後の結果も 1・2 が期待値（ターンの初めに覚えなければ 0・0 に戻る）。
+func TestBombRewindLaterTurn(t *testing.T) {
+	t.Run("TC-DES-NG-23-17 後のターンへの巻き戻し", func(t *testing.T) {
+		setup, player, enemy := smallBoard(t)
+		player.Items = []tactics.ItemStack{{Item: testBomb, Count: 1}}
+		ally := player
+		ally.ID, ally.Name, ally.Lord = "ally", "仲間", false
+		ally.Pos = tactics.Pos{X: 0, Y: 0}
+		ally.Items = nil
+		a := enemy
+		a.ID, a.Pos = "a", tactics.Pos{X: 3, Y: 1}
+		a.Stats.HP = 8
+		bb := a
+		bb.ID, bb.Pos = "b", tactics.Pos{X: 4, Y: 1}
+		boss := enemy
+		boss.ID, boss.Pos, boss.Boss = "boss", tactics.Pos{X: 7, Y: 1}, true
+		boss.Stats.HP = 99
+		strong := enemy
+		strong.ID, strong.Pos = "strong", tactics.Pos{X: 1, Y: 0}
+		strong.Stats.HP, strong.Stats.Str, strong.Stats.Skl, strong.Stats.Spd = 99, 60, 60, 30
+		strong.Weapons = append([]tactics.Weapon(nil), strong.Weapons...)
+		strong.Weapons[0].MinRange, strong.Weapons[0].MaxRange, strong.Weapons[0].Hit = 1, 1, 100
+		setup.Units = []tactics.UnitSetup{player, ally, a, bb, boss}
+		setup.Reinforcements = []tactics.ReinforcementSetup{{Turn: 2, Unit: strong}}
+		b, _, err := tactics.New(setup, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := smartFeatures{Bomb: true, Threat: true, Focus: true, Rewind: true}
+		r := smartPlay(b, make([]string, len(setup.Units)), autoPlan{}, f, 3)
+		if r.Rewinds != 7 {
+			t.Fatalf("巻き戻し = %d、期待 7", r.Rewinds)
+		}
+		if r.BombUses != 1 || r.BombKills != 2 {
+			t.Fatalf("使用・撃破 = %d・%d、期待 1・2", r.BombUses, r.BombKills)
+		}
+	})
 }
