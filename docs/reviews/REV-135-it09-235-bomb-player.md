@@ -1,12 +1,12 @@
 # REV-135: 爆弾を使う測定の打ち手（#235 後半 3a）
 
 - 日付: 2026-11-28〜2026-12-01
-- 対象: ブランチ `it09/235-item-player`（初回 `56d1f52`、再レビュー `c533e05`）。`internal/core/smart_autoplay_it06_test.go`（工夫 Bomb、`bombOption`・`pickBomb`・`restoreTurn`、道具ありの `potion`）、`internal/core/bomb_player_it09_test.go`（TC-DES-NG-23-05〜08・10〜13・15・16）、`internal/core/measure_it09_test.go`（TC-DES-NG-23-09）、`internal/core/autoplay_test.go`、`docs/03_design/design-ng08-enemies.md`（DES-NG08 v0.4）、`docs/iterations/it09/measure-before.md`、`docs/04_test/test-spec-ng08.md`、`docs/traceability.md`、`docs/01_concept/elicitation-notes.md`（E-173）
+- 対象: ブランチ `it09/235-item-player`（初回 `56d1f52`、再レビュー `c533e05`、再々確認 `5cd6422`）。`internal/core/smart_autoplay_it06_test.go`（工夫 Bomb、`bombOption`・`pickBomb`・`restoreTurn`、道具ありの `potion`）、`internal/core/bomb_player_it09_test.go`（TC-DES-NG-23-05〜08・10〜13・15〜17）、`internal/core/measure_it09_test.go`（TC-DES-NG-23-09）、`internal/core/autoplay_test.go`、`docs/03_design/design-ng08-enemies.md`（DES-NG08 v0.4）、`docs/iterations/it09/measure-before.md`、`docs/04_test/test-spec-ng08.md`、`docs/traceability.md`、`docs/01_concept/elicitation-notes.md`（E-173）
 - 方針・統合・記録: 管理役（Claude Code）
-- 実装: Codex（`56d1f52`。爆弾の打ち手と手直し前の測定）→ Claude（Opus のサブエージェント。`8613c0f`・`3549aca`・`c533e05`。弱くなる原因の調査と直し、TC-DES-NG-23-12・13・15・16）
+- 実装: Codex（`56d1f52`。爆弾の打ち手と手直し前の測定）→ Claude（Opus のサブエージェント。`8613c0f`・`3549aca`・`c533e05`・`1625368`・`c21f38b`。弱くなる原因の調査と直し、工夫 HealItems、TC-DES-NG-23-12・13・15〜17）
 - 独立レビュー: 初回 Codex（別セッション、読み取り専用）、再レビュー Claude spec-reviewer（Opus、読み取り専用）
 - 根拠: Issue #235、DES-NG08 v0.3（承認 E-172）、DES-NG01、E-167・E-172・E-173、DES-RWD-03、IT09 の手直し前の測定、AGENTS.md
-- 結論: 初回は修正後に再レビュー。再レビューは設計の変更が必要（人の判断待ち）→ 開発者が判断した（E-173）
+- 結論: 初回は修正後に再レビュー。再レビューは設計の変更が必要（人の判断待ち）→ 開発者が判断した（E-173）→ 再々確認で S-01・S-02 を直して承認
 
 ## 独立レビューで確かめたこと（初回、`56d1f52`）
 
@@ -45,6 +45,25 @@
 | R-06 | 低 | README の DES-NG08 の行とトレーサビリティの状態の欄が古い | README の DES-NG08 の行を v0.4 承認に、トレーサビリティの状態の欄に 05〜17 と 09 の役割を書いた |
 | R-07 | 情報 | 2・3 章の爆弾は、ボスを倒す最後の一撃にしか使われていない。道具なしの不具合を直して比べると、上積みは −1・0・+1 | 開発者に伝えた。#236 で 2 体以上を倒せる場面を置く |
 | R-08 | 情報 | 撃破しない爆弾と 1 体だけの爆弾を使わないのは、人より弱い側。TC-14 は欠番 | DES-NG08 に「#236 で道具ありが 15 勝を割ったら、まず撃破しない爆弾・1 体だけの爆弾を使わない制限を疑う」と書いた |
+
+## 再々確認（`5cd6422`）
+
+独立レビュー（Claude spec-reviewer、Opus、読み取り専用）が `git diff c533e05..HEAD` を読み、R-01〜R-08 の対応と新しい食い違いを確かめた。検証: `gofmt -l .` 出力なし、`GOOS=windows go vet ./...` 成功、`go test -count=1 ./internal/core/... ./internal/defload/... ./internal/savefile/... ./tools/tccheck/...` 成功、`go run ./tools/tccheck` OK（警告 56 件）。TC-DES-NG-23-01・02・03 を `-timeout 60m` で再実行した。
+
+- R-01: `HealItems` を使うのは `potion` の 1 か所だけで、値を入れるのは新作の測定（03・09）だけ。`smartAll` には入っていない。TC-01 の 60 セル、TC-02 の 3 章 20 セルが記録と一致し、TC-03 の 60 セルは新しい表（20・19・18 勝）と一致した。TC-16 は 5 ケースで E-173 から導ける
+- R-02: TC-06 の仲間の持ち物が空になった。F-02 を入れない理由はレビュー役の測定と一致する
+- R-03: 測定のコマンドすべてに `-timeout 60m` が付いた
+- R-04: TC-DES-NG-23-17 の巻き戻しは T3・T3・T2・T3・T3・T2・T3 の 7 回で、最後は 3 ターン目の初め（使用 1・撃破 2）。ログで同じ順を確かめた。記録から `bombUses`・`bombKills` を消すと失敗した
+- R-05・R-06・R-08: 文面を確かめた
+- E-173: DES-NG08 v0.4 の「決定（E-173）」と一致する
+
+| ID | 重さ | 内容 | 対応 |
+|---|---|---|---|
+| S-01 | 低 | DES-NG-23 の測定の条件の文に HealItems がない。Bait の段落の数が E-173 の前の数と書いていない | 直した（管理役）。条件の文に「工夫 HealItems（E-173）」、Bait の段落に「薬の選び方を直す前の数」と、足したあとの 20・19・18 勝を書いた |
+| S-02 | 低 | TC-17 のコメントの巻き戻しの順が誤り（足しても 5 回） | 直した（管理役）。T3・T3・T2・T3・T3・T2・T3 の 7 回 |
+| S-03 | 情報 | REV-135 の頭の「対象」「実装」が古い | 直した（管理役） |
+
+結論（再々確認）: S-01・S-02 を直せば承認。どちらも E-173 の決定を文に写す直しで、新しい承認は要らない。管理役が直し、文面を確かめた。
 
 ## 開発者の承認
 
