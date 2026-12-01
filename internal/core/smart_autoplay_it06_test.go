@@ -41,6 +41,11 @@ type smartFeatures struct {
 	// 進む得（隊の先頭より 2 マス先まで）を上回るので、待ち構える敵の届く範囲のすぐ外で釣り合って止まることがある（新作 3 章）。
 	// smartAll には入れない（反復 6・7 の測定の条件を保つ）。新作の測定（measure_it09_test.go）で使う。
 	Bait bool
+	// Bomb は、味方を巻き込まず、2 体以上かボスを倒す爆弾を、攻撃・回復と点数で比べて使う（DES-NG-23。pickBomb）。
+	Bomb bool
+	// HealItems は、薬を選ぶとき回復しない道具（爆弾など）を飛ばす（E-173。DES-NG-23）。偽なら持ち物のうち数が残る最初の道具を薬とみなし、
+	// 薬が尽きると爆弾を選んで失敗し、その場で待つ（旧作の測定の動き）。smartAll には入れない。新作の測定（measure_it09_test.go）で使う。
+	HealItems bool
 }
 
 // smartAll はすべての工夫を使う賢い打ち手。
@@ -56,7 +61,7 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 	records := map[int]*smartTurn{}
 	for b.Result == tactics.Ongoing && b.Turn <= maxTurn {
 		turn := b.Turn
-		rec := &smartTurn{step: map[int]int{}, lastKill: p.lastKill, kills: p.kills, deaths: len(p.deaths)}
+		rec := &smartTurn{step: map[int]int{}, lastKill: p.lastKill, kills: p.kills, deaths: len(p.deaths), bombUses: p.bombUses, bombKills: p.bombKills}
 		for g, n := range p.step {
 			rec.step[g] = n
 		}
@@ -104,7 +109,7 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 			plan.OnRewind(back)
 		}
 		tries[back]++
-		p.step, p.lastKill, p.kills, p.deaths = target.step, target.lastKill, target.kills, p.deaths[:target.deaths]
+		p.restoreTurn(target)
 		for t := range records {
 			if t > back {
 				delete(records, t)
@@ -121,7 +126,7 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 			p.log(fmt.Sprintf("T%d で倒れたので T%d に巻き戻す（残り %d 回）", turn, back, b.RewindsLeft()))
 		}
 	}
-	res := autoResult{Result: b.Result, Turns: b.Turn, Deaths: p.deaths, Rewinds: p.rewinds}
+	res := autoResult{Result: b.Result, Turns: b.Turn, Deaths: p.deaths, Rewinds: p.rewinds, BombUses: p.bombUses, BombKills: p.bombKills}
 	for _, u := range b.Units() {
 		if !u.Alive {
 			if u.Side == tactics.Player {
@@ -134,18 +139,25 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 	return res
 }
 
+// restoreTurn は巻き戻した盤面に対応する打ち手の記録を復元する（DES-NG-23）。
+func (p *smartPlayer) restoreTurn(target *smartTurn) {
+	p.step, p.lastKill, p.kills, p.deaths = target.step, target.lastKill, target.kills, p.deaths[:target.deaths]
+	p.bombUses, p.bombKills = target.bombUses, target.bombKills
+}
+
 // smartRewindReserve は、主人公が倒れたときのために取っておく巻き戻しの回数。
 var smartRewindReserve = 3
 
 // smartTurn は、巻き戻しのために覚えるターンの初めの打ち手の状態と、そのターンの行動（工夫 Rewind）。
 type smartTurn struct {
-	step            map[int]int
-	lastKill, kills int
-	deaths          int
-	alive           []int
-	firstID         uint64
-	hasFirst        bool
-	endPos          map[int]tactics.Pos
+	step                map[int]int
+	lastKill, kills     int
+	deaths              int
+	bombUses, bombKills int
+	alive               []int
+	firstID             uint64
+	hasFirst            bool
+	endPos              map[int]tactics.Pos
 }
 
 // avoid は、ターン turn をやり直すとき、自軍 i を endPos の i のマスに立たせず、用心させる。
@@ -165,7 +177,8 @@ func (p *smartPlayer) avoid(turn, i int, endPos map[int]tactics.Pos) {
 
 type smartPlayer struct {
 	*autoPlayer
-	f smartFeatures
+	f                   smartFeatures
+	bombUses, bombKills int
 	// zone は敵ごとに、武器の列の添字ごとの攻撃の届くマス（行動のたびに作り直す）。
 	zone map[int]map[int]map[tactics.Pos]bool
 	// firstID はこのターンの最初の自軍の行動の履歴 ID（巻き戻しの戻り先）。endPos は自軍がこのターンに最後に立ったマス。
@@ -504,6 +517,10 @@ type smartOption struct {
 	cmd   tactics.Command
 	score float64
 	why   string
+	// decisive は、2 体以上かボスを倒す爆弾か（爆弾の候補だけが使う。DES-NG-23）。
+	decisive bool
+	// bossKill は、攻撃でボスを倒す見込み（攻撃の候補だけが使う。DES-NG-23）。
+	bossKill float64
 }
 
 // attackOption は自軍 i の攻撃の候補のうち最もよいものを返す。
@@ -594,11 +611,88 @@ func (p *smartPlayer) attackOption(i int) *smartOption {
 				}
 				if best == nil || score > best.score {
 					best = &smartOption{cmd: cmd, score: score, why: fmt.Sprintf("攻撃 倒す%.0f%% 倒れる%.1f%% 受ける%.1f", killP*100, death*100, expected)}
+					if o.Boss {
+						best.bossKill = killP
+					}
 				}
 			}
 		}
 	}
 	return best
+}
+
+// bombOption は爆弾の移動先と爆心を列挙し、安全な撃破を評価する（DES-NG-23）。
+// 投げる人の安全は、倒す敵の脅威も残して見積もる（安全側）。ボスを倒す爆弾は勝ちが決まるので安全を問わず、攻撃と同じくボスの加点を足す。
+// 2 体以上かボスを倒す候補（decisive）を、そうでない候補より優先して返す。使うかどうかは pickBomb が決める。
+func (p *smartPlayer) bombOption(i int) *smartOption {
+	if !p.f.Bomb {
+		return nil
+	}
+	u := p.b.Units()[i]
+	var best *smartOption
+	for k, stack := range u.Items {
+		if !stack.Item.Bomb || stack.Count <= 0 {
+			continue
+		}
+		for _, to := range sortedTiles(p.b.Reachable(i)) {
+			for _, center := range p.b.CellsWithin(to, stack.Item.ThrowRange) {
+				c := center
+				cmd := tactics.Command{Unit: i, To: to, Action: tactics.UseItem, Item: k, Blast: &c}
+				f, err := p.b.BlastForecast(cmd)
+				if err != nil {
+					continue
+				}
+				kills, damage, friendly, boss := 0, 0.0, false, false
+				for _, v := range f.Targets {
+					if v.Side == tactics.Player {
+						friendly = true
+						break
+					}
+					if v.Falls {
+						kills++
+						boss = boss || p.b.Units()[v.Unit].Boss
+					}
+					damage += float64(v.HP-v.After) / float64(p.b.Units()[v.Unit].Stats.HP)
+				}
+				if friendly || kills == 0 {
+					continue
+				}
+				ok, death, expected, attackers := p.safeFor(i, to, u.EquippedWeapon(), -1, nil, u.HP)
+				if boss {
+					// ボスを倒せば爆発のあと勝ちが決まる（DES-NG01）ので、投げる人の安全は問わない。
+					ok, death, expected, attackers = true, 0, 0, 0
+				}
+				if !ok {
+					continue
+				}
+				score := 100*float64(kills) + 40*damage - 400*death - 30*expected/float64(u.Stats.HP) - 2*float64(attackers) - 20
+				if boss {
+					score += 1050
+				}
+				decisive := kills >= 2 || boss
+				if best == nil || decisive && !best.decisive || decisive == best.decisive && score > best.score {
+					best = &smartOption{cmd: cmd, score: score, why: "爆弾", decisive: decisive}
+				}
+			}
+		}
+	}
+	return best
+}
+
+// pickBomb は、攻撃・回復のいちばんよい候補 chosen と爆弾の候補 bombs から選ぶ（DES-NG-23）。
+// 爆弾は使うと得になるときだけ使う。2 体以上かボスを倒す爆弾（decisive）だけを、点数で攻撃・回復と比べる。
+// 1 体だけ倒す爆弾は使わない（通常攻撃で倒せる敵の撃破と経験を仲間から奪い、ボスに使える在庫を減らす。手直し前の 3 章の調査）。
+// 攻撃でボスを 9 割以上の見込みで倒せるなら、爆弾は得にならないので使わない。
+func pickBomb(chosen *smartOption, bombs []*smartOption) *smartOption {
+	if chosen != nil && chosen.bossKill >= 0.9 {
+		return chosen
+	}
+	for _, b := range bombs {
+		if b.decisive && (chosen == nil || b.score > chosen.score) {
+			chosen = b
+		}
+	}
+	return chosen
 }
 
 func allowed(u tactics.Unit, t tactics.WeaponType) bool {
@@ -666,13 +760,30 @@ func (p *smartPlayer) healOption(i int) *smartOption {
 func (p *smartPlayer) act(o *smartOption) error {
 	u := p.b.Units()[o.cmd.Unit]
 	turn := p.b.Turn
+	var bombKills int
+	var bombScene string
+	if o.cmd.Blast != nil {
+		if f, err := p.b.BlastForecast(o.cmd); err == nil {
+			bombScene = fmt.Sprintf(" 爆心%v 対象", f.Center)
+			for _, v := range f.Targets {
+				bombScene += fmt.Sprintf(" %s(HP%d→%d)", v.Name, v.HP, v.After)
+				if v.Side == tactics.Enemy && v.Falls {
+					bombKills++
+				}
+			}
+		}
+	}
 	events, err := p.b.Act(o.cmd)
+	if err == nil && o.cmd.Blast != nil {
+		p.bombUses++
+		p.bombKills += bombKills
+	}
 	if err == nil {
 		p.mark(turn, o.cmd.Unit, o.cmd.To)
 	}
 	p.note(events)
 	if p.log != nil {
-		p.log(fmt.Sprintf("T%d %s HP%d %v→%v %v 対象%d %s err=%v", p.b.Turn, u.Name, u.HP, u.Pos, o.cmd.To, o.cmd.Action, o.cmd.Target, o.why, err))
+		p.log(fmt.Sprintf("T%d %s HP%d %v→%v %v 対象%d %s err=%v", p.b.Turn, u.Name, u.HP, u.Pos, o.cmd.To, o.cmd.Action, o.cmd.Target, o.why+bombScene, err))
 	}
 	// 再移動は使わず、その場で終える（今の打ち手と同じ。再移動で下がる工夫は勝ち数が増えなかったので入れていない）。
 	if pc, ok := p.b.PendingCanto(); ok && err == nil {
@@ -781,6 +892,10 @@ func (p *smartPlayer) potion(i int) *smartOption {
 		if it.Count <= 0 {
 			continue
 		}
+		// 工夫 HealItems では、回復しない道具（爆弾など）を薬として使おうとしない（E-173）。
+		if p.f.HealItems && it.Item.Heal <= 0 {
+			continue
+		}
 		to := p.bestTile(i, sortedTiles(p.b.Reachable(i)), min(u.Stats.HP, u.HP+it.Item.Heal))
 		return &smartOption{cmd: tactics.Command{Unit: i, To: to, Action: tactics.UseItem, Item: k}, why: "薬"}
 	}
@@ -864,6 +979,7 @@ func (p *smartPlayer) phase() {
 		}
 		p.refresh()
 		var chosen *smartOption
+		var bombs []*smartOption
 		if p.f.Focus {
 			// 全員の攻撃・回復の候補から、いちばんよいものを選ぶ。
 			for _, i := range r {
@@ -875,12 +991,19 @@ func (p *smartPlayer) phase() {
 						chosen = o
 					}
 				}
+				if o := p.bombOption(i); o != nil {
+					bombs = append(bombs, o)
+				}
 			}
+			chosen = pickBomb(chosen, bombs)
 		} else {
 			i := r[0]
 			chosen = p.healIf(i)
 			if chosen == nil {
 				chosen = p.attackOption(i)
+			}
+			if bomb := p.bombOption(i); bomb != nil {
+				chosen = pickBomb(chosen, []*smartOption{bomb})
 			}
 			if chosen == nil {
 				chosen = p.moveOption(i)
