@@ -1,4 +1,4 @@
-"""DES-NG09 v0.2 の算術例と操作の可否の表を独立に検算する。"""
+"""DES-NG09 v0.3 の算術例と操作の可否の表を独立に検算する。"""
 
 
 def attack_speed(speed, weight, strength):
@@ -39,7 +39,7 @@ assert ((16 - 1) // plain_lance_damage + 1,
 
 
 def can_operate(cls, kind, dx, dy):
-    """E-174 の操作の位置の規則。dx, dy は仕掛けのマスからの差。扉は判断 1 の推奨 A（隣から）。"""
+    """E-174・E-175 の操作の位置の規則。dx, dy は仕掛けのマスからの差。"""
     dist = abs(dx) + abs(dy)
     if kind == "broken_device":
         return cls == "alchemist" and dist == 0
@@ -63,4 +63,4 @@ for kind in ("broken_device", "sealed_device", "chest"):
 assert [can_operate(k, "door", 1, 0) for k in ("alchemist", "scout", "heavy")] == [True, True, False]
 assert not can_operate("alchemist", "door", 0, 0)
 
-print("DES-NG09 v0.2: 攻速・命中・回避・ダメージ・致死回数と操作の可否の検算成功")
+print("DES-NG09 v0.3: 攻速・命中・回避・ダメージ・致死回数と操作の可否の検算成功")
