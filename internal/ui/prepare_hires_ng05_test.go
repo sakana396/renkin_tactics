@@ -402,7 +402,8 @@ func TestPrepareHiResNG05(t *testing.T) {
 			return EnemyGroup{Name: name, Weapon: w, Count: 1, Boss: true}
 		}
 		want := []ChapterInfo{
-			{Goal: "野盗の頭目を倒す", Total: 18, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 7), g("剣士", tactics.Sword, 2), g("弓兵", tactics.Bow, 5), g("槍兵", tactics.Lance, 3)}, Bosses: []EnemyGroup{boss("野盗の頭目", tactics.Lance)}},
+			// 1 章は #236 で道具が要る章に手直しした（制作記録 docs/iterations/it09/map-ng-ch01.md の 1.1 節の表から数えた。出てくる順）。
+			{Goal: "野盗の頭目を倒す", Total: 30, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 9), g("剣士", tactics.Sword, 3), g("槍兵", tactics.Lance, 4), g("弱い兵", tactics.Sword, 8), g("魔道士", tactics.Magic, 1), g("弓兵", tactics.Bow, 4)}, Bosses: []EnemyGroup{boss("野盗の頭目", tactics.Lance)}},
 			{Goal: "公国の隊長を倒す", Total: 11, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 3), g("剣士", tactics.Sword, 2), g("弓兵", tactics.Bow, 3), g("槍兵", tactics.Lance, 2)}, Bosses: []EnemyGroup{boss("公国の隊長", tactics.Lance)}},
 			{Goal: "施設の指揮官を倒す", Total: 10, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 2), g("剣士", tactics.Sword, 2), g("槍兵", tactics.Lance, 2), g("弓兵", tactics.Bow, 3)}, Bosses: []EnemyGroup{boss("施設の指揮官", tactics.Lance)}},
 		}

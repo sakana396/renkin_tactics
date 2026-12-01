@@ -100,13 +100,14 @@ func TestNG06PlayLog(t *testing.T) {
 		if err = c.TakeItem(0, "tonic_power"); err != nil {
 			t.Fatal(err)
 		}
-		s, events, err := c.StartBattle([]int{0}, 11)
+		s, events, err := c.StartBattle([]int{0, 1, 2, 3}, 11)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var buf bytes.Buffer
 		l := core.NewPlayLog(&buf, nil)
-		l.Start(c, s, []int{0}, 11, events)
+		// 4 人で出撃する（新作 1 章の最初の一団が強く、1 人では 1 回の敵の番で倒れるため。#236）。粘着瓶を使うのは 0 番だけで、ほかの 3 人は動かない。
+		l.Start(c, s, []int{0, 1, 2, 3}, 11, events)
 		u := s.Battle.Units()[0]
 		slot := -1
 		for i, it := range u.Items {
@@ -168,13 +169,14 @@ func TestNG06SnareLog(t *testing.T) {
 			t.Fatal(err)
 		}
 		c.Roster[0].Items = []defs.ItemCount{{Item: "snare_bottle", Count: 1}}
-		s, events, err := c.StartBattle([]int{0}, 11)
+		s, events, err := c.StartBattle([]int{0, 1, 2, 3}, 11)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var buf bytes.Buffer
 		l := core.NewPlayLog(&buf, nil)
-		l.Start(c, s, []int{0}, 11, events)
+		// 4 人で出撃する（新作 1 章の最初の一団が強く、1 人では 1 回の敵の番で倒れるため。#236）。粘着瓶を使うのは 0 番だけで、ほかの 3 人は動かない。
+		l.Start(c, s, []int{0, 1, 2, 3}, 11, events)
 		b := s.Battle
 		found := false
 		for turn := 0; turn < 6 && b.Result == tactics.Ongoing && !found; turn++ {
@@ -183,15 +185,30 @@ func TestNG06SnareLog(t *testing.T) {
 					continue
 				}
 				p := target.Pos
+				// 投げられる位置のうち、敵からいちばん遠いものを選ぶ（同じなら上・左）。マップの順に左右されず、安全な位置で投げる。
+				var bestTo tactics.Pos
+				bestFar := -1
 				for to := range b.Reachable(0) {
 					cmd := tactics.Command{Unit: 0, To: to, Action: tactics.UseItem, Item: 0, ItemTarget: &p}
-					if _, err := b.ItemForecast(cmd); err == nil {
-						if _, err = l.Act(b, cmd); err != nil {
-							t.Fatal(err)
-						}
-						found = true
-						break
+					if _, err := b.ItemForecast(cmd); err != nil {
+						continue
 					}
+					far := 9999
+					for _, enemy := range b.Units() {
+						if enemy.Side == tactics.Enemy && enemy.Alive {
+							far = min(far, abs(to.X-enemy.Pos.X)+abs(to.Y-enemy.Pos.Y))
+						}
+					}
+					if far > bestFar || far == bestFar && (to.Y < bestTo.Y || to.Y == bestTo.Y && to.X < bestTo.X) {
+						bestTo, bestFar = to, far
+					}
+				}
+				if bestFar >= 0 {
+					cmd := tactics.Command{Unit: 0, To: bestTo, Action: tactics.UseItem, Item: 0, ItemTarget: &p}
+					if _, err := l.Act(b, cmd); err != nil {
+						t.Fatal(err)
+					}
+					found = true
 				}
 				if found {
 					break

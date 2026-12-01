@@ -79,3 +79,70 @@ func TestIT09Measure(t *testing.T) {
 		})
 	}
 }
+
+// TestIT09MeasureCh01 は手直し後の 1 章を、道具なし（TC-DES-NG-23-03 の条件）と爆弾あり（TC-DES-NG-23-09 の条件）で 20 seed ずつ測る（TC-DES-NG-23-18、DES-NG-23）。
+// seed ごとのサブテストは並列に流す。RENKIN_IT09_SCENES を指定すると、爆弾の場面を順に出す（並列にしない）。
+func TestIT09MeasureCh01(t *testing.T) {
+	if os.Getenv("RENKIN_IT09_MEASURE") == "" {
+		t.Skip("RENKIN_IT09_MEASURE を指定して実行")
+	}
+	scenes := os.Getenv("RENKIN_IT09_SCENES") != ""
+	cat := alchemyCatalog(t)
+	route := []tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}
+	for _, mode := range []struct {
+		name string
+		bomb bool
+	}{{"TC-DES-NG-23-18 道具なし", false}, {"TC-DES-NG-23-18 爆弾あり", true}} {
+		mode := mode
+		t.Run(mode.name, func(t *testing.T) {
+			results := make([]autoResult, 21)
+			t.Run("seeds", func(t *testing.T) {
+				for seed := uint64(1); seed <= 20; seed++ {
+					seed := seed
+					t.Run(fmt.Sprintf("seed%02d", seed), func(t *testing.T) {
+						if !scenes {
+							t.Parallel()
+						}
+						c, err := core.NewCampaignAt(cat, core.Withdraw, "ch01")
+						if err != nil {
+							t.Fatal(err)
+						}
+						s, ids, err := autoCampaignBattle(c, seed, 6)
+						if err != nil {
+							t.Fatal(err)
+						}
+						f := smartAll
+						f.Hold = false
+						f.Bait = true
+						f.HealItems = true
+						f.Bomb = mode.bomb
+						plan := autoPlan{Order: []string{"dain", "tori", "nemu", "aoi", "haru"}, Routes: [][]tactics.Pos{route}}
+						if mode.bomb && scenes {
+							autoLog = func(line string) {
+								if strings.Contains(line, "爆弾") {
+									t.Logf("seed=%d %s", seed, line)
+								}
+							}
+						}
+						r := smartPlay(s.Battle, ids, plan, f, 40)
+						if mode.bomb && scenes {
+							autoLog = nil
+						}
+						results[seed] = r
+						t.Logf("seed=%d result=%v turns=%d fallen=%d %v bombs=%d bombkills=%d", seed, r.Result, r.Turns, len(r.Fallen), r.Fallen, r.BombUses, r.BombKills)
+					})
+				}
+			})
+			wins, timeouts := 0, 0
+			for seed := 1; seed <= 20; seed++ {
+				switch results[seed].Result {
+				case tactics.Won:
+					wins++
+				case tactics.Ongoing:
+					timeouts++
+				}
+			}
+			t.Logf("wins=%d/20 timeouts=%d", wins, timeouts)
+		})
+	}
+}

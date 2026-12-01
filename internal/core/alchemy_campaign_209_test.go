@@ -35,7 +35,19 @@ func TestAlchemyCampaign209(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			result := autoPlay(s.Battle, ids, autoPlan{Order: order, Routes: [][]tactics.Pos{routes[i]}}, 40)
+			plan := autoPlan{Order: order, Routes: [][]tactics.Pos{routes[i]}}
+			var result autoResult
+			if i != 0 {
+				result = autoPlay(s.Battle, ids, plan, 40)
+			} else {
+				// 1 章は道具が要る章（#236）。爆弾を使う打ち手（TC-DES-NG-23-09 の条件）で通す。
+				f := smartAll
+				f.Hold = false
+				f.Bait = true
+				f.HealItems = true
+				f.Bomb = true
+				result = smartPlay(s.Battle, ids, plan, f, 40)
+			}
 			if result.Result != tactics.Won {
 				t.Fatalf("%s: %v", chapter, result)
 			}
