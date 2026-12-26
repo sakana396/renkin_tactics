@@ -80,19 +80,29 @@ func TestIT09Measure(t *testing.T) {
 	}
 }
 
-// TestIT09MeasureCh01 は手直し後の 1 章を、道具なし（TC-DES-NG-23-03 の条件）と爆弾あり（TC-DES-NG-23-09 の条件）で 20 seed ずつ測る（TC-DES-NG-23-18、DES-NG-23）。
-// seed ごとのサブテストは並列に流す。RENKIN_IT09_SCENES を指定すると、爆弾の場面を順に出す（並列にしない）。
+// TestIT09MeasureCh01 は手直し後の 1 章を測る（TC-DES-NG-23-18、DES-NG-23）。
 func TestIT09MeasureCh01(t *testing.T) {
+	measureIT09Chapter(t, "ch01", "TC-DES-NG-23-18", []tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}})
+}
+
+// TestIT09MeasureCh03 は手直し後の 3 章を測る（TC-DES-NG-23-20、DES-NG-23）。
+func TestIT09MeasureCh03(t *testing.T) {
+	measureIT09Chapter(t, "ch03", "TC-DES-NG-23-20", []tactics.Pos{{X: 8, Y: 10}, {X: 8, Y: 6}, {X: 8, Y: 3}})
+}
+
+// measureIT09Chapter は手直し後の章を、道具なし（TC-DES-NG-23-03 の条件）と爆弾あり（TC-DES-NG-23-09 の条件）で 20 seed ずつ測る（DES-NG-23）。
+// seed ごとのサブテストは並列に流す。RENKIN_IT09_SCENES を指定すると、爆弾の場面を順に出す（並列にしない）。
+func measureIT09Chapter(t *testing.T, chapter, id string, route []tactics.Pos) {
+	t.Helper()
 	if os.Getenv("RENKIN_IT09_MEASURE") == "" {
 		t.Skip("RENKIN_IT09_MEASURE を指定して実行")
 	}
 	scenes := os.Getenv("RENKIN_IT09_SCENES") != ""
 	cat := alchemyCatalog(t)
-	route := []tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}
 	for _, mode := range []struct {
 		name string
 		bomb bool
-	}{{"TC-DES-NG-23-18 道具なし", false}, {"TC-DES-NG-23-18 爆弾あり", true}} {
+	}{{id + " 道具なし", false}, {id + " 爆弾あり", true}} {
 		mode := mode
 		t.Run(mode.name, func(t *testing.T) {
 			results := make([]autoResult, 21)
@@ -103,7 +113,7 @@ func TestIT09MeasureCh01(t *testing.T) {
 						if !scenes {
 							t.Parallel()
 						}
-						c, err := core.NewCampaignAt(cat, core.Withdraw, "ch01")
+						c, err := core.NewCampaignAt(cat, core.Withdraw, chapter)
 						if err != nil {
 							t.Fatal(err)
 						}
