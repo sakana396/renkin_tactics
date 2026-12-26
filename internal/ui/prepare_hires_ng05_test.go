@@ -390,7 +390,7 @@ func TestPrepareHiResNG05(t *testing.T) {
 			t.Fatal(s.Scene())
 		}
 	})
-	t.Run("TC-DES-NG-11-14 敵の集計: ch01〜ch03 の実データ（兵種・武器・ボス・増援）", func(t *testing.T) {
+	t.Run("TC-DES-NG-11-14 敵の集計: ch01〜ch04 の実データ（兵種・武器・ボス・増援）", func(t *testing.T) {
 		cat, err := defload.Load(data.Alchemy())
 		if err != nil {
 			t.Fatal(err)
@@ -405,6 +405,7 @@ func TestPrepareHiResNG05(t *testing.T) {
 			{Goal: "野盗の頭目を倒す", Total: 18, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 7), g("剣士", tactics.Sword, 2), g("弓兵", tactics.Bow, 5), g("槍兵", tactics.Lance, 3)}, Bosses: []EnemyGroup{boss("野盗の頭目", tactics.Lance)}},
 			{Goal: "公国の隊長を倒す", Total: 11, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 3), g("剣士", tactics.Sword, 2), g("弓兵", tactics.Bow, 3), g("槍兵", tactics.Lance, 2)}, Bosses: []EnemyGroup{boss("公国の隊長", tactics.Lance)}},
 			{Goal: "施設の指揮官を倒す", Total: 10, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 2), g("剣士", tactics.Sword, 2), g("槍兵", tactics.Lance, 2), g("弓兵", tactics.Bow, 3)}, Bosses: []EnemyGroup{boss("施設の指揮官", tactics.Lance)}},
+			{Goal: "内門の守将を倒す", Total: 23, Reinforce: true, Groups: []EnemyGroup{g("弱い兵", tactics.Sword, 5), g("剣士", tactics.Sword, 3), g("槍兵", tactics.Lance, 6), g("魔道士", tactics.Magic, 5), g("弓兵", tactics.Bow, 3)}, Bosses: []EnemyGroup{boss("内門の守将", tactics.Lance)}},
 		}
 		for i, w := range want {
 			got := chapterInfo(cat, i)

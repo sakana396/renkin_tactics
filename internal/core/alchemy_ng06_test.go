@@ -30,12 +30,12 @@ func alchemyCatalog(t *testing.T) *defs.Catalog {
 func TestAlchemyData(t *testing.T) {
 	cat := alchemyCatalog(t)
 
-	t.Run("TC-DES-NG-06-01 完結したデータ一式として読め、1〜3 章・主人公 1 人・ハルの定義が決まりどおり", func(t *testing.T) {
+	t.Run("TC-DES-NG-06-01 完結したデータ一式として読め、1〜4 章・主人公 1 人・ハルとナジラの定義が決まりどおり", func(t *testing.T) {
 		var ids []string
 		for _, ch := range cat.Chapters() {
 			ids = append(ids, ch.ID)
 		}
-		if strings.Join(ids, ",") != "ch01,ch02,ch03" {
+		if strings.Join(ids, ",") != "ch01,ch02,ch03,ch04" {
 			t.Fatal(ids)
 		}
 		if got := strings.Join(cat.Game.Party, ","); got != "aoi,dain,tori,nemu" {
@@ -53,6 +53,9 @@ func TestAlchemyData(t *testing.T) {
 		}
 		if _, ok := cat.Character("haru"); !ok {
 			t.Fatal("ハルの定義がない")
+		}
+		if _, ok := cat.Character("nazira"); !ok {
+			t.Fatal("ナジラの定義がない")
 		}
 		// 旧作は 10 ファイル、新作は材料・レシピを加えた 12 ファイル（DES-NG07）。
 		base := "chapters.toml,characters.toml,classes.toml,game.toml,items.toml,maps.toml,skills.toml,story.toml,terrains.toml,weapons.toml"
@@ -117,12 +120,13 @@ func TestAlchemyData(t *testing.T) {
 			"ch01": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4, "item:tonic_power": 1, "item:snare_bottle": 1},
 			"ch02": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4, "item:tonic_power": 1, "item:snare_bottle": 1},
 			"ch03": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4},
+			"ch04": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4},
 		}
 		if fmt.Sprint(reward) != fmt.Sprint(wantReward) {
 			t.Fatal(reward, wantReward)
 		}
 		// 道具を持つキャラは、回復薬を先頭にそろえる（準備の画面での並びと、既存の作品との一貫性のため）。
-		for _, id := range []string{"aoi", "dain", "tori", "nemu", "haru"} {
+		for _, id := range []string{"aoi", "dain", "tori", "nemu", "haru", "nazira"} {
 			c, _ := cat.Character(id)
 			if len(c.Items) > 0 && c.Items[0].Item != "potion" {
 				t.Fatalf("%s の先頭の道具が回復薬でない: %v", id, c.Items)
@@ -262,7 +266,11 @@ func TestAlchemyData(t *testing.T) {
 				}
 				story, _ := cat.Story(storyID)
 				for _, p := range story.Paragraphs {
-					for _, id := range []string{"dain", "tori", "nemu", "haru"} {
+					for _, id := range []string{"dain", "tori", "nemu", "haru", "nazira"} {
+						// ナジラは加入の場面（4 章の前）だけで話す。ほかの仲間は、この場面にも出ない。
+						if storyID == "ch04_before" && id == "nazira" {
+							continue
+						}
 						c, _ := cat.Character(id)
 						if strings.Contains(p, c.Name) {
 							t.Errorf("%s に %s が出ます: %s", storyID, c.Name, p)

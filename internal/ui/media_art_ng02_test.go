@@ -176,7 +176,7 @@ func TestArtResolveNG02(t *testing.T) {
 		for _, c := range cat.Characters() {
 			ids = append(ids, c.ID)
 		}
-		if got := strings.Join(ids, ","); got != "aoi,dain,haru,nemu,tori" {
+		if got := strings.Join(ids, ","); got != "aoi,dain,haru,nazira,nemu,tori" {
 			t.Errorf("キャラ %s", got)
 		}
 		ids = nil

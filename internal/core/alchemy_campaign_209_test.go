@@ -43,7 +43,7 @@ func TestAlchemyCampaign209(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if summary.Chapter != chapter || summary.Cleared != (i == 2) || c.Cleared != (i == 2) {
+			if summary.Chapter != chapter || summary.Cleared || c.Cleared {
 				t.Fatalf("%s の結果: %+v", chapter, summary)
 			}
 			if i < 2 {

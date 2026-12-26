@@ -57,14 +57,14 @@ func TestChapterGoalNG05(t *testing.T) {
 			}
 		}
 	})
-	t.Run("TC-DES-NG-11-04 alchemy の 3 章に goal がある", func(t *testing.T) {
+	t.Run("TC-DES-NG-11-04 alchemy の 4 章に goal がある", func(t *testing.T) {
 		cat, err := defload.Load(data.Alchemy())
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"野盗の頭目を倒す", "公国の隊長を倒す", "施設の指揮官を倒す"}
+		want := []string{"野盗の頭目を倒す", "公国の隊長を倒す", "施設の指揮官を倒す", "内門の守将を倒す"}
 		chs := cat.Chapters()
-		if len(chs) != 3 {
+		if len(chs) != len(want) {
 			t.Fatal(len(chs))
 		}
 		for i, w := range want {

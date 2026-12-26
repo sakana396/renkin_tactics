@@ -16,7 +16,7 @@ type fixtureStep struct {
 	ID    string
 	Group int
 	Step  int
-	// Rush が真なら、敵を片付けて傷を治すのを待たず、爆弾より先に、集まったらすぐ動かす（時機を比べる測定用）。
+	// Rush が真なら、隊が集まるのも敵を片付けるのも待たず、担当が届いたらすぐ、ほかの行動より先に動かす（時機を比べる測定用）。
 	Rush bool
 }
 
@@ -108,7 +108,7 @@ func (p *smartPlayer) rushOption(rest []int, tried map[int]bool) *smartOption {
 	}
 	for _, s := range p.plan.Fixtures {
 		k := p.undoneFixture(s.ID)
-		if !s.Rush || k < 0 || p.step[s.Group] != s.Step || !p.gathered(s.Group) {
+		if !s.Rush || k < 0 || p.step[s.Group] != s.Step {
 			continue
 		}
 		for _, i := range rest {
