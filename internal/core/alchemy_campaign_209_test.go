@@ -37,10 +37,10 @@ func TestAlchemyCampaign209(t *testing.T) {
 			}
 			plan := autoPlan{Order: order, Routes: [][]tactics.Pos{routes[i]}}
 			var result autoResult
-			if i != 0 {
+			if i == 1 {
 				result = autoPlay(s.Battle, ids, plan, 40)
 			} else {
-				// 1 章は道具が要る章（#236）。爆弾を使う打ち手（TC-DES-NG-23-09 の条件）で通す。
+				// 1・3 章は道具が要る章（#236）。爆弾を使う打ち手（TC-DES-NG-23-09 の条件）で通す。
 				f := smartAll
 				f.Hold = false
 				f.Bait = true

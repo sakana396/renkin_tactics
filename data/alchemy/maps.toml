@@ -772,13 +772,12 @@ ai = "hold"
 x = 8
 y = 3
 
-# 中央の両脇の魔道士と重装砕き（どちらも個体 HP12。大きな爆弾の 1 発で倒れる）。重装砕きは重装兵に特効
+# 中央の両脇の魔道士と重装砕き（兵種の値のまま HP16。爆弾 1 発では倒れない）。重装砕きは重装兵に特効
 [[maps.enemies]]
 name = "公国の魔道士"
 class = "mage"
 weapon = "fire"
 level = 1
-bonus = { hp = -4, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 5
 y = 5
@@ -788,17 +787,15 @@ name = "公国の重装砕き"
 class = "spearman"
 weapon = "armor_breaker"
 level = 1
-bonus = { hp = -4, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 12
 y = 5
 
-# 元栓（奥の装置）の両脇に固まる、とても弱い兵（個体 HP8）。小さな爆弾でも 2 体以上を巻き込んで倒せる
+# 元栓（奥の装置）の両脇に固まる、とても弱い兵（HP10）。大きな爆弾で一掃できる（小さな爆弾では倒れない）
 [[maps.enemies]]
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 5
 y = 1
@@ -807,7 +804,6 @@ y = 1
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 6
 y = 1
@@ -816,7 +812,6 @@ y = 1
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 5
 y = 2
@@ -825,7 +820,6 @@ y = 2
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 6
 y = 2
@@ -834,7 +828,6 @@ y = 2
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 11
 y = 1
@@ -843,7 +836,6 @@ y = 1
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 12
 y = 1
@@ -852,7 +844,6 @@ y = 1
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 11
 y = 2
@@ -861,7 +852,6 @@ y = 2
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 12
 y = 2
@@ -956,7 +946,6 @@ turn = 4
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 3
 y = 2
@@ -966,7 +955,6 @@ turn = 4
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-bonus = { hp = -2, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 13
 y = 2

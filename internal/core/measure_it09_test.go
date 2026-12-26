@@ -82,32 +82,41 @@ func TestIT09Measure(t *testing.T) {
 
 // TestIT09MeasureCh01 は手直し後の 1 章を測る（TC-DES-NG-23-18、DES-NG-23）。
 func TestIT09MeasureCh01(t *testing.T) {
-	measureIT09Chapter(t, "ch01", "TC-DES-NG-23-18", []tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}})
+	measureIT09Chapter(t, "ch01", "TC-DES-NG-23-18", []tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}, false)
 }
 
 // TestIT09MeasureCh03 は手直し後の 3 章を測る（TC-DES-NG-23-20、DES-NG-23）。
+// seed 1〜20 では、道具なし 5 勝以下・爆弾あり 15 勝以上を外れたら失敗する。
+// RENKIN_IT09_SEEDS（例 "21-60"）で seed の範囲を替えたときは参考の測定で、合否を判定しない。
 func TestIT09MeasureCh03(t *testing.T) {
-	measureIT09Chapter(t, "ch03", "TC-DES-NG-23-20", []tactics.Pos{{X: 8, Y: 10}, {X: 8, Y: 6}, {X: 8, Y: 3}})
+	measureIT09Chapter(t, "ch03", "TC-DES-NG-23-20", []tactics.Pos{{X: 8, Y: 10}, {X: 8, Y: 6}, {X: 8, Y: 3}}, true)
 }
 
 // measureIT09Chapter は手直し後の章を、道具なし（TC-DES-NG-23-03 の条件）と爆弾あり（TC-DES-NG-23-09 の条件）で 20 seed ずつ測る（DES-NG-23）。
 // seed ごとのサブテストは並列に流す。RENKIN_IT09_SCENES を指定すると、爆弾の場面を順に出す（並列にしない）。
-func measureIT09Chapter(t *testing.T, chapter, id string, route []tactics.Pos) {
+func measureIT09Chapter(t *testing.T, chapter, id string, route []tactics.Pos, judge bool) {
 	t.Helper()
 	if os.Getenv("RENKIN_IT09_MEASURE") == "" {
 		t.Skip("RENKIN_IT09_MEASURE を指定して実行")
 	}
 	scenes := os.Getenv("RENKIN_IT09_SCENES") != ""
 	cat := alchemyCatalog(t)
+	first, last := 1, 20
+	if v := os.Getenv("RENKIN_IT09_SEEDS"); v != "" {
+		if _, err := fmt.Sscanf(v, "%d-%d", &first, &last); err != nil || first < 1 || last < first {
+			t.Fatalf("RENKIN_IT09_SEEDS=%q", v)
+		}
+		judge = false
+	}
 	for _, mode := range []struct {
 		name string
 		bomb bool
 	}{{id + " 道具なし", false}, {id + " 爆弾あり", true}} {
 		mode := mode
 		t.Run(mode.name, func(t *testing.T) {
-			results := make([]autoResult, 21)
+			results := make([]autoResult, last+1)
 			t.Run("seeds", func(t *testing.T) {
-				for seed := uint64(1); seed <= 20; seed++ {
+				for seed := uint64(first); seed <= uint64(last); seed++ {
 					seed := seed
 					t.Run(fmt.Sprintf("seed%02d", seed), func(t *testing.T) {
 						if !scenes {
@@ -144,7 +153,7 @@ func measureIT09Chapter(t *testing.T, chapter, id string, route []tactics.Pos) {
 				}
 			})
 			wins, timeouts := 0, 0
-			for seed := 1; seed <= 20; seed++ {
+			for seed := first; seed <= last; seed++ {
 				switch results[seed].Result {
 				case tactics.Won:
 					wins++
@@ -152,7 +161,14 @@ func measureIT09Chapter(t *testing.T, chapter, id string, route []tactics.Pos) {
 					timeouts++
 				}
 			}
-			t.Logf("wins=%d/20 timeouts=%d", wins, timeouts)
+			t.Logf("wins=%d/%d timeouts=%d", wins, last-first+1, timeouts)
+			switch {
+			case !judge:
+			case mode.bomb && wins < 15:
+				t.Errorf("爆弾ありの勝利 %d/20、15 以上のはず", wins)
+			case !mode.bomb && wins > 5:
+				t.Errorf("道具なしの勝利 %d/20、5 以下のはず", wins)
+			}
 		})
 	}
 }
