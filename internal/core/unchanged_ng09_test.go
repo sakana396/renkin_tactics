@@ -51,7 +51,7 @@ var ng09Golden = map[string]string{
 }
 
 func TestAutoplayUnchangedNG09(t *testing.T) {
-	t.Run("TC-DES-NG-28-18 仕掛けのない章の試し遊びは変わらない", func(t *testing.T) {
+	t.Run("TC-DES-NG-28-18 / TC-DES-NG-29-02 仕掛けのない章の試し遊びは変わらない", func(t *testing.T) {
 		for name, fsys := range map[string]func() (*defs.Catalog, error){
 			"base":    func() (*defs.Catalog, error) { return defload.Load(data.Base()) },
 			"alchemy": func() (*defs.Catalog, error) { return defload.Load(data.Alchemy()) },

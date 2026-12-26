@@ -60,9 +60,29 @@ func wrathful(u Unit) bool {
 	return ok && u.HP <= u.Stats.HP/2
 }
 
+// teamwork は上下左右の隣に生きた味方がいれば、連携の値を返す（DES-NG-30）。
+func (b *Battle) teamwork(i int) Skill {
+	u := b.units[i]
+	sk, ok := u.skill(Teamwork)
+	if !ok {
+		return Skill{}
+	}
+	for j, ally := range b.units {
+		if j != i && ally.Alive && ally.Side == u.Side && distance(ally.Pos, u.Pos) == 1 {
+			return sk
+		}
+	}
+	return Skill{}
+}
+
 // strikeValues は、s が r を 1 撃するときのダメージ（必殺と大盾を入れない）と命中率を返す（DES-BTL-05）。
 // 相性・地形・鼓舞を入れ、still が真なら狙撃も入れる（sniping を参照）。
 func (b *Battle) strikeValues(s, r int, still bool) (damage, rate int) {
+	return b.strikeValuesWithTeamwork(s, r, still, b.teamwork(s).Power, b.teamwork(r).Guard)
+}
+
+// strikeValuesWithTeamwork は指定された連携補正を通常ダメージに入れる（DES-NG-30）。
+func (b *Battle) strikeValuesWithTeamwork(s, r int, still bool, teamworkPower, teamworkGuard int) (damage, rate int) {
 	su, ru := b.units[s], b.units[r]
 	t := triangle(su.weapon().Type, ru.weapon().Type)
 	tr := b.TerrainAt(ru.Pos)
@@ -75,7 +95,7 @@ func (b *Battle) strikeValues(s, r int, still bool) (damage, rate int) {
 	if su.weapon().DamageType == Magical {
 		power, defense = su.Stats.Mag+su.PowerTonic, ru.Stats.Res
 	}
-	damage = max(0, power+might+t-defense-tr.Def)
+	damage = max(0, power+might+t-defense-tr.Def+teamworkPower-teamworkGuard)
 
 	sHit, _, _ := b.inspired(s)
 	_, rAvoid, _ := b.inspired(r)
@@ -290,7 +310,7 @@ type ForecastSide struct {
 	// Strikes は攻撃する側の 1 機会の回数（DES-BTL-09）。
 	Strikes int
 	// Skills は効くスキル（鼓舞は持ち主のスキル、ほかは自分のスキル）。
-	// 鼓舞（味方の添字の順）、狙撃、怒り（HP の条件付き）、大盾（相手の攻撃の回数が 1 以上のとき）の順。
+	// 鼓舞（味方の添字の順）、狙撃、連携（自分の攻撃の回数が 1 以上のとき）、怒り（HP の条件付き）、大盾（相手の攻撃の回数が 1 以上のとき）の順。
 	Skills []Skill
 }
 
@@ -342,6 +362,9 @@ func (b *Battle) forecastSide(i, o int, still bool, count, oppCount int) Forecas
 	damage, rate := b.strikeValues(i, o, still)
 	_, _, skills := b.inspired(i)
 	if sk, ok := u.skill(Snipe); ok && b.sniping(i, still) {
+		skills = append(skills, sk)
+	}
+	if sk := b.teamwork(i); sk.Effect == Teamwork && count > 0 {
 		skills = append(skills, sk)
 	}
 	if sk, ok := u.skill(Wrath); ok {

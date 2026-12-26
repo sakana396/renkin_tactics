@@ -24,6 +24,11 @@ const (
 	EffectCanto = "canto"
 	// EffectZOC は相手軍の移動費を増やす兵種のスキル（DES-DAT-05）。
 	EffectZOC = "zoc"
+	// 新作の固有スキル（DES-NG-31）。
+	EffectLongThrow = "long_throw"
+	EffectTeamwork  = "teamwork"
+	EffectReachOut  = "reach_out"
+	EffectHitAndRun = "hit_and_run"
 )
 
 // 敵の動き方（DES-DAT-01、E-13 P-03）。
@@ -178,6 +183,8 @@ type SkillDef struct {
 	Avoid      int
 	Chance     int
 	Multiplier int
+	Power      int
+	Guard      int
 }
 
 // ItemCount は道具の個数を表す。報酬と初めの在庫では武器も表す（DES-DAT-01、DES-ITM-02）。

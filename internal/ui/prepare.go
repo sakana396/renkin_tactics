@@ -123,6 +123,7 @@ const (
 
 // prepareItem は持ち物の表示で選んだ品（DES-UI-32）。表示だけに使い、状態は変えない。
 type prepareItem struct {
+	held   bool
 	ok     bool
 	weapon bool
 	id     string
@@ -278,7 +279,7 @@ func (s *SceneController) prepareButtons() []prepareButton {
 				}
 			default:
 				id := sl.item
-				bs = append(bs, prepareButton{SceneButton: SceneButton{fitLabel("在庫へ: ", sl.name, "", main), main, true}, act: func() error { return c.StoreItem(m, id) }, item: prepareItem{ok: true, id: id}})
+				bs = append(bs, prepareButton{SceneButton: SceneButton{fitLabel("在庫へ: ", sl.name, "", main), main, true}, act: func() error { return c.StoreItem(m, id) }, item: prepareItem{ok: true, id: id, held: true}})
 			}
 		}
 		lines := s.prepareStock()
@@ -516,7 +517,7 @@ func (s *SceneController) prepareDetail() []SceneText {
 	if !it.weapon {
 		d, _ := s.cfg.Catalog.Item(it.id)
 		add("選んだ品: "+d.Name, StyleTitle)
-		add("道具　"+itemEffect(core.ItemOf(d)), StylePlain)
+		add(s.prepareItemEffect(it, d), StylePlain)
 	} else {
 		w := s.prepareWeapon(it.id)
 		add("選んだ品: "+w.Name, StyleTitle)
@@ -565,15 +566,19 @@ func (s *SceneController) prepareUnit(i int) tactics.Unit {
 		it, _ := s.cfg.Catalog.Item(ic.Item)
 		u.Items = append(u.Items, tactics.ItemStack{Item: core.ItemOf(it), Count: ic.Count})
 	}
-	effects := map[string]tactics.SkillEffect{"inspire": tactics.Inspire, "pavise": tactics.Pavise, "wrath": tactics.Wrath, "snipe": tactics.Snipe, "canto": tactics.Canto, "zoc": tactics.ZOC}
-	if sk, ok := s.cfg.Catalog.Skill(ch.Skill); ok {
-		u.Skill = tactics.Skill{Name: sk.Name, Effect: effects[string(sk.Effect)], Range: sk.Range, Hit: sk.Hit, Avoid: sk.Avoid, Chance: sk.Chance, Multiplier: sk.Multiplier}
+	sk, err := core.ConvertSkill(s.cfg.Catalog, ch.Skill)
+	if err != nil {
+		s.message = err.Error()
 	}
-	// 兵種のスキルも戦闘と同じく並べる（DES-BTL-10、DES-IT06 12.2 節）。
+	u.Skill = sk
+	// 兵種のスキルも戦闘と同じ変換を使う（DES-NG-31）。
 	for _, id := range cls.Skills {
-		if sk, ok := s.cfg.Catalog.Skill(id); ok {
-			u.ClassSkills = append(u.ClassSkills, tactics.Skill{Name: sk.Name, Effect: effects[string(sk.Effect)], Range: sk.Range, Hit: sk.Hit, Avoid: sk.Avoid, Chance: sk.Chance, Multiplier: sk.Multiplier})
+		sk, err := core.ConvertSkill(s.cfg.Catalog, id)
+		if err != nil {
+			s.message = err.Error()
+			continue
 		}
+		u.ClassSkills = append(u.ClassSkills, sk)
 	}
 	return u
 }
@@ -640,6 +645,14 @@ func itemCount(items []defs.ItemCount) int {
 		n += ic.Count
 	}
 	return n
+}
+
+// prepareItemEffect は手持ちだけ、持ち主を含めて距離を表示する（DES-NG-31）。
+func (s *SceneController) prepareItemEffect(it prepareItem, def defs.ItemDef) string {
+	if !it.held {
+		return itemDetailText(def)
+	}
+	return "道具　" + itemEffect(heldItemForDisplay(s.prepareUnit(s.prepareMember), core.ItemOf(def)))
 }
 
 // itemDetailText は道具の性能を表示する（DES-NG-11）。

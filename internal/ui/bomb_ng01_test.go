@@ -426,12 +426,12 @@ func TestNG01BombUI(t *testing.T) {
 func TestNG01ItemDetails(t *testing.T) {
 	t.Run("TC-DES-NG-05-16 詳しい欄・準備の画面の爆弾の効果の文", func(t *testing.T) {
 		for _, tc := range []struct {
-			name              string
-			fsys              fs.FS
-			id, label, effect string
+			name                               string
+			fsys                               fs.FS
+			id, label, heldEffect, stockEffect string
 		}{
-			{"新作の爆弾", data.Alchemy(), "bomb_small", "小さな爆弾", "爆弾 ダメージ 8　範囲 1　投げる 4"},
-			{"旧作の回復薬", data.Base(), "potion", "回復薬", "回復 10"},
+			{"新作の爆弾", data.Alchemy(), "bomb_small", "小さな爆弾", "爆弾 ダメージ 8　範囲 1　投げる 5", "爆弾 ダメージ 8　範囲 1　投げる 4"},
+			{"旧作の回復薬", data.Base(), "potion", "回復薬", "回復 10", "回復 10"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				cat, err := defload.Load(tc.fsys)
@@ -446,8 +446,9 @@ func TestNG01ItemDetails(t *testing.T) {
 				s := NewSceneController(Config{Catalog: cat, Store: &memoryStore{}})
 				s.campaign = campaign
 				s.prepareItem = prepareItem{ok: true, id: tc.id}
-				labels := handSlotLabels(s.prepareUnit(0))
-				want := "　" + tc.label + "（" + tc.effect + "）"
+				u := s.prepareUnit(0)
+				labels := handSlotLabels(u, func(it tactics.Item) tactics.Item { return heldItemForDisplay(u, it) })
+				want := "　" + tc.label + "（" + tc.heldEffect + "）"
 				if !slices.Contains(labels, want) {
 					t.Errorf("詳しい欄 = %v、期待 %q", labels, want)
 				}
@@ -455,7 +456,7 @@ func TestNG01ItemDetails(t *testing.T) {
 				for _, line := range s.prepareDetail() {
 					lines = append(lines, line.Text)
 				}
-				if got := strings.Join(lines, ""); !strings.Contains(got, "道具　"+tc.effect) {
+				if got := strings.Join(lines, ""); !strings.Contains(got, "道具　"+tc.stockEffect) {
 					t.Errorf("準備の効果 = %q", got)
 				}
 			})

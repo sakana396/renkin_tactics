@@ -59,6 +59,28 @@ func itemEffect(it tactics.Item) string {
 	return fmt.Sprintf("回復 %d", it.Heal)
 }
 
+// itemForDisplay は戦闘中の手持ちの距離を表示用の写しに入れる（DES-NG-31）。
+func (c *Controller) itemForDisplay(unit int, it tactics.Item) tactics.Item {
+	switch {
+	case it.Bomb:
+		it.ThrowRange = c.battle.BombThrowRange(unit, it)
+	case it.Effect == "power_tonic" || it.Effect == "snare":
+		_, it.Range = c.battle.EffectItemRange(unit, it)
+	}
+	return it
+}
+
+// heldItemForDisplay は盤面がないときに手持ちの距離を表示用の写しに入れる（DES-NG-31）。
+func heldItemForDisplay(u tactics.Unit, it tactics.Item) tactics.Item {
+	switch {
+	case it.Bomb:
+		it.ThrowRange = u.BombThrowRange(it)
+	case it.Effect == "power_tonic" || it.Effect == "snare":
+		_, it.Range = u.EffectItemRange(it)
+	}
+	return it
+}
+
 // itemDescription は道具の説明の 1 行を返す（#227）。効果・射程・持続を、itemEffect と同じ言い方で書く。
 // 新作（高解像度）の戦闘の案内欄に、一覧で指している道具、または選んだ道具の説明として出す。
 func itemDescription(it tactics.Item) string {
@@ -98,7 +120,7 @@ func (c *Controller) itemHelpLine() string {
 	if k < 0 || k >= len(items) {
 		return ""
 	}
-	return itemDescription(items[k].Item)
+	return itemDescription(c.itemForDisplay(c.unit, items[k].Item))
 }
 
 // weaponDetail は武器・杖の詳しい欄の 1 行（DES-UI-26、DES-IT06 12.1 節）。

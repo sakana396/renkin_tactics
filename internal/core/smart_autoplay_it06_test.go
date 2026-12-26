@@ -630,12 +630,14 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 	}
 	u := p.b.Units()[i]
 	var best *smartOption
+	bestDist := 0
+	dist := func(a, b tactics.Pos) int { return max(a.X-b.X, b.X-a.X) + max(a.Y-b.Y, b.Y-a.Y) }
 	for k, stack := range u.Items {
 		if !stack.Item.Bomb || stack.Count <= 0 {
 			continue
 		}
 		for _, to := range sortedTiles(p.b.Reachable(i)) {
-			for _, center := range p.b.CellsWithin(to, stack.Item.ThrowRange) {
+			for _, center := range p.b.CellsWithin(to, p.b.BombThrowRange(i, stack.Item)) {
 				c := center
 				cmd := tactics.Command{Unit: i, To: to, Action: tactics.UseItem, Item: k, Blast: &c}
 				f, err := p.b.BlastForecast(cmd)
@@ -670,8 +672,11 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 					score += 1050
 				}
 				decisive := kills >= 2 || boss
-				if best == nil || decisive && !best.decisive || decisive == best.decisive && score > best.score {
+				// 点が同じなら、投げる人に近い爆心を選ぶ。近い敵ほど先に攻めてくる（DES-NG-23）。
+				near := best != nil && decisive == best.decisive && score == best.score && dist(to, center) < bestDist
+				if best == nil || decisive && !best.decisive || decisive == best.decisive && score > best.score || near {
 					best = &smartOption{cmd: cmd, score: score, why: "爆弾", decisive: decisive}
+					bestDist = dist(to, center)
 				}
 			}
 		}

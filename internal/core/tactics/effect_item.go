@@ -55,7 +55,8 @@ func (b *Battle) validateEffectItem(cmd Command, it Item) error {
 		return ErrNoTarget
 	}
 	d := distance(cmd.To, *cmd.ItemTarget)
-	if d > it.Range || it.Effect == "snare" && d == 0 {
+	minRange, maxRange := b.EffectItemRange(cmd.Unit, it)
+	if d < minRange || d > maxRange {
 		return ErrOutOfRange
 	}
 	if it.Effect == "power_tonic" && u.PowerTonic != 0 || it.Effect == "snare" && u.Snared {

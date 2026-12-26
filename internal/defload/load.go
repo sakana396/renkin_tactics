@@ -202,11 +202,13 @@ type (
 		ID         string `toml:"id"`
 		Name       string `toml:"name"`
 		Effect     string `toml:"effect"`
-		Range      int    `toml:"range"`
-		Hit        int    `toml:"hit"`
-		Avoid      int    `toml:"avoid"`
-		Chance     int    `toml:"chance"`
-		Multiplier int    `toml:"multiplier"`
+		Range      *int   `toml:"range"`
+		Hit        *int   `toml:"hit"`
+		Avoid      *int   `toml:"avoid"`
+		Chance     *int   `toml:"chance"`
+		Multiplier *int   `toml:"multiplier"`
+		Power      *int   `toml:"power"`
+		Guard      *int   `toml:"guard"`
 	}
 	rawItemCount struct {
 		Material string `toml:"material"`
@@ -599,6 +601,61 @@ func (s *ids) check(path, id string) {
 	s.seen[id] = path
 }
 
+// skill は既存効果の値域と、新作の固有スキルの必須キー・排他を検証する（DES-NG-31）。
+func (v *validator) skill(path string, r rawSkill) defs.SkillDef {
+	v.oneOf(FileSkills, path+".effect", "スキルの効果の種類", r.Effect,
+		defs.EffectInspire, defs.EffectPavise, defs.EffectWrath, defs.EffectSnipe, defs.EffectCanto, defs.EffectZOC,
+		defs.EffectLongThrow, defs.EffectTeamwork, defs.EffectReachOut, defs.EffectHitAndRun)
+	sk := defs.SkillDef{ID: r.ID, Name: r.Name, Effect: r.Effect}
+	rangeSkill := r.Effect == defs.EffectLongThrow || r.Effect == defs.EffectReachOut
+	teamwork := r.Effect == defs.EffectTeamwork
+	newSkill := rangeSkill || teamwork || r.Effect == defs.EffectHitAndRun
+	for _, field := range []struct {
+		key      string
+		value    *int
+		dest     *int
+		required bool
+	}{
+		{"range", r.Range, &sk.Range, rangeSkill},
+		{"hit", r.Hit, &sk.Hit, false},
+		{"avoid", r.Avoid, &sk.Avoid, false},
+		{"chance", r.Chance, &sk.Chance, false},
+		{"multiplier", r.Multiplier, &sk.Multiplier, false},
+		{"power", r.Power, &sk.Power, teamwork},
+		{"guard", r.Guard, &sk.Guard, teamwork},
+	} {
+		key := path + "." + field.key
+		switch {
+		case field.value == nil:
+			if field.required {
+				v.add(FileSkills, key, "必須の数値がありません")
+			}
+		case field.required:
+			*field.dest = *field.value
+			v.atLeast(FileSkills, key, *field.value, 1)
+		case newSkill || field.key == "power" || field.key == "guard":
+			v.add(FileSkills, key, "このスキルには指定できません")
+		default:
+			*field.dest = *field.value
+		}
+	}
+	if !newSkill {
+		if r.Effect == defs.EffectZOC && (sk.Range != 0 || sk.Hit != 0 || sk.Avoid != 0 || sk.Chance != 0 || sk.Multiplier != 0) {
+			v.add(FileSkills, path, "通せんぼには数値を付けられません")
+		}
+		v.atLeast(FileSkills, path+".range", sk.Range, 0)
+		v.atLeast(FileSkills, path+".hit", sk.Hit, 0)
+		v.atLeast(FileSkills, path+".avoid", sk.Avoid, 0)
+		v.between(FileSkills, path+".chance", sk.Chance, 0, 100)
+		if r.Effect == defs.EffectWrath {
+			v.between(FileSkills, path+".multiplier", sk.Multiplier, 0, 0)
+		} else {
+			v.atLeast(FileSkills, path+".multiplier", sk.Multiplier, 0)
+		}
+	}
+	return sk
+}
+
 // classSkills は兵種のスキルの参照と効果の重なりを確かめる（DES-IT06 8.1 節、DES-DAT-04、DES-DAT-05）。
 // スキルの定義を読んだあとに呼ぶ。参照のない ID と、同じ ID の重なりを拒む。
 func (v *validator) classSkills(ref refs, classes []rawClass, skills []rawSkill) {
@@ -868,20 +925,7 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 	for i, r := range rd.skills {
 		p := fmt.Sprintf("skills[%d]", i)
 		sid.check(p, r.ID)
-		v.oneOf(FileSkills, p+".effect", "スキルの効果の種類", r.Effect, defs.EffectInspire, defs.EffectPavise, defs.EffectWrath, defs.EffectSnipe, defs.EffectCanto, defs.EffectZOC)
-		if r.Effect == defs.EffectZOC && (r.Range != 0 || r.Hit != 0 || r.Avoid != 0 || r.Chance != 0 || r.Multiplier != 0) {
-			v.add(FileSkills, p, "通せんぼには数値を付けられません")
-		}
-		v.atLeast(FileSkills, p+".range", r.Range, 0)
-		v.atLeast(FileSkills, p+".hit", r.Hit, 0)
-		v.atLeast(FileSkills, p+".avoid", r.Avoid, 0)
-		v.between(FileSkills, p+".chance", r.Chance, 0, 100)
-		if r.Effect == defs.EffectWrath {
-			v.between(FileSkills, p+".multiplier", r.Multiplier, 0, 0)
-		} else {
-			v.atLeast(FileSkills, p+".multiplier", r.Multiplier, 0)
-		}
-		skills[i] = defs.SkillDef{ID: r.ID, Name: r.Name, Effect: r.Effect, Range: r.Range, Hit: r.Hit, Avoid: r.Avoid, Chance: r.Chance, Multiplier: r.Multiplier}
+		skills[i] = v.skill(p, r)
 		ref.skillIDs[r.ID] = true
 	}
 	v.classSkills(ref, rd.classes, rd.skills)
