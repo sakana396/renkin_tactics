@@ -12,7 +12,7 @@
 
 ## 1. 遊び方
 
-- 実行ファイル: `C:\Users\Public\renkin\renkin-it09.exe`（main @@SHA@@ から作った）。起動は同じ場所の **`play-it09.bat`** をダブルクリックする
+- 実行ファイル: `C:\Users\Public\renkin\renkin-it09.exe`（main `3961f5a`（PR #252 のマージ） から作った）。起動は同じ場所の **`play-it09.bat`** をダブルクリックする
 - セーブは `C:\Users\Public\renkin\save-it09` に置く。反復 8 の試遊のセーブと記録（`%APPDATA%\renkin_tactics_alchemy`）は変わらない
 - 新しく始めて、1 章から 4 章の終わりまで通しで遊ぶ。途中でやめてよい。セーブから続けられる
 - 遊びながらメモを取らなくてよい。勝敗・ターン・道具の使用は、行動の記録（`save-it09` の `logs`）から管理役が読む
