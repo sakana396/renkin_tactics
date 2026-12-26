@@ -40,13 +40,14 @@
 | 試験 | テスト仕様書（新作 NG04: 高解像度の表示） | [04_test/test-spec-ng04.md](04_test/test-spec-ng04.md) | v0.6（#207）。準備の全面表示に合わせて TC-DES-NG-10-12 を更新。v0.5（#206）、v0.4 承認（E-143、#203） |
 | 試験 | テスト仕様書（新作 NG05: 準備画面の作り直し） | [04_test/test-spec-ng05.md](04_test/test-spec-ng05.md) | v0.7（#239、4 章の行）。v0.6（#236、REV-137）。v0.5（#236、REV-138。敵の集計とボス行の表示）。v0.4（#207、E-148）。自動は実装済み、現行章の撮影を実施、窓の実操作は #214。v0.3 承認（E-143、#203） |
 | 試験 | 新作 NG06 試験仕様 | [04_test/test-spec-ng06.md](04_test/test-spec-ng06.md) | v0.1、自動・実装済み（Windows で実行）、手動未実施 |
-| 試験 | テスト仕様書（反復 8） | [04_test/test-spec-it08.md](04_test/test-spec-it08.md) | v0.6（REV-143。参考の絵を使った生成の記録）。v0.5（#240。背景の中央切り出しと大きさの試験。E-178 の委任による管理役の決定（反復 9 の終わりに報告））。v0.4（#241。2.2 節に参考の絵の試験を追加）。v0.3（#227。2.3 節 Q の危険範囲）。v0.2（#210。画像生成の道具と実施結果、#213。9 章の増援の案 B） |
+| 試験 | テスト仕様書（反復 8） | [04_test/test-spec-it08.md](04_test/test-spec-it08.md) | v0.7（#256。Q の描画の測り方の直しと残っている山）。v0.6（REV-143。参考の絵を使った生成の記録）。v0.5（#240。背景の中央切り出しと大きさの試験。E-178 の委任による管理役の決定（反復 9 の終わりに報告））。v0.4（#241。2.2 節に参考の絵の試験を追加）。v0.3（#227。2.3 節 Q の危険範囲）。v0.2（#210。画像生成の道具と実施結果、#213。9 章の増援の案 B） |
 | 試験 | テスト仕様書（開発の道具） | [04_test/test-spec-tools.md](04_test/test-spec-tools.md) | ふしぎ錬金から引き継ぎ |
 | 横断 | トレーサビリティマトリクス | [traceability.md](traceability.md) | 開発の道具と反復 1 の行 |
 | 横断 | レビュー記録 | [reviews/](reviews/) | 記録中 |
 | 横断 | 仕掛けの絵・物語の背景・参考の絵のレビュー | [REV-143](reviews/REV-143-it09-239-241-art.md) | #239 の一部・#240・#241。指摘と対応 |
 | 横断 | 新作 4 章のレビュー | [REV-144](reviews/REV-144-it09-239-ch04.md) | #239。指摘と対応 |
 | 横断 | 反復 10 計画書のレビュー | [REV-145](reviews/REV-145-it10-plan.md) | IT10-PLAN と E-179。指摘と対応 |
+| 横断 | 危険範囲の描画の計測のレビュー | [REV-146](reviews/REV-146-it10-256-draw-measure.md) | #256。指摘と対応 |
 | 計画 | 反復 1 の振り返り | [iterations/it01/retrospective.md](iterations/it01/retrospective.md) | v0.2 承認（E-37） |
 | 計画 | 反復 2 の振り返り | [iterations/it02/retrospective.md](iterations/it02/retrospective.md) | v0.2 承認（E-37） |
 | 計画 | 反復 3 計画書 | [iterations/it03/plan.md](iterations/it03/plan.md) | v0.2 承認（E-37） |
