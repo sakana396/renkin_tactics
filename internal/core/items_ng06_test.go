@@ -100,14 +100,13 @@ func TestNG06PlayLog(t *testing.T) {
 		if err = c.TakeItem(0, "tonic_power"); err != nil {
 			t.Fatal(err)
 		}
-		s, events, err := c.StartBattle([]int{0, 1, 2, 3}, 11)
+		s, events, err := c.StartBattle([]int{0}, 11)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var buf bytes.Buffer
 		l := core.NewPlayLog(&buf, nil)
-		// 4 人で出撃する（新作 1 章の最初の一団が強く、1 人では 1 回の敵の番で倒れるため。#236）。粘着瓶を使うのは 0 番だけで、ほかの 3 人は動かない。
-		l.Start(c, s, []int{0, 1, 2, 3}, 11, events)
+		l.Start(c, s, []int{0}, 11, events)
 		u := s.Battle.Units()[0]
 		slot := -1
 		for i, it := range u.Items {
