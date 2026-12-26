@@ -31,6 +31,17 @@ func TestAlchemyCampaign209(t *testing.T) {
 			if foundHaru != (i >= 1) {
 				t.Fatalf("%s のハル加入=%v", chapter, foundHaru)
 			}
+			if i == 2 {
+				// 1 章で使った爆弾を、章の報酬の材料で調合してアオイに持たせる（準備の画面でできる操作）。
+				for _, bomb := range []string{"bomb_large", "bomb_small"} {
+					if err := c.Craft(bomb); err != nil {
+						t.Fatalf("3 章の前の %s の調合: %v", bomb, err)
+					}
+					if err := c.TakeItem(0, bomb); err != nil {
+						t.Fatalf("3 章の前の %s の補充: %v", bomb, err)
+					}
+				}
+			}
 			s, ids, err := autoCampaignBattle(c, 2, 6)
 			if err != nil {
 				t.Fatal(err)

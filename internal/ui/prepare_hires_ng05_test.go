@@ -406,7 +406,7 @@ func TestPrepareHiResNG05(t *testing.T) {
 			{Goal: "野盗の頭目を倒す", Total: 30, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 9), g("剣士", tactics.Sword, 3), g("槍兵", tactics.Lance, 4), g("弱い兵", tactics.Sword, 8), g("魔道士", tactics.Magic, 1), g("弓兵", tactics.Bow, 4)}, Bosses: []EnemyGroup{boss("野盗の頭目", tactics.Lance)}},
 			{Goal: "公国の隊長を倒す", Total: 11, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 3), g("剣士", tactics.Sword, 2), g("弓兵", tactics.Bow, 3), g("槍兵", tactics.Lance, 2)}, Bosses: []EnemyGroup{boss("公国の隊長", tactics.Lance)}},
 			// 3 章は #236 で手直しした（制作記録 docs/iterations/it09/map-ng-ch03.md の 2 章の表から数えた。出てくる順）。
-			{Goal: "施設の指揮官を倒す", Total: 24, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 5), g("剣士", tactics.Sword, 3), g("槍兵", tactics.Lance, 3), g("弓兵", tactics.Bow, 3), g("魔道士", tactics.Magic, 1), g("弱い兵", tactics.Sword, 8)}, Bosses: []EnemyGroup{boss("施設の指揮官", tactics.Lance)}},
+			{Goal: "施設の指揮官を倒す", Total: 28, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 8), g("剣士", tactics.Sword, 4), g("槍兵", tactics.Lance, 3), g("弓兵", tactics.Bow, 3), g("魔道士", tactics.Magic, 1), g("弱い兵", tactics.Sword, 8)}, Bosses: []EnemyGroup{boss("施設の指揮官", tactics.Lance)}},
 		}
 		for i, w := range want {
 			got := chapterInfo(cat, i)

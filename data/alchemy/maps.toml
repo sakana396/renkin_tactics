@@ -688,7 +688,7 @@ rows = [
 ]
 slots = [{ x = 8, y = 16 }, { x = 7, y = 15 }, { x = 9, y = 15 }, { x = 8, y = 14 }, { x = 7, y = 16 }, { x = 9, y = 16 }]
 
-# 初めから向かう敵と、両翼・中央の待ち（反復 8 の配置）
+# 初めから向かう敵と、両翼・中央の待ち（反復 8 の配置。指揮官も反復 8 の値のまま）
 [[maps.enemies]]
 name = "公国の兵"
 class = "bandit"
@@ -772,7 +772,98 @@ ai = "hold"
 x = 8
 y = 3
 
-# 中央の両脇の魔道士と重装砕き（兵種の値のまま HP16。爆弾 1 発では倒れない）。重装砕きは重装兵に特効
+[[maps.enemies]]
+name = "施設の指揮官"
+class = "captain"
+weapon = "relic_lance"
+level = 5
+bonus = { hp = 8, str = 3, skl = 2, spd = 2, def = 2, mov = 0 }
+ai = "hold"
+x = 8
+y = 1
+boss = true
+
+# 進路の中央をふさぐ一団 8 体（Lv2、力と技 ＋2、移動を下げて固める）。寄ったところが大きな爆弾の的になる。
+# (8, 10) の 1 体だけ移動 −3（1 ターン目に出撃の枠へ届かないため）
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 8
+y = 9
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 7
+y = 9
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 9
+y = 9
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 8
+y = 8
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 7
+y = 8
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 9
+y = 8
+
+[[maps.enemies]]
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -3 }
+ai = "charge"
+x = 8
+y = 10
+
+[[maps.enemies]]
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 10
+y = 9
+
+# 中央の両脇の魔道士と重装砕き（兵種の値のまま HP16）。重装砕きは重装兵に特効
 [[maps.enemies]]
 name = "公国の魔道士"
 class = "mage"
@@ -856,60 +947,7 @@ ai = "hold"
 x = 12
 y = 2
 
-# 東の端から固まって寄ってくる 4 体（Lv1、個体 HP12）。寄ったところが爆弾の的になる
-[[maps.enemies]]
-name = "公国の兵"
-class = "bandit"
-weapon = "iron_sword"
-level = 1
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "charge"
-x = 16
-y = 11
-
-[[maps.enemies]]
-name = "公国の兵"
-class = "bandit"
-weapon = "iron_sword"
-level = 1
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "charge"
-x = 16
-y = 12
-
-[[maps.enemies]]
-class = "swordsman"
-weapon = "iron_sword"
-level = 1
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "charge"
-x = 15
-y = 12
-
-[[maps.enemies]]
-name = "公国の兵"
-class = "bandit"
-weapon = "iron_sword"
-level = 1
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "charge"
-x = 16
-y = 13
-
-# 施設の指揮官は装置に守られている。守備・魔防がとても高く武器がほとんど通らないが、HP は低い（12）ので、
-# 守備を無視する爆弾で仕留める（制作記録 docs/iterations/it09/map-ng-ch03.md）
-[[maps.enemies]]
-name = "施設の指揮官"
-class = "captain"
-weapon = "relic_lance"
-level = 5
-bonus = { hp = -12, str = 3, skl = 2, spd = 2, def = 10, mov = 0, res = 4 }
-ai = "hold"
-x = 8
-y = 1
-boss = true
-
-# 4 ターン目の増援。北の両翼の後ろから出る
+# 4 ターン目の増援。北の両翼の後ろから 3 体と、南の両隅から後衛を狙う 6 体（Lv2、力と技 ＋2）
 [[maps.reinforcements]]
 turn = 4
 name = "公国の兵"
@@ -943,18 +981,64 @@ y = 2
 
 [[maps.reinforcements]]
 turn = 4
-class = "rabble"
-weapon = "crude_sword"
-level = 1
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
 ai = "charge"
-x = 3
-y = 2
+x = 1
+y = 16
 
 [[maps.reinforcements]]
 turn = 4
-class = "rabble"
-weapon = "crude_sword"
-level = 1
+class = "bowman"
+weapon = "iron_bow"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
 ai = "charge"
-x = 13
-y = 2
+x = 1
+y = 15
+
+[[maps.reinforcements]]
+turn = 4
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 16
+y = 16
+
+[[maps.reinforcements]]
+turn = 4
+class = "bowman"
+weapon = "iron_bow"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 16
+y = 15
+
+[[maps.reinforcements]]
+turn = 4
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 1
+y = 14
+
+[[maps.reinforcements]]
+turn = 4
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 16
+y = 14
