@@ -75,7 +75,7 @@
 | 横断 | 仲間の固有スキルの設計レビュー | [REV-140](reviews/REV-140-it09-238-skills-design.md) | #238。指摘への対応と E-178 の委任による管理役の決定 |
 | 試験 | 新作 NG08 の試験仕様 | [04_test/test-spec-ng08.md](04_test/test-spec-ng08.md) | #235 の測定 |
 | 制作 | 反復 9 手直し前の測定 | [iterations/it09/measure-before.md](iterations/it09/measure-before.md) | #235、1〜3章 |
-| 制作 | 反復 9 ch01「水の止まった都」の手直しの制作記録 | [iterations/it09/map-ng-ch01.md](iterations/it09/map-ng-ch01.md) | v0.2（#236、1 章、REV-137。20 seed で道具なし 1 勝・爆弾あり 17 勝） |
+| 制作 | 反復 9 ch01「水の止まった都」の手直しの制作記録 | [iterations/it09/map-ng-ch01.md](iterations/it09/map-ng-ch01.md) | v0.2（#236、1 章、REV-137。20 seed で道具なし 0 勝・爆弾あり 17 勝） |
 | 制作 | 反復 9 ch02「水路を守る者」の手直しの制作記録 | [iterations/it09/map-ng-ch02.md](iterations/it09/map-ng-ch02.md) | v0.2（#236、2 章、REV-138。20 seed で道具なし 5 勝・爆弾あり 15 勝） |
 | 計画 | 反復 9 計画書（IT09-PLAN） | [iterations/it09/plan.md](iterations/it09/plan.md) | v0.2 承認（E-164）。1〜3 章を道具が要る章に手直し、仲間の全員に固有スキル、4 章（軽歩兵、古代の装置で門を開く）、画面と絵の持ち越し（E-161・E-162）。Q-IT09-04 は DES-NG10 v0.2 で決定（E-178 の委任による管理役の決定、REV-140） |
 | 制作 | 反復 9 ch03「水のゆく先」の手直しの制作記録 | [iterations/it09/map-ng-ch03.md](iterations/it09/map-ng-ch03.md) | v0.2（#236、3 章。20 seed で道具なし 4 勝・爆弾あり 16 勝） |
