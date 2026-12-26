@@ -367,8 +367,8 @@ y = ` + y + `
 				t.Fatal(err)
 			}
 			for _, ch := range cat.Chapters() {
-				// 新作 4 章は仕掛けを使う章（#239）。中身は TC-DES-NG-06-20 で確かめる。
-				if name == "新作" && ch.ID == "ch04" {
+				// 新作 4・5 章は仕掛けを使う章（#239・#255）。中身は TC-DES-NG-06-20・29 で確かめる。
+				if name == "新作" && (ch.ID == "ch04" || ch.ID == "ch05") {
 					continue
 				}
 				m, ok := cat.Map(ch.Map)

@@ -1430,3 +1430,362 @@ bonus = { str = 1, skl = 1 }
 ai = "charge"
 x = 1
 y = 18
+
+# 5 章「夜明け前の荷道」: 居住区から公国の補給所へ続く昔の荷道。荷道の門の壊れた装置を 4 ターンかけて直し、奥の隊長を倒す（#255）。
+# 数値と配置の根拠は docs/iterations/it10/map-ng-ch05.md。北の丘の兵は、西の坂道（x = 1〜2）と東の坂道（x = 17〜18）から下りてくる。
+# 西の坂道は南へ回り、荷道（x = 9〜10、y = 14〜19）を上ってくるので、装置まで 5〜6 ターンかかる。東は 2〜3 ターン。
+# 装置を直している間の主人公は離れられず、爆弾も投げられない。装置に隣り合うマスは (9, 9)・(8, 10) の 2 つだけ
+[[maps]]
+id = "ch05"
+name = "荷道の門"
+rows = [
+  "####################",
+  "#..##..........##..#",
+  "#..##..........##..#",
+  "#..##..........##..#",
+  "#..##....RR....##..#",
+  "#..###........###..#",
+  "#..#####....#####..#",
+  "#..######..######..#",
+  "#..######GG######..#",
+  "#..#####...######..#",
+  "#..#####....#####..#",
+  "#..#####...........#",
+  "#..#####...........#",
+  "#..#####....########",
+  "#..######..#########",
+  "#..######..#########",
+  "#..######..#########",
+  "#..######..#########",
+  "#..######..#########",
+  "#..######..#########",
+  "#.............######",
+  "#.............######",
+  "####################",
+]
+# 出撃の枠。1 番目（主人公）は装置から 5 マス
+slots = [{ x = 10, y = 12 }, { x = 9, y = 11 }, { x = 11, y = 11 }, { x = 10, y = 11 }, { x = 9, y = 12 }, { x = 11, y = 12 }]
+
+# 荷道の門の壊れた装置（主人公だけ）。4 回直すと門が開く
+[[maps.fixtures]]
+id = "road_gate"
+kind = "broken_device"
+x = 8
+y = 9
+opens = [{ x = 9, y = 8 }, { x = 10, y = 8 }]
+turns = 4
+
+# 東の先頭（3 体）。初めから向かい、3 ターン目に装置の前の広場へ着く
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 17
+y = 1
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 18
+y = 1
+
+[[maps.enemies]]
+name = "公国の射手"
+class = "bowman"
+weapon = "iron_bow"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 17
+y = 2
+
+# 東の隊（4 体）。だれかが装置のマスに立つと動き出す（直し始めると、その 2〜3 ターン後に着く）
+[[maps.enemies]]
+name = "公国の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 3
+ai = "hold"
+group = "hill_east"
+x = 17
+y = 5
+
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+group = "hill_east"
+x = 18
+y = 5
+
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+group = "hill_east"
+x = 17
+y = 6
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+group = "hill_east"
+x = 18
+y = 6
+
+# 西の本隊（12 体）。初めから向かう。西の坂道を下り、南の荷道を 2 列で上ってくるので、着くのは 5〜6 ターン目。大きな爆弾の 1 発で大きく減らせる
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 1
+y = 1
+
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 2
+y = 1
+
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "charge"
+x = 1
+y = 2
+
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 2
+y = 2
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 1
+y = 3
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 2
+y = 3
+
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 3
+ai = "charge"
+x = 1
+y = 4
+
+[[maps.enemies]]
+name = "公国の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 3
+ai = "charge"
+x = 2
+y = 4
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 1
+y = 5
+
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 2
+y = 5
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 1
+y = 6
+
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "charge"
+x = 2
+y = 6
+
+# 補給所の守り（待つ）。門が開くまで、装置にも広場にも届かない
+[[maps.enemies]]
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 8
+y = 2
+
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 3
+ai = "hold"
+x = 11
+y = 2
+
+[[maps.enemies]]
+name = "公国の射手"
+class = "bowman"
+weapon = "iron_bow"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 7
+y = 1
+
+[[maps.enemies]]
+name = "公国の射手"
+class = "bowman"
+weapon = "iron_bow"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 12
+y = 1
+
+[[maps.enemies]]
+name = "公国の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 3
+ai = "hold"
+x = 10
+y = 3
+
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 9
+y = 3
+
+# ボス。補給所の奥の石畳で待つ（地形の効果はない）
+[[maps.enemies]]
+name = "補給所の隊長"
+class = "captain"
+weapon = "relic_lance"
+level = 7
+bonus = { hp = 2, str = 2, skl = 1, spd = 1 }
+ai = "hold"
+x = 9
+y = 1
+boss = true
+
+# 8・11 ターン目の始めに、東の坂道の上から 2 体ずつ来る。直し始めるのを延ばし続けられないようにする
+
+[[maps.reinforcements]]
+turn = 8
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 17
+y = 1
+
+[[maps.reinforcements]]
+turn = 8
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 18
+y = 1
+
+[[maps.reinforcements]]
+turn = 11
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 17
+y = 1
+
+[[maps.reinforcements]]
+turn = 11
+name = "公国の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 3
+ai = "charge"
+x = 18
+y = 1
+
+# 自軍が装置のマスに立つと（主人公でなくても）、東の隊が動き出す
+[[maps.events]]
+id = "device_entered"
+trigger = "player_entered"
+area = { min_x = 8, min_y = 9, max_x = 8, max_y = 9 }
+effect = "charge_group"
+group = "hill_east"

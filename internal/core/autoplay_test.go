@@ -47,6 +47,10 @@ type autoResult struct {
 	// Rewinds は巻き戻した回数（賢い打ち手だけが使う。#158）。
 	Rewinds             int
 	BombUses, BombKills int
+	// ItemUses は粘着瓶・剛力薬を使った記録（賢い打ち手の工夫 Snare・Tonic だけが使う。反復 10）。
+	ItemUses []itemUse
+	// LordFell は、装置を直している主人公が倒れて巻き戻した回数（賢い打ち手の工夫 Guard。#255）。
+	LordFell int
 }
 
 // autoLog は試し遊びの記録の出し先（調べるときだけ設定する）。
@@ -328,7 +332,11 @@ func tri(a, d tactics.WeaponType) int {
 // enemyReach は敵ごとの移動できるマス。行動済みの自軍（この番はもう動かない）だけを壁とみなし、
 // まだ動く自軍は通り道をふさがないものとする（ふさいでいた仲間が動くと、道が開くため）。
 func (p *autoPlayer) enemyReach() map[int]map[tactics.Pos]int {
-	units := p.b.Units()
+	return p.enemyReachOf(p.b.Units())
+}
+
+// enemyReachOf は、盤のユニットが units のときの enemyReach。
+func (p *autoPlayer) enemyReachOf(units []tactics.Unit) map[int]map[tactics.Pos]int {
 	blocked := map[tactics.Pos]bool{}
 	for _, o := range units {
 		if o.Alive && o.Side == tactics.Player && o.Acted {
@@ -342,6 +350,7 @@ func (p *autoPlayer) enemyReach() map[int]map[tactics.Pos]int {
 			continue
 		}
 		best := map[tactics.Pos]int{o.Pos: 0}
+		mov := o.EffectiveStats().Mov // 粘着瓶が効いている敵は 0（DES-NG-14）。
 		q := &costQueue{{o.Pos, 0}}
 		for q.Len() > 0 {
 			cur := heap.Pop(q).(costItem)
@@ -354,7 +363,7 @@ func (p *autoPlayer) enemyReach() map[int]map[tactics.Pos]int {
 					continue
 				}
 				c := p.b.TerrainAt(n).Cost
-				if c < 1 || cur.c+c > o.Stats.Mov {
+				if c < 1 || cur.c+c > mov {
 					continue
 				}
 				if prev, ok := best[n]; ok && prev <= cur.c+c {

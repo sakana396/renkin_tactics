@@ -18,6 +18,12 @@ type fixtureStep struct {
 	Step  int
 	// Rush が真なら、隊が集まるのも敵を片付けるのも待たず、担当が届いたらすぐ、ほかの行動より先に動かす（時機を比べる測定用）。
 	Rush bool
+	// Clear が真なら、向かってくる敵が残っている間は、2 回以上かかる装置を直し始めない（時機を比べる測定用。工夫 Guard）。
+	Clear bool
+	// From は、2 回以上かかる装置を直し始める最初のターン（0 ならいつでも。時機を比べる測定用。工夫 Guard）。
+	From int
+	// Stand が真なら、動かしたあとも、向かってくる敵が残っている間は次の進路の点へ進まず、その場で迎え撃つ（工夫 Guard）。
+	Stand bool
 }
 
 // pendingFixture は、隊 g が今の進路の点で動かす、まだ動かしていない仕掛けの添字を返す。なければ -1。
@@ -57,7 +63,7 @@ func (p *smartPlayer) advanceRoutes() {
 		}
 	}
 	for g, route := range p.plan.Routes {
-		for p.step[g] < len(route) && p.pendingFixture(g) < 0 && p.gathered(g) {
+		for p.step[g] < len(route) && p.pendingFixture(g) < 0 && p.gathered(g) && p.standingAt(g) < 0 {
 			p.step[g]++
 		}
 	}
@@ -149,6 +155,14 @@ func (p *smartPlayer) operateOption(rest []int, tried map[int]bool) *smartOption
 		}
 		g := p.group(i)
 		pending := p.pendingFixture(g)
+		if pending >= 0 && p.f.Guard && longRepair(fixtures[pending]) {
+			if p.operator(g, pending) == i && p.gathered(g) {
+				if o := p.startRepair(i, pending, rest); o != nil {
+					return o
+				}
+			}
+			continue
+		}
 		if pending >= 0 && p.operator(g, pending) == i && p.gathered(g) && (!p.busy || p.stalled()) {
 			if o := p.operateFrom(i, pending, fixtures[pending], false); o != nil {
 				return o
