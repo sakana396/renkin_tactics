@@ -81,12 +81,21 @@ func TestIT09Measure(t *testing.T) {
 }
 
 // TestIT09MeasureCh01 は手直し後の 1 章を、道具なし（TC-DES-NG-23-03 の条件）と爆弾あり（TC-DES-NG-23-09 の条件）で 20 seed ずつ測る（TC-DES-NG-23-18、DES-NG-23）。
+// seed 1〜20 では、道具なし 5 勝以下・爆弾あり 15 勝以上でなければ失敗する。
 // seed ごとのサブテストは並列に流す。RENKIN_IT09_SCENES を指定すると、爆弾の場面を順に出す（並列にしない）。
+// RENKIN_IT09_SEEDS="21-60" のように指定すると、別の seed を参考に測る（合否は判定しない）。
 func TestIT09MeasureCh01(t *testing.T) {
 	if os.Getenv("RENKIN_IT09_MEASURE") == "" {
 		t.Skip("RENKIN_IT09_MEASURE を指定して実行")
 	}
 	scenes := os.Getenv("RENKIN_IT09_SCENES") != ""
+	from, to := uint64(1), uint64(20)
+	if v := os.Getenv("RENKIN_IT09_SEEDS"); v != "" {
+		if _, err := fmt.Sscanf(v, "%d-%d", &from, &to); err != nil || from < 1 || to < from {
+			t.Fatalf("RENKIN_IT09_SEEDS=%q は 開始-終了 の形にする", v)
+		}
+	}
+	judge := from == 1 && to == 20
 	cat := alchemyCatalog(t)
 	route := []tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}
 	for _, mode := range []struct {
@@ -95,9 +104,9 @@ func TestIT09MeasureCh01(t *testing.T) {
 	}{{"TC-DES-NG-23-18 道具なし", false}, {"TC-DES-NG-23-18 爆弾あり", true}} {
 		mode := mode
 		t.Run(mode.name, func(t *testing.T) {
-			results := make([]autoResult, 21)
+			results := make([]autoResult, to+1)
 			t.Run("seeds", func(t *testing.T) {
-				for seed := uint64(1); seed <= 20; seed++ {
+				for seed := from; seed <= to; seed++ {
 					seed := seed
 					t.Run(fmt.Sprintf("seed%02d", seed), func(t *testing.T) {
 						if !scenes {
@@ -134,7 +143,7 @@ func TestIT09MeasureCh01(t *testing.T) {
 				}
 			})
 			wins, timeouts := 0, 0
-			for seed := 1; seed <= 20; seed++ {
+			for seed := from; seed <= to; seed++ {
 				switch results[seed].Result {
 				case tactics.Won:
 					wins++
@@ -142,7 +151,13 @@ func TestIT09MeasureCh01(t *testing.T) {
 					timeouts++
 				}
 			}
-			t.Logf("wins=%d/20 timeouts=%d", wins, timeouts)
+			t.Logf("seeds=%d-%d wins=%d/%d timeouts=%d", from, to, wins, to-from+1, timeouts)
+			if judge && !mode.bomb && wins > 5 {
+				t.Errorf("道具なしの勝ちは %d/20（5 以下のはず。DES-NG-23）", wins)
+			}
+			if judge && mode.bomb && wins < 15 {
+				t.Errorf("爆弾ありの勝ちは %d/20（15 以上のはず。DES-NG-23）", wins)
+			}
 		})
 	}
 }
