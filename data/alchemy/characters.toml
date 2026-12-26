@@ -6,6 +6,7 @@
 # 主人公（錬金術師。薬師の家の生まれ）。後衛。初めの手持ちに爆弾を持つ
 [[characters]]
 id = "aoi"
+skill = "long_throw"
 name = "アオイ"
 class = "alchemist"
 bonus = { hp = 0, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
@@ -30,6 +31,7 @@ skill = "pavise"
 # 護衛の部隊の槍兵。前衛
 [[characters]]
 id = "tori"
+skill = "teamwork"
 name = "トーリ"
 class = "spearman"
 bonus = { hp = 2, str = 1, skl = 1, spd = 0, def = 1, mov = 0 }
@@ -51,6 +53,7 @@ skill = "snipe"
 # 錬金術の仲間（調合の見習い）。2 章の始めに加わる（chapters.toml の joins）。後衛寄り
 [[characters]]
 id = "haru"
+skill = "reach_out"
 name = "ハル"
 class = "assistant"
 bonus = { hp = 1, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }

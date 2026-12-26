@@ -255,7 +255,7 @@ func allyUnit(cat *defs.Catalog, id string, slot defs.Slot) (tactics.UnitSetup, 
 	if err != nil {
 		return tactics.UnitSetup{}, err
 	}
-	skill, err := convertSkill(cat, ch.Skill)
+	skill, err := ConvertSkill(cat, ch.Skill)
 	if err != nil {
 		return tactics.UnitSetup{}, err
 	}
@@ -473,9 +473,9 @@ func convertItems(cat *defs.Catalog, items []defs.ItemCount) ([]tactics.ItemStac
 	return out, nil
 }
 
-// convertSkill はスキルの ID から tactics のスキルを作る（DES-CORE-01、DES-SKL-01）。
+// ConvertSkill はスキルの ID から戦闘・準備用のスキルを作る（DES-CORE-01、DES-SKL-01、DES-NG-31）。
 // 数値は定義データ（skills.toml）の値をそのまま渡す（FR-SYS-03）。ID が空ならスキルなし（ゼロ値）。
-func convertSkill(cat *defs.Catalog, id string) (tactics.Skill, error) {
+func ConvertSkill(cat *defs.Catalog, id string) (tactics.Skill, error) {
 	if id == "" {
 		return tactics.Skill{}, nil
 	}
@@ -497,6 +497,14 @@ func convertSkill(cat *defs.Catalog, id string) (tactics.Skill, error) {
 		effect = tactics.Canto
 	case defs.EffectZOC:
 		effect = tactics.ZOC
+	case defs.EffectLongThrow:
+		effect = tactics.LongThrow
+	case defs.EffectTeamwork:
+		effect = tactics.Teamwork
+	case defs.EffectReachOut:
+		effect = tactics.ReachOut
+	case defs.EffectHitAndRun:
+		effect = tactics.HitAndRun
 	default:
 		return tactics.Skill{}, fmt.Errorf("スキル %q の効果の種類 %q は使えません", id, s.Effect)
 	}
@@ -508,6 +516,8 @@ func convertSkill(cat *defs.Catalog, id string) (tactics.Skill, error) {
 		Avoid:      s.Avoid,
 		Chance:     s.Chance,
 		Multiplier: s.Multiplier,
+		Power:      s.Power,
+		Guard:      s.Guard,
 	}, nil
 }
 
@@ -516,7 +526,7 @@ func convertSkill(cat *defs.Catalog, id string) (tactics.Skill, error) {
 func convertClassSkills(cat *defs.Catalog, cls defs.ClassDef) ([]tactics.Skill, error) {
 	var out []tactics.Skill
 	for _, id := range cls.Skills {
-		s, err := convertSkill(cat, id)
+		s, err := ConvertSkill(cat, id)
 		if err != nil {
 			return nil, fmt.Errorf("クラス %q: %w", cls.ID, err)
 		}

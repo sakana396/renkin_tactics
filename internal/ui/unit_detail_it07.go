@@ -129,6 +129,10 @@ func (s *SceneController) DeployDetailInput(tab, close bool) bool {
 // 一画面に並べ、能力の欄に武器の種類の絵・名前・装備の E 印を並べる（E-97 の目的を保つ）。section の見出しに ▶ を付ける。
 // 一番下が (0,512) を越えるときは、越える行を出さずに「…」で止める。
 func DetailView(m Metrics, u tactics.Unit, section DetailSection) InfoView {
+	return detailView(m, u, section, func(it tactics.Item) tactics.Item { return heldItemForDisplay(u, it) })
+}
+
+func detailView(m Metrics, u tactics.Unit, section DetailSection, displayItem func(tactics.Item) tactics.Item) InfoView {
 	var v InfoView
 	head := func(x, y int, label string, s DetailSection) {
 		st, mark := StyleLabel, "　"
@@ -203,7 +207,7 @@ func DetailView(m Metrics, u tactics.Unit, section DetailSection) InfoView {
 	// 右の列: 手持ち 5 枠（武器の列の順に武器、続けて道具を 1 個ずつ、残りは「―」）と全武器の詳しい値。
 	head(detailRightX, 40, "手持ち 5 枠・全武器", SectionWeapons)
 	y = 60
-	for i, label := range handSlotLabels(u) {
+	for i, label := range handSlotLabels(u, displayItem) {
 		v.text(detailRightX+16, y, fmt.Sprintf("%d　%s", i+1, fitRewind(label, detailRightWidth-48)), StylePlain)
 		y += lineHeight
 	}
@@ -240,7 +244,7 @@ func (v *InfoView) addClipped(m Metrics, lines []InfoText, y int) {
 }
 
 // handSlotLabels は手持ちの 5 枠の名前を返す（DES-ITM-02）。武器（装備は E 印）、道具を 1 個ずつ、残りは「―」。
-func handSlotLabels(u tactics.Unit) []string {
+func handSlotLabels(u tactics.Unit, displayItem func(tactics.Item) tactics.Item) []string {
 	var out []string
 	for i, w := range u.Weapons {
 		mark := "　"
@@ -251,7 +255,7 @@ func handSlotLabels(u tactics.Unit) []string {
 	}
 	for _, st := range u.Items {
 		for range st.Count {
-			out = append(out, "　"+st.Item.Name+"（"+itemEffect(st.Item)+"）")
+			out = append(out, "　"+st.Item.Name+"（"+itemEffect(displayItem(st.Item))+"）")
 		}
 	}
 	for len(out) < detailHandSlots {

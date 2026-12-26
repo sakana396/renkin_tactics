@@ -39,14 +39,14 @@ func (c *Controller) bombItem() (tactics.Item, bool) {
 	return items[c.item].Item, true
 }
 
-// throwCells は、移動先から爆弾を投げられるマス（マップの中で、移動先から ThrowRange 以内）を返す（DES-NG-05）。
+// throwCells は、移動先から爆弾を投げられるマス（マップの中で、移動先から遠投を含む上限以内）を返す（DES-NG-05）。
 // 地形は問わない。範囲の計算は core の CellsWithin に任せる。
 func (c *Controller) throwCells() []tactics.Pos {
 	it, ok := c.bombItem()
 	if !ok {
 		return nil
 	}
-	return c.battle.CellsWithin(c.dest, it.ThrowRange)
+	return c.battle.CellsWithin(c.dest, c.battle.BombThrowRange(c.unit, it))
 }
 
 // blastCommand は、仮選択した爆心で爆弾を使うコマンドを返す。
@@ -62,7 +62,7 @@ func (c *Controller) clickBlast(p tactics.Pos) {
 		return
 	}
 	if !slices.Contains(c.throwCells(), p) {
-		c.message = fmt.Sprintf("そのマスは投げられる範囲（%d マス）の外です", it.ThrowRange)
+		c.message = fmt.Sprintf("そのマスは投げられる範囲（%d マス）の外です", c.battle.BombThrowRange(c.unit, it))
 		return
 	}
 	if c.blastPicked && c.blast == p {

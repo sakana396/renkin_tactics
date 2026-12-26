@@ -231,7 +231,9 @@ func (c *Controller) MenuLabels() []string {
 	case ItemMenu:
 		u := c.battle.Units()[c.unit]
 		for _, k := range c.availableItems() {
-			out = append(out, itemLabel(u.Items[k]))
+			stack := u.Items[k]
+			stack.Item = c.itemForDisplay(c.unit, stack.Item)
+			out = append(out, itemLabel(stack))
 		}
 	case WeaponMenu, StaffMenu:
 		// 武器の一覧は最大 5 行。選べない武器には印を付け、理由は案内欄に出す（DES-IT06 12.1 節）。

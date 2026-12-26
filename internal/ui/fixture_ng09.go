@@ -381,8 +381,11 @@ func (c *Controller) repairWaiting() bool {
 }
 
 // DetailView は詳しい画面に、修理中の文を足して返す（DES-NG-28）。
-func (c *Controller) DetailView(u tactics.Unit, section DetailSection) InfoView {
-	v := DetailView(c.metrics, u, section)
+func (c *Controller) DetailView(unit int, section DetailSection) InfoView {
+	u := c.Units()[unit]
+	v := detailView(c.metrics, u, section, func(it tactics.Item) tactics.Item {
+		return c.itemForDisplay(unit, it)
+	})
 	if note := repairNote(c.board().Fixtures(), u); note != "" {
 		// 能力の列の「移動」の行の右に置く。
 		v.text(detailLeftX+104, detailMovY, note, StyleBad)

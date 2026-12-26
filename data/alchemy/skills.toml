@@ -17,3 +17,28 @@ hit = 20
 id = "zoc"
 name = "通せんぼ"
 effect = "zoc"
+
+# 固有スキル（DES-NG-29〜31）
+[[skills]]
+id = "long_throw"
+name = "遠投"
+effect = "long_throw"
+range = 1
+
+[[skills]]
+id = "teamwork"
+name = "連携"
+effect = "teamwork"
+power = 2
+guard = 2
+
+[[skills]]
+id = "reach_out"
+name = "届け上手"
+effect = "reach_out"
+range = 2
+
+[[skills]]
+id = "hit_and_run"
+name = "一撃離脱"
+effect = "hit_and_run"

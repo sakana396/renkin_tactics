@@ -168,16 +168,37 @@ func TestNG06SnareLog(t *testing.T) {
 			t.Fatal(err)
 		}
 		c.Roster[0].Items = []defs.ItemCount{{Item: "snare_bottle", Count: 1}}
-		s, events, err := c.StartBattle([]int{0}, 11)
+		s, events, err := c.StartBattle([]int{0, 1, 2, 3}, 11)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var buf bytes.Buffer
 		l := core.NewPlayLog(&buf, nil)
-		l.Start(c, s, []int{0}, 11, events)
+		// 4 人で出撃する（新作 1 章の最初の一団が強く、1 人では 1 回の敵の番で倒れるため。#236）。粘着瓶を使うのは 0 番だけで、ほかの 3 人は動かない。
+		l.Start(c, s, []int{0, 1, 2, 3}, 11, events)
 		b := s.Battle
 		found := false
+		// threat は、マス p へ次の敵の番に移動して攻撃を届かせられる敵の数。
+		threat := func(p tactics.Pos) int {
+			n := 0
+			for i, enemy := range b.Units() {
+				if enemy.Side != tactics.Enemy || !enemy.Alive {
+					continue
+				}
+				for from := range b.Reachable(i) {
+					if w, d := enemy.EquippedWeapon(), abs(from.X-p.X)+abs(from.Y-p.Y); d >= w.MinRange && d <= w.MaxRange {
+						n++
+						break
+					}
+				}
+			}
+			return n
+		}
 		for turn := 0; turn < 6 && b.Result == tactics.Ongoing && !found; turn++ {
+			// 投げられる対象と位置の組のうち、攻撃の届く敵がいちばん少ない位置を選ぶ（同じなら上・左、同じ位置なら敵の順）。
+			// マップの順に左右されず、投げた人が倒れにくい位置で投げる。
+			var best tactics.Command
+			bestThreat := -1
 			for _, target := range b.Units() {
 				if !target.Alive || target.Side != tactics.Enemy {
 					continue
@@ -185,17 +206,20 @@ func TestNG06SnareLog(t *testing.T) {
 				p := target.Pos
 				for to := range b.Reachable(0) {
 					cmd := tactics.Command{Unit: 0, To: to, Action: tactics.UseItem, Item: 0, ItemTarget: &p}
-					if _, err := b.ItemForecast(cmd); err == nil {
-						if _, err = l.Act(b, cmd); err != nil {
-							t.Fatal(err)
-						}
-						found = true
-						break
+					if _, err := b.ItemForecast(cmd); err != nil {
+						continue
+					}
+					n := threat(to)
+					if bestThreat < 0 || n < bestThreat || n == bestThreat && (to.Y < best.To.Y || to.Y == best.To.Y && to.X < best.To.X) {
+						best, bestThreat = cmd, n
 					}
 				}
-				if found {
-					break
+			}
+			if bestThreat >= 0 {
+				if _, err := l.Act(b, best); err != nil {
+					t.Fatal(err)
 				}
+				found = true
 			}
 			if !found {
 				best, score := b.Units()[0].Pos, 9999

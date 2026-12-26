@@ -43,7 +43,7 @@ const (
 	hrStockTop  = 342
 	hrStockStep = 30
 	// hrEnemyRows は章の情報に出す敵の行の最大。
-	hrEnemyRows = 6
+	hrEnemyRows = 7
 )
 
 // 色（DES-NG05 2 章。方針書の暖色と水の色）。
@@ -486,7 +486,7 @@ func (s *SceneController) hrCenter(v *PrepareHiResView, box hrBoxFn, txt hrTxtFn
 		txt(g.value, hrRight(g.value, 1, x+100), y, 1, hrText)
 		v.Bars = append(v.Bars, hrBar{Frame: image.Rect(x, y+22, x+100, y+30), Fill: g.fill, Color: g.color})
 	}
-	// スキル: 名前の行と、説明（1 つ 1 行、3 行まで）。
+	// スキル: 名前の行と、説明（3 行まで）。
 	skills := unitSkills(u)
 	txt("スキル", 380, 618, 1, hrDim)
 	if len(skills) == 0 {
@@ -497,11 +497,14 @@ func (s *SceneController) hrCenter(v *PrepareHiResView, box hrBoxFn, txt hrTxtFn
 			names[i] = sk.Name
 		}
 		txt(fitText(strings.Join(names, "、"), 704-440), 440, 618, 1, skillColorNRGBA)
-		for i, sk := range skills {
-			if i >= 3 {
-				break
+		row := 0
+		for _, sk := range skills {
+			for _, line := range skillDescriptionLines(sk, "", 324) {
+				if row < 3 {
+					txt(fitText(line, 324), 380, 636+row*16, 1, hrText)
+					row++
+				}
 			}
-			txt(fitText(skillDescription(sk), 324), 380, 636+i*16, 1, hrText)
 		}
 	}
 	// 仕掛けの適性があるときは、武器の 2 行を少し詰めて下に 1 行足す（DES-NG-28）。
@@ -584,7 +587,7 @@ func (s *SceneController) hrDetailItem(v *PrepareHiResView) (it prepareItem, sel
 		if h.Weapon >= 0 {
 			return prepareItem{ok: true, weapon: true, id: m.Weapons[h.Weapon]}, false, true
 		}
-		return prepareItem{ok: true, id: h.Item}, false, true
+		return prepareItem{ok: true, id: h.Item, held: true}, false, true
 	}
 	for _, r := range v.Stock {
 		if pt.In(r.Rect) {
@@ -613,7 +616,7 @@ func (s *SceneController) hrItemDetail(it prepareItem, selected bool, txt hrTxtF
 		stats = strings.TrimPrefix(weaponDetail(w), w.Name+"　")
 	} else {
 		d, _ := s.cfg.Catalog.Item(it.id)
-		name, stats = d.Name, itemDetailText(d)
+		name, stats = d.Name, s.prepareItemEffect(it, d)
 	}
 	head, c := name, hrText
 	if selected {
@@ -718,21 +721,26 @@ func (s *SceneController) hrChapter(v *PrepareHiResView, info ChapterInfo, box h
 	if info.Reinforce {
 		txt("増援あり", hrRight("増援あり", 1, 1052), 484, 1, hrBad)
 	}
-	rows := append(append([]EnemyGroup{}, info.Groups...), info.Bosses...)
-	if len(rows) > hrEnemyRows {
-		more := len(rows) - (hrEnemyRows - 1)
-		rows = append(rows[:hrEnemyRows-1], EnemyGroup{Name: fmt.Sprintf("ほか %d 種", more)})
+	// ボスの行を確保し、収まらない通常の兵種だけをまとめる（DES-NG-11）。
+	visibleGroups := len(info.Groups)
+	if visibleGroups+len(info.Bosses) > hrEnemyRows {
+		visibleGroups = hrEnemyRows - len(info.Bosses) - 1
+	}
+	rows := append([]EnemyGroup{}, info.Groups[:visibleGroups]...)
+	rows = append(rows, info.Bosses...)
+	if more := len(info.Groups) - visibleGroups; more > 0 {
+		rows = append(rows, EnemyGroup{Name: fmt.Sprintf("ほか %d 種", more)})
 	}
 	for k, g := range rows {
-		y := 506 + k*26
-		chip := image.Rect(756, y, 788, y+22)
+		y := 506 + k*23
+		chip := image.Rect(756, y, 788, y+20)
 		if g.Count > 0 {
 			box(chip, hrBoxChip)
 			c := "―"
 			if g.Weapon >= 0 {
 				c = weaponTypeName(g.Weapon)
 			}
-			txt(c, chip.Min.X+(chip.Dx()-textWidth(c))/2, y+3, 1, hrAmber)
+			txt(c, chip.Min.X+(chip.Dx()-textWidth(c))/2, y+2, 1, hrAmber)
 		}
 		name := g.Name
 		cnt := fmt.Sprintf("× %d", g.Count)
@@ -742,9 +750,9 @@ func (s *SceneController) hrChapter(v *PrepareHiResView, info ChapterInfo, box h
 		if g.Count == 0 {
 			cnt = ""
 		}
-		txt(fitText(name, 190), 800, y+3, 1, hrText)
+		txt(fitText(name, 190), 800, y+2, 1, hrText)
 		if cnt != "" {
-			txt(cnt, hrRight(cnt, 1, 1052), y+3, 1, hrText)
+			txt(cnt, hrRight(cnt, 1, 1052), y+2, 1, hrText)
 		}
 	}
 	txt("武器の相性（矢印の向きが有利）", 756, 668, 1, hrDim)

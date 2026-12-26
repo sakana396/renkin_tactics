@@ -288,6 +288,7 @@ func (b *Battle) playerThreats(reach map[int]map[Pos]int) map[int]map[Pos]bool {
 func (b *Battle) dangerFor(enemy int, reach map[int]map[Pos]int, threats map[int]map[Pos]bool) map[Pos]bool {
 	out := make(map[Pos]bool)
 	target := b.units[enemy]
+	enemyTeamwork := b.teamwork(enemy)
 	// 地形を外した仮の戦闘は敵ごとに一度だけ作る。
 	sim := *b
 	sim.terrain = append([][]Terrain(nil), b.terrain...)
@@ -297,6 +298,8 @@ func (b *Battle) dangerFor(enemy int, reach map[int]map[Pos]int, threats map[int
 	sim.units = append([]Unit(nil), b.units...)
 	for i := range reach {
 		player := b.units[i]
+		// 仮の射程ではなく実際の盤面で連携の成立を求める（DES-NG-30）。
+		playerTeamwork := b.teamwork(i)
 		found := false
 		var best candidate
 		for wi, w := range player.Weapons {
@@ -321,12 +324,12 @@ func (b *Battle) dangerFor(enemy int, reach map[int]map[Pos]int, threats map[int
 						counterCount++
 					}
 				}
-				attackDamage, attackHit := sim.strikeValues(i, enemy, false)
+				attackDamage, attackHit := sim.strikeValuesWithTeamwork(i, enemy, false, playerTeamwork.Power, enemyTeamwork.Guard)
 				dealt := attackDamage * attackCount
 				value := dealt * attackHit
 				reply := 0
 				if counterCount != 0 {
-					counterDamage, counterHit := sim.strikeValues(enemy, i, false)
+					counterDamage, counterHit := sim.strikeValuesWithTeamwork(enemy, i, false, enemyTeamwork.Power, playerTeamwork.Guard)
 					reply = counterDamage * counterHit * counterCount
 				}
 				c := candidate{to: to, target: enemy, weapon: wi, kill: dealt >= target.HP, gain: value, risk: reply}
