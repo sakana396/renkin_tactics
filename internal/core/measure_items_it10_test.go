@@ -2,6 +2,7 @@ package core_test
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strings"
 	"testing"
@@ -43,8 +44,12 @@ func it10Prepare(t *testing.T, c *core.Campaign, chapter string) {
 	}
 }
 
+// it10OrderOnly は、順番だけを変える対照の条件の名前。
+const it10OrderOnly = "爆弾＋順番だけ"
+
 // TestIT10MeasureItems は、粘着瓶・剛力薬を使う打ち手を 1〜4 章で測る（TC-DES-NG-23-40、DES-NG-23）。合否の基準はない。
 // RENKIN_IT10_SEEDS（例 "1-60"）で seed の範囲、RENKIN_IT10_SCENES で使った場面を出す。
+// RENKIN_IT10_SNARE_GAIN・RENKIN_IT10_TONIC_KILLS で、使う下限（snareGain・tonicKills）を替えて比べる。
 func TestIT10MeasureItems(t *testing.T) {
 	if os.Getenv("RENKIN_IT10_MEASURE") == "" {
 		t.Skip("RENKIN_IT10_MEASURE を指定して実行")
@@ -53,6 +58,15 @@ func TestIT10MeasureItems(t *testing.T) {
 	if v := os.Getenv("RENKIN_IT10_SEEDS"); v != "" {
 		if _, err := fmt.Sscanf(v, "%d-%d", &first, &last); err != nil || first < 1 || last < first {
 			t.Fatalf("RENKIN_IT10_SEEDS=%q", v)
+		}
+	}
+	for name, limit := range map[string]*float64{"RENKIN_IT10_SNARE_GAIN": &snareGain, "RENKIN_IT10_TONIC_KILLS": &tonicKills} {
+		if v := os.Getenv(name); v != "" {
+			old := *limit
+			if _, err := fmt.Sscan(v, limit); err != nil {
+				t.Fatalf("%s=%q", name, v)
+			}
+			defer func() { *limit = old }()
 		}
 	}
 	scenes := os.Getenv("RENKIN_IT10_SCENES") != ""
@@ -72,10 +86,17 @@ func TestIT10MeasureItems(t *testing.T) {
 			{"爆弾＋粘着瓶", true, true, false},
 			{"爆弾＋剛力薬", true, false, true},
 			{"爆弾＋粘着瓶＋剛力薬", true, true, true},
+			// 道具を持つ仲間を後に動かす（nextMover）だけで、道具は使わない。上の条件との差から、順番の影響を除いて道具の効きを見る。
+			{it10OrderOnly, true, true, true},
 			{"道具なし", false, false, false},
 			{"粘着瓶＋剛力薬", false, true, true},
 		} {
 			t.Run("TC-DES-NG-23-40 "+chapter+" "+mode.name, func(t *testing.T) {
+				if mode.name == it10OrderOnly {
+					cost := itemCost
+					itemCost = math.Inf(1)
+					defer func() { itemCost = cost }()
+				}
 				results := make([]autoResult, last-first+1)
 				t.Run("seeds", func(t *testing.T) {
 					for seed := first; seed <= last; seed++ {

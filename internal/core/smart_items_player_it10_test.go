@@ -74,8 +74,8 @@ func farBoss(enemy tactics.UnitSetup) tactics.UnitSetup {
 // TestSnareOption は、粘着瓶を使う場面と使わない場面を確かめる（DES-NG-23）。
 func TestSnareOption(t *testing.T) {
 	// 守る: 使う人 (0,1)、動けない主人公 (1,1)、敵 (x,1)。主人公は先に行動を終える。
-	// 敵は主人公の隣 (2,1) まで動ければ攻撃する。力 60 なら主人公（HP20）は必ず倒れ、力 2 なら 2 減るだけ
-	//（危険の点は 30×2/20＋2 = 5 点で、下限 100 点に届かない）。
+	// 敵は主人公の隣 (2,1) まで動ければ攻撃する。力 60 なら主人公（HP20）は必ず倒れる。力 18 なら
+	// 18 減って生き残り、危険の点は 30×18/20＋2 = 29 点で、道具の費用 20 点は上回るが、下限 100 点に届かない。
 	for _, tc := range []struct {
 		id          string
 		x, mov, str int
@@ -87,7 +87,7 @@ func TestSnareOption(t *testing.T) {
 		{"TC-DES-NG-23-33 来れば仲間を倒す敵を止める", 4, 2, 60, 1, false, itemsF, 1},
 		{"TC-DES-NG-23-33 今のマスから届く敵には使わない", 2, 2, 60, 1, false, itemsF, 0},
 		{"TC-DES-NG-23-33 届かない敵には使わない", 4, 1, 60, 1, false, itemsF, 0},
-		{"TC-DES-NG-23-33 害の小さい敵には使わない", 4, 2, 2, 1, false, itemsF, 0},
+		{"TC-DES-NG-23-33 害が下限より小さい敵には使わない", 4, 2, 18, 1, false, itemsF, 0},
 		{"TC-DES-NG-23-33 在庫がなければ使わない", 4, 2, 60, 0, false, itemsF, 0},
 		{"TC-DES-NG-23-33 工夫が偽なら使わない", 4, 2, 60, 1, false, smartFeatures{Threat: true, Focus: true, Tonic: true}, 0},
 		{"TC-DES-NG-23-33 距離 5 には届かない", 5, 3, 60, 1, false, itemsF, 0},
@@ -165,6 +165,7 @@ func TestTonicOption(t *testing.T) {
 		f     smartFeatures
 		want  int
 	}{
+		{"TC-DES-NG-23-35 薬なしで 9 割以上ボスを倒せるなら使わない", 0, true, 1, itemsF, 0},
 		{"TC-DES-NG-23-35 薬でボスを倒せるようになる", 14, true, 1, itemsF, 1},
 		{"TC-DES-NG-23-35 薬なしでボスを倒せるなら使わない", 10, true, 1, itemsF, 0},
 		{"TC-DES-NG-23-35 薬でもボスを倒せないなら使わない", 40, true, 1, itemsF, 0},
@@ -180,6 +181,12 @@ func TestTonicOption(t *testing.T) {
 			holder.Lord = true
 			ally.Stats.Mov = 1
 			enemy.Pos, enemy.Stats.HP, enemy.Stats.Mov, enemy.Boss = tactics.Pos{X: 3, Y: 1}, tc.hp, 0, tc.boss
+			if tc.hp == 0 {
+				// 追撃つき（速さの差 4）・命中 86（本当の確率 0.96）で HP14 の相手: 薬なしは 2 回とも当てて倒す（0.92）、薬ありは 1 回で足りる（0.998）。
+				enemy.Stats.HP, ally.Stats.Spd, ally.Stats.Skl = 14, 9, 10
+				ally.Weapons = append([]tactics.Weapon(nil), ally.Weapons...)
+				ally.Weapons[0].Hit = 76
+			}
 			units := []tactics.UnitSetup{holder, ally, enemy}
 			if !tc.boss {
 				units = append(units, farBoss(enemy))
@@ -245,8 +252,8 @@ func TestItemRewind(t *testing.T) {
 		p := itemPlayer(t, setup, itemsF, holder, ally, enemy, farBoss(enemy))
 		start := &smartTurn{step: map[int]int{}}
 		p.phase()
-		if len(p.itemUses) != 1 || itemsLeft(p.b, 0) != 0 {
-			t.Fatalf("前提: 1 個使うはず: %v", p.itemUses)
+		if len(p.itemUses) != 1 || itemsLeft(p.b, 0) != 0 || p.holds(0) {
+			t.Fatalf("前提: 1 個使って、もう使えないはず: %v", p.itemUses)
 		}
 		if err := p.b.Rewind(p.firstID); err != nil {
 			t.Fatal(err)
