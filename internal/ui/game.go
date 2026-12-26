@@ -40,6 +40,8 @@ type Game struct {
 	ctrl       *Controller
 	scenes     *SceneController
 	sheets     map[assets.Sheet]*ebiten.Image
+	// fixtureImages は作った仕掛けの絵（DES-NG-28）。
+	fixtureImages map[fixtureArtKey]*ebiten.Image
 	// hintLayer は増援の気配を不透明に描いてから薄く重ねる層（DES-UI-24）。
 	hintLayer *ebiten.Image
 	canvas    *ebiten.Image

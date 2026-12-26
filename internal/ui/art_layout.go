@@ -37,24 +37,6 @@ func fitRect(box image.Rectangle, w, h int) image.Rectangle {
 	return image.Rect(x, y, x+dw, y+dh)
 }
 
-// coverRect は、w × h の絵を screen を隙間なく覆う最小の大きさにし、中央に置いた範囲を返す（DES-NG-08）。
-// 画面の縦横比と違うときは、はみ出した分を切る（描くときに screen で切り取る）。
-func coverRect(screen image.Rectangle, w, h int) image.Rectangle {
-	if w <= 0 || h <= 0 || screen.Empty() {
-		return image.Rectangle{}
-	}
-	dw, dh := screen.Dx(), screen.Dy()
-	if w*dh >= h*dw {
-		// 絵が画面より横長: 高さに合わせ、幅がはみ出す。
-		dw = (w*dh + h - 1) / h
-	} else {
-		dh = (h*dw + w - 1) / w
-	}
-	x := screen.Min.X + (screen.Dx()-dw)/2
-	y := screen.Min.Y + (screen.Dy()-dh)/2
-	return image.Rect(x, y, x+dw, y+dh)
-}
-
 // storyArtLayout は物語の肖像の箱と、文の左端・折り返しの幅を返す（DES-NG-08）。
 // 肖像がなければ、今までの配置（左端 48、幅は画面から左右 48 を引いた値）を返し、箱は空。
 func storyArtLayout(hasPortrait bool) (portrait image.Rectangle, textX, textWidth int) {

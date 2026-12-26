@@ -16,7 +16,7 @@
 
 英語の指示文を 1 つのファイルに書く。先頭に CON-DRAFT-NG02 5.1 節の共通のスタイルブロックを付ける。特定の作品名・作家名は入れない。台帳には、このファイルの全文がそのまま載る（`|` は表が崩れるので使えない）。
 
-- 背景（`story`・`title`）: 横長（例: "wide landscape 3:2"）、人物なし、大事なものは横の中央に。画面（832×576）に合わせて左右が少し切れ、暗い膜が重なる
+- 背景（`story`・`title`）: 横長（例: "wide landscape 3:2"）、人物なし、大事なものは横の中央に。48 px 表示（1088×832）に合わせて元画像の左右が切れ、ゲームでは暗い膜が重なる
 - ユニットの絵（`units`）: "entire body visible with margin on all sides, plain flat solid bright-green background (for cutting out), square 1:1" を含める。背景は純粋な明るい緑（例 #00FF00）にする。人物と背景の緑らしさを分けやすくし、透過の失敗を防ぐため
 - 肖像（`portraits`）: 正方形、"plain flat light-gray background"
 
@@ -34,6 +34,14 @@ go run ./tools/imagegen generate -prompt <指示文.txt> -out <生の画像.png>
   ```
 
 - read-only でもディスクの読み取りはでき、`~/.codex` の設定も読まれる。
+- 物語の「前」と「後」で門や装置の形をそろえるには、片方の絵を `-ref <PNG>` で渡す。複数枚は `-ref` を繰り返す。例は「前」の絵と装置の絵を参考に「後」を作る場合。
+
+  ```sh
+  go run ./tools/imagegen generate -prompt ch02_after.txt -out "$HOME/renkin_media_raw/ch02_after.png" \
+    -ref ch02_before.png -ref device.png
+  ```
+
+  生成の前に各ファイルが存在し、読み取れて PNG としてデコードできることを確かめる。誤りがあれば終了コード 2 で止まる。Codex CLI には `-i <FILE>... -- -` で添付し、添付の画像を参考として `image_gen` に渡すよう頼む。生成の記録 JSON の `references` に、絶対パス（`path`）と SHA-256（`sha256`）を指定順に書く。`-ref` を省くとこの項目も省く。
 - Codex CLI は画像を `$CODEX_HOME/generated_images/<スレッドの ID>/`（`CODEX_HOME` がなければ `~/.codex`）に保存する。道具は JSONL の `thread.started` からスレッドの ID を取り、その中の PNG（1 つだけのはず）を `-out` に写す
 - `-model` で Codex の会話のモデルを変えられる（省けば Codex の設定のまま）。画像のモデル名は Codex CLI が表示しないので、台帳には「表示されない」と書く
 - 失敗したら（利用枠の上限や PNG が複数ある場合など）、誤りを出して終了コード 1。PNG が複数ある場合は候補を確認し、生成の記録を用意してから place に渡す
@@ -51,12 +59,13 @@ go run ./tools/imagegen place -in <生の画像.png> -kind story -id ch01_before
 |---|---|---|---|
 | `units` | `art/units/<ID>.png`（敵は `enemy_<クラスの ID>`） | 128×128 | 緑の背景を透過にし、中身で切り出して足元をそろえた正方形にし、縮める |
 | `portraits` | `art/portraits/<ID>.png` | 512×512 | 中央を正方形に切り、縮める |
-| `story` | `art/story/<物語の ID>.png` | 832×576 | 中央を残して 832:576 に切り、縮める |
-| `title` | `art/title.png`（`-id` は使わない） | 832×576 | 同上 |
+| `story` | `art/story/<物語の ID>.png` | 1088×832 | 中央を残して 1088:832 に切り、縮める |
+| `title` | `art/title.png`（`-id` は使わない） | 1088×832 | 同上 |
 
 - 透過（クロマキー）は画像の外側 5 px の緑らしさ k = G − max(R,B) の下位 1% を透明の境目とし、その半分以下を不透明、間を直線とする。縁の 1% 以上が緑でない（境目が 40 未満になる）場合や、背景と中身を分けられない場合は誤りにする。透明画素から 6 px 以内などの緑かぶりを除き、中身に 6% の余白を足して縮小する。仕上がりでは元の縁の色と緑かぶり除去後の色に近い残存画素を数える（人物の似た色も含みうるため目視で確認する）。
 - `-chroma on|off` で透過の有無を変えられる（既定は `units` だけ透過）
 - 台帳の行の「作り方」（加工の手順）、「使ったツールと版・生成した日」、「指示」（全文。改行は空白に）は、画像と生成の記録から組み立てる。「利用条件」「確かめた日」「確かめた人」は引数で渡す
+- 参考の絵を使った記録があれば、台帳の「作り方」に各ファイル名と SHA-256 の先頭 12 桁を書く。以前の生成の記録も使える
 - 同じ名前の画像か台帳の行がすでにあれば止まる。作り直すときは `-replace` を付けると、画像と台帳の行を置き換える
 
 ### 4. 確かめる

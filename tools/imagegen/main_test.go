@@ -2,13 +2,16 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -43,12 +46,14 @@ var (
 func TestCodexCall(t *testing.T) {
 	t.Run("TC-FR-SYS-08-01 Codex CLI への依頼文と引数", func(t *testing.T) {
 		p := "line one\nline two | x"
-		w := wrapPrompt("  " + p + "\n\n")
-		if !strings.Contains(w, "<<<PROMPT\n"+p+"\nPROMPT>>>") {
-			t.Fatalf("指示文がそのまま印の間に入っていない: %q", w)
-		}
-		if !strings.Contains(w, "image_gen tool exactly once") || !strings.Contains(w, "do not create or edit files") {
-			t.Fatalf("1 回だけ・ファイルを作らない、の依頼がない: %q", w)
+		w := wrapPrompt("  "+p+"\n\n", false)
+		wantPrompt := "Use the built-in image_gen tool exactly once to generate one image from the prompt between the markers below. " +
+			"Pass the prompt as-is; do not rewrite or add to it. " +
+			"Do not run shell commands and do not create or edit files. " +
+			"After the image is generated, reply with only the absolute path of the saved PNG file.\n\n" +
+			"<<<PROMPT\n" + p + "\nPROMPT>>>\n"
+		if w != wantPrompt {
+			t.Fatalf("依頼文 = %q、want %q", w, wantPrompt)
 		}
 		got := strings.Join(execArgs("/w", ""), " ")
 		want := "exec --skip-git-repo-check --ephemeral -c approval_policy=\"never\" -s read-only -C /w --json -"
@@ -183,14 +188,14 @@ func TestProcess(t *testing.T) {
 			w, h int
 			want image.Rectangle
 		}{
-			// 1536×1024 → 832:576。幅 round(1024×832/576)=1479、左右に (1536−1479)/2=28。
-			{image.Rect(0, 0, 1536, 1024), 832, 576, image.Rect(28, 0, 1507, 1024)},
-			// 縦長 1024×1536 → 832:576。高さ round(1024×576/832)=709、上下に (1536−709)/2=413。
-			{image.Rect(0, 0, 1024, 1536), 832, 576, image.Rect(0, 413, 1024, 1122)},
+			// 1536×1024 → 1088:832。幅 round(1024×1088/832)=1339、左端 (1536−1339)/2=98。
+			{image.Rect(0, 0, 1536, 1024), 1088, 832, image.Rect(98, 0, 1437, 1024)},
+			// 縦長 1024×1536 → 1088:832。高さ round(1024×832/1088)=783、上端 (1536−783)/2=376。
+			{image.Rect(0, 0, 1024, 1536), 1088, 832, image.Rect(0, 376, 1024, 1159)},
 			// 1254×1254 → 正方形はそのまま。
 			{image.Rect(0, 0, 1254, 1254), 512, 512, image.Rect(0, 0, 1254, 1254)},
-			// 832×576 ちょうど → そのまま。
-			{image.Rect(0, 0, 832, 576), 832, 576, image.Rect(0, 0, 832, 576)},
+			// 1088×832 ちょうど → そのまま。
+			{image.Rect(0, 0, 1088, 832), 1088, 832, image.Rect(0, 0, 1088, 832)},
 		}
 		for _, c := range cases {
 			if got := coverRect(c.b, c.w, c.h); got != c.want {
@@ -201,12 +206,17 @@ func TestProcess(t *testing.T) {
 
 	t.Run("TC-FR-SYS-08-08 種類ごとの加工の大きさと透過", func(t *testing.T) {
 		bg := fill(1536, 1024, color.NRGBA{180, 150, 100, 255})
-		out, err := processImage(bg, kinds["story"], false)
-		if err != nil || out.Rect.Dx() != 832 || out.Rect.Dy() != 576 {
-			t.Fatalf("story = %v, %v、want 832×576", out.Rect, err)
-		}
-		if c := out.NRGBAAt(0, 0); c.A != 255 {
-			t.Errorf("背景の画像が透過になった: %v", c)
+		for _, kind := range []string{"story", "title"} {
+			out, err := processImage(bg, kinds[kind], false)
+			if err != nil {
+				t.Fatalf("%s: %v", kind, err)
+			}
+			if out.Bounds() != image.Rect(0, 0, 1088, 832) {
+				t.Errorf("%s の範囲 = %v、1088×832 のはず", kind, out.Bounds())
+			}
+			if c := out.NRGBAAt(0, 0); c.A != 255 {
+				t.Errorf("%s の背景が透過になった: %v", kind, c)
+			}
 		}
 		dark := fill(100, 100, color.NRGBA{0, 177, 64, 255})
 		rect(dark, image.Rect(30, 20, 70, 80), red)
@@ -264,7 +274,7 @@ func TestLedger(t *testing.T) {
 		}
 		want := []string{
 			"`art/story/ch01_before.png`",
-			"AI 生成（Codex CLI の画像生成）。元の 1536×1024 の画像を、tools/imagegen で、中央を残して 832:576 の比に切り（はみ出しを左右か上下で等しく切る）、832×576 の PNG に縮小した（Catmull-Rom）。ほかの加工はしていない",
+			"AI 生成（Codex CLI の画像生成）。元の 1536×1024 の画像を、tools/imagegen で、中央を残して 1088:832 の比に切り（はみ出しを左右か上下で等しく切る）、1088×832 の PNG に縮小した（Catmull-Rom）。ほかの加工はしていない",
 			"codex-cli 0.169.0（codex exec の組み込みの image_gen ツール。Codex の会話のモデルは gpt-x。画像のモデル名は表示されない）、2026-11-18。加工は tools/imagegen",
 			"「Line one. Line two.」（全文。改行は空白に置き換えた）。Codex の会話のモデルに、wrapPrompt の依頼文で指示を変えずに image_gen へ渡すよう頼んだ。image_gen が実際に受け取った文は確認していない",
 			"規約 A 第 3 条", "2026-11-18", "Claude（エージェント）",
@@ -415,8 +425,8 @@ func TestEndToEnd(t *testing.T) {
 		}
 		cfg, err := png.DecodeConfig(f)
 		f.Close()
-		if err != nil || cfg.Width != 832 || cfg.Height != 576 {
-			t.Fatalf("置いた背景 = %+v, %v、want 832×576", cfg, err)
+		if err != nil || cfg.Width != 1088 || cfg.Height != 832 {
+			t.Fatalf("置いた背景 = %+v, %v、want 1088×832", cfg, err)
 		}
 		// もう一度置くと、-replace なしでは誤り。-replace なら行は 1 つのまま。
 		errb.Reset()
@@ -446,6 +456,7 @@ func TestEndToEnd(t *testing.T) {
 		writePNG(t, filepath.Join(home, "generated_images", "th-9", "exec-1.png"), fill(4, 4, red))
 		fake := filepath.Join(dir, "codex")
 		script := "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'codex-cli 9.9.9'; exit 0; fi\ncat > \"" + filepath.Join(dir, "stdin.txt") + "\"\n" +
+			"printf '%s\\n' \"$@\" > \"" + filepath.Join(dir, "args.txt") + "\"\n" +
 			"echo '{\"type\":\"thread.started\",\"thread_id\":\"th-9\"}'\n" +
 			"echo '{\"type\":\"item.completed\",\"item\":{\"type\":\"agent_message\",\"text\":\"done\"}}'\n"
 		if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
@@ -470,6 +481,9 @@ func TestEndToEnd(t *testing.T) {
 		if m.Tool != "codex-cli 9.9.9" || m.Model != "gpt-test" || m.ThreadID != "th-9" || m.Prompt != "A quiet stone city." || !datePattern.MatchString(m.Date) {
 			t.Fatalf("生成の記録 = %+v", m)
 		}
+		if bytes.Contains(b, []byte(`"references"`)) {
+			t.Fatalf("参考の絵を指定していない記録に references がある: %s", b)
+		}
 		for _, remove := range []string{"", ".json"} {
 			if remove != "" {
 				os.Remove(outPath)
@@ -490,6 +504,143 @@ func TestEndToEnd(t *testing.T) {
 		sent, _ := os.ReadFile(filepath.Join(dir, "stdin.txt"))
 		if !strings.Contains(string(sent), "<<<PROMPT\nA quiet stone city.\nPROMPT>>>") {
 			t.Fatalf("Codex へ渡した依頼 = %q", sent)
+		}
+
+		t.Run("TC-FR-SYS-08-14 参考の絵の添付・記録・台帳", func(t *testing.T) {
+			before := filepath.Join(dir, "before gate.png")
+			detail := filepath.Join(dir, "device.PNG")
+			writePNG(t, before, fill(4, 4, red))
+			writePNG(t, detail, fill(4, 4, green))
+			// 空白を含む相対パスも、作業ディレクトリを変える前に絶対パスにする。
+			wd, err := os.Getwd()
+			if err != nil {
+				t.Fatal(err)
+			}
+			relative, err := filepath.Rel(wd, before)
+			if err != nil {
+				t.Fatal(err)
+			}
+			outPath := filepath.Join(dir, "raw", "after.png")
+			args := []string{"generate", "-prompt", prompt, "-out", outPath, "-codex", fake, "-model", "gpt-test",
+				"-ref", relative, "-ref", detail}
+			errb.Reset()
+			if code := run(args, &out, &errb); code != 0 {
+				t.Fatalf("generate = %d: %s", code, errb.String())
+			}
+			sentArgs, err := os.ReadFile(filepath.Join(dir, "args.txt"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Split(strings.TrimSuffix(string(sentArgs), "\n"), "\n")
+			if len(got) <= 8 {
+				t.Fatalf("Codex へ渡した引数 = %q", got)
+			}
+			want := []string{"exec", "--skip-git-repo-check", "--ephemeral", "-c", `approval_policy="never"`,
+				"-s", "read-only", "-C", got[8], "--json", "-m", "gpt-test", "-i", before, detail, "--", "-"}
+			if !slices.Equal(got, want) {
+				t.Fatalf("Codex へ渡した引数 = %q、want %q", got, want)
+			}
+			sent, err := os.ReadFile(filepath.Join(dir, "stdin.txt"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(sent), "Pass the attached images to image_gen as reference images.") ||
+				!strings.Contains(string(sent), "<<<PROMPT\nA quiet stone city.\nPROMPT>>>") {
+				t.Fatalf("Codex へ渡した依頼 = %q", sent)
+			}
+			b, err := os.ReadFile(outPath + ".json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var record struct {
+				Prompt     string `json:"prompt"`
+				References []struct {
+					Path   string `json:"path"`
+					SHA256 string `json:"sha256"`
+				} `json:"references"`
+			}
+			if err := json.Unmarshal(b, &record); err != nil {
+				t.Fatal(err)
+			}
+			if record.Prompt != "A quiet stone city." || len(record.References) != 2 {
+				t.Fatalf("生成の記録 = %s", b)
+			}
+			var entries []string
+			for i, path := range []string{before, detail} {
+				content, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				hash := fmt.Sprintf("%x", sha256.Sum256(content))
+				ref := record.References[i]
+				if ref.Path != path || ref.SHA256 != hash {
+					t.Fatalf("参考の絵の記録 = %+v、want %q %s", ref, path, hash)
+				}
+				entries = append(entries, fmt.Sprintf("%q（SHA-256: %s）", filepath.Base(path), hash[:12]))
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+			}
+			media := t.TempDir()
+			ledgerPath := filepath.Join(media, "ASSETS.md")
+			if err := os.WriteFile(ledgerPath, []byte("| ファイル | 作り方 | 使ったツールと版・生成した日 | 指示（プロンプト）または出典の URL | 利用条件 | 確かめた日 | 確かめた人 |\n|---|---|---|---|---|---|---|\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			errb.Reset()
+			if code := run([]string{"place", "-in", outPath, "-kind", "story", "-id", "ch01_after", "-media", media,
+				"-terms", "規約 A 第 3 条", "-checked-on", "2026-12-26", "-checked-by", "試験"}, &out, &errb); code != 0 {
+				t.Fatalf("place = %d: %s", code, errb.String())
+			}
+			ledger, err := os.ReadFile(ledgerPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			row := strings.Split(string(ledger), "\n")[2]
+			description := strings.Split(row, " | ")[1]
+			if !strings.Contains(description, "参考の絵: "+strings.Join(entries, "、")) || strings.Contains(description, dir) {
+				t.Fatalf("作り方 = %q", description)
+			}
+			if problems := data.CheckMediaLedger(os.DirFS(media)); len(problems) != 0 {
+				t.Fatalf("台帳の検査の問題: %v", problems)
+			}
+		})
+	})
+}
+
+func TestInvalidReferences(t *testing.T) {
+	t.Run("TC-FR-SYS-08-15 参考の絵の検証", func(t *testing.T) {
+		dir := t.TempDir()
+		prompt := filepath.Join(dir, "p.txt")
+		if err := os.WriteFile(prompt, []byte("A quiet stone city."), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		valid := filepath.Join(dir, "valid.png")
+		writePNG(t, valid, fill(4, 4, red))
+		content, err := os.ReadFile(valid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		truncated, text := filepath.Join(dir, "truncated.png"), filepath.Join(dir, "text.png")
+		for path, b := range map[string][]byte{truncated: content[:len(content)-12], text: []byte("PNG ではない")} {
+			if err := os.WriteFile(path, b, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		out := filepath.Join(dir, "raw.png")
+		for _, ref := range []string{filepath.Join(dir, "missing.png"), dir, text, truncated, ""} {
+			t.Run(fmt.Sprintf("%q", ref), func(t *testing.T) {
+				var stderr bytes.Buffer
+				code := run([]string{"generate", "-prompt", prompt, "-out", out, "-codex", filepath.Join(dir, "存在しないコマンド"),
+					"-ref", valid, "-ref", ref}, &bytes.Buffer{}, &stderr)
+				if code != 2 || !strings.Contains(stderr.String(), "-ref "+fmt.Sprintf("%q", ref)) {
+					t.Fatalf("generate = %d: %s", code, stderr.String())
+				}
+				for _, path := range []string{out, out + ".json"} {
+					if _, err := os.Stat(path); !os.IsNotExist(err) {
+						t.Fatalf("出力 %q が存在するか確認できない: %v", path, err)
+					}
+				}
+			})
 		}
 	})
 }
