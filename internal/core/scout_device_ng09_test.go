@@ -393,7 +393,7 @@ func TestChestNG09(t *testing.T) {
 func TestOperateLogNG09(t *testing.T) {
 	t.Run("TC-DES-NG-27-16 出来事・履歴・記録と流し直し", func(t *testing.T) {
 		// 途中で勝敗が決まらないように、ボスの HP を増やす。
-		cat := ng09ChestCatalog(t, [3]string{"maps.toml", "class = \"rabble\"", "class = \"rabble\"\nbonus = { hp = 100, mov = -5 }"})
+		cat := ng09ChestCatalog(t, [3]string{"maps.toml", "class = \"rabble\"\nweapons = [\"iron_sword\"]", "class = \"rabble\"\nweapons = [\"iron_sword\"]\nbonus = { hp = 100, mov = -5 }"})
 		c, err := core.NewCampaign(cat, core.Withdraw)
 		if err != nil {
 			t.Fatal(err)
