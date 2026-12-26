@@ -136,6 +136,14 @@ func TestFixtureArtNG09(t *testing.T) {
 // testFixtureStateArt は DES-NG09 3.1 節の状態ごとの目印を調べる。
 func testFixtureStateArt(t *testing.T) {
 	t.Helper()
+	t.Run("修理中の装置だけ、左上のひびを明るい鉄の留め金がまたぐ", func(t *testing.T) {
+		working := fixtureGray(fixtureArt(tactics.BrokenDevice, fixtureWorking), 12, 12)
+		for _, stage := range []fixtureStage{fixtureIdle, fixtureDone} {
+			if other := fixtureGray(fixtureArt(tactics.BrokenDevice, stage), 12, 12); working < other+40 {
+				t.Errorf("留め金の明るさ %d、状態 %d の同じ場所 %d", working, stage, other)
+			}
+		}
+	})
 	t.Run("修理が終わった装置の中心だけが強く光る", func(t *testing.T) {
 		for _, stage := range []fixtureStage{fixtureIdle, fixtureWorking, fixtureDone} {
 			img := fixtureArt(tactics.BrokenDevice, stage)
