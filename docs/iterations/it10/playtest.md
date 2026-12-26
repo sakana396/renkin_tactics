@@ -9,7 +9,7 @@
 
 ## 1. 遊び方
 
-- 起動: `C:\Users\Public\renkin\play-it10.bat`（実行ファイル `renkin-it10.exe`、main `@SHA@`）。「新規開始」で 1 章から 5 章の終わりまで遊べる
+- 起動: `C:\Users\Public\renkin\play-it10.bat`（実行ファイル `renkin-it10.exe`、main `ca5ec06`）。「新規開始」で 1 章から 5 章の終わりまで遊べる
 - 5 章だけ遊ぶとき: `play-it10-ch05.bat`。成長と持ち物は初めの値なので、通しより苦しい
 - セーブは `save-it10`（5 章だけの版は `save-it10-ch05`）に置く。反復 9 の版のセーブ（`save-it09`）とは別
 - 反復 9 の版ですでに 4 章まで終えたセーブは「続きから」でクリア画面になり、5 章へは続かない（UC-09 2a の仕様）
