@@ -92,9 +92,9 @@ func TestIT09MeasureCh04(t *testing.T) {
 	})
 }
 
-// 新規から 4 章の終わりまでを通す。1〜3 章の地図が変わっても壊れにくいよう、各章は勝てる seed を 1 つ探して進む。
+// 新規から 5 章の終わりまでを通す（5 章は #255 で足した）。1〜4 章の地図が変わっても壊れにくいよう、各章は勝てる seed を 1 つ探して進む。
 func TestAlchemyCampaignCh04(t *testing.T) {
-	t.Run("TC-DES-NG-06-27 新作を新規から 4 章の終わりまで通して完結する", func(t *testing.T) {
+	t.Run("TC-DES-NG-06-27 新作を新規から 5 章の終わりまで通して完結する", func(t *testing.T) {
 		cat := alchemyCatalog(t)
 		c, err := core.NewCampaign(cat, core.Withdraw)
 		if err != nil {
@@ -106,6 +106,7 @@ func TestAlchemyCampaignCh04(t *testing.T) {
 			"ch02": {Order: order, Routes: [][]tactics.Pos{{{X: 4, Y: 10}, {X: 4, Y: 7}, {X: 8, Y: 3}}}},
 			"ch03": {Order: order, Routes: [][]tactics.Pos{{{X: 8, Y: 10}, {X: 8, Y: 6}, {X: 8, Y: 3}}}},
 			"ch04": ch04Plan(),
+			"ch05": ch05Plan(),
 		}
 		has := func(id string) bool {
 			return slices.ContainsFunc(c.Roster, func(m core.Member) bool { return m.Character == id })
@@ -131,7 +132,9 @@ func TestAlchemyCampaignCh04(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				r := smartPlay(s.Battle, ids, plans[ch.ID], ch04Features(true), 40)
+				f := ch04Features(true)
+				f.Guard = ch.ID == "ch05"
+				r := smartPlay(s.Battle, ids, plans[ch.ID], f, 40)
 				t.Logf("%s seed %d: %v %d ターン", ch.ID, seed, r.Result, r.Turns)
 				if r.Result == tactics.Won {
 					won = s
@@ -144,7 +147,7 @@ func TestAlchemyCampaignCh04(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			last := ch.ID == "ch04"
+			last := ch.ID == "ch05"
 			if summary.Chapter != ch.ID || summary.Cleared != last || c.Cleared != last {
 				t.Fatalf("%s の結果: %+v", ch.ID, summary)
 			}
@@ -154,7 +157,7 @@ func TestAlchemyCampaignCh04(t *testing.T) {
 			names = append(names, m.Character)
 		}
 		if got := strings.Join(names, ","); got != "aoi,dain,tori,nemu,haru,nazira" {
-			t.Errorf("4 章のあとの名簿 %s", got)
+			t.Errorf("5 章のあとの名簿 %s", got)
 		}
 	})
 }

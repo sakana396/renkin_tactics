@@ -9,9 +9,10 @@ import (
 	"github.com/sakana396/renkin_tactics/internal/defs"
 )
 
-// 新作 1〜3 章の配置が、制作記録の表と過不足なく一致することの検査（#236、REV-142 F-01）。
+// 新作 1〜3 章と 5 章の配置が、制作記録の表と過不足なく一致することの検査（#236、REV-142 F-01、#255）。4 章は TC-DES-NG-06-20 で確かめる。
 // 期待値は docs/iterations/it09/map-ng-ch01.md（1.1 節）・ch02.md（1.1・1.2 節）・ch03.md（2 章）の表から写した。
 // 1〜3 章の地形と枠は「反復 8 と同じ」で、1 章は it08 の制作記録の図から、2・3 章は反復 8 の定義（記録が指す先）から写した。
+// 5 章の期待値は docs/iterations/it10/map-ng-ch05.md（2 章・5 章）の図と表から写した。
 // 表を変えるときは、この期待値も同じ内容に変える。
 
 // placedRow は、同じ値の敵をまとめた表の 1 行。
@@ -28,6 +29,7 @@ type placedRow struct {
 	ids       []string // at と同じ順。空なら ID なし。
 	boss      bool
 	commander bool
+	direct    bool // 一団に属すが、そろうのを待たずにまっすぐ寄る（approach を書かない）。
 }
 
 // placedMap は 1 章分の期待値。
@@ -37,6 +39,9 @@ type placedMap struct {
 	rows     []string
 	enemies  []placedRow
 	events   []string
+	slots    []defs.Slot // 空なら 1〜3 章の共通の枠。
+	fixtures []string
+	chapter  string // 空なら比べない（1〜3 章の報酬・目的は別の検査にある）。
 }
 
 // describeEnemy は敵の配置を、比べるための 1 行にする。名前を省いた敵は兵種の名前にする。
@@ -55,7 +60,7 @@ func (r placedRow) placements() []defs.EnemyPlacement {
 	for i, p := range r.at {
 		e := defs.EnemyPlacement{Name: r.name, Class: r.class, Weapons: []string{r.weapon}, Level: r.level, Bonus: r.bonus,
 			AI: r.ai, Group: r.group, Boss: r.boss, Commander: r.commander, X: p[0], Y: p[1]}
-		if r.group != "" {
+		if r.group != "" && !r.direct {
 			e.Approach = "group"
 		}
 		if len(r.ids) > 0 {
@@ -86,6 +91,21 @@ func diffLines(want, got []string) string {
 	}
 	slices.Sort(out)
 	return strings.Join(out, "\n")
+}
+
+// describeChapter は、章の題・マップの名前・目的・物語・加入・報酬を 1 行にする。
+func describeChapter(cat *defs.Catalog, id string, m defs.MapDef) string {
+	for _, ch := range cat.Chapters() {
+		if ch.ID != id {
+			continue
+		}
+		var reward []string
+		for _, r := range ch.Reward {
+			reward = append(reward, fmt.Sprintf("%s%s%s×%d", r.Item, r.Weapon, r.Material, r.Count))
+		}
+		return fmt.Sprintf("%s／%s／%s／%s→%s／加入 %v／%v", ch.Name, m.Name, ch.Goal, ch.Before, ch.After, ch.Joins, reward)
+	}
+	return ""
 }
 
 func TestAlchemyPlacement(t *testing.T) {
@@ -236,6 +256,66 @@ func TestAlchemyPlacement(t *testing.T) {
 				{turn: 4, class: "bowman", weapon: "iron_bow", level: 2, bonus: strong, ai: "charge", at: [][2]int{{1, 15}, {16, 15}}},
 			},
 		},
+		{
+			testCase: "TC-DES-NG-06-29 5 章の配置と章の定義が制作記録の表と一致する",
+			id:       "ch05",
+			rows: []string{
+				"####################",
+				"#..##..........##..#",
+				"#..##..........##..#",
+				"#..##..........##..#",
+				"#..##....RR....##..#",
+				"#..###........###..#",
+				"#..#####....#####..#",
+				"#..######..######..#",
+				"#..######GG######..#",
+				"#..#####...######..#",
+				"#..#####....#####..#",
+				"#..#####...........#",
+				"#..#####...........#",
+				"#..#####....########",
+				"#..######..#########",
+				"#..######..#########",
+				"#..######..#########",
+				"#..######..#########",
+				"#..######..#########",
+				"#..######..#########",
+				"#.............######",
+				"#.............######",
+				"####################",
+			},
+			slots:    []defs.Slot{{X: 10, Y: 12}, {X: 9, Y: 11}, {X: 11, Y: 11}, {X: 10, Y: 11}, {X: 9, Y: 12}, {X: 11, Y: 12}},
+			fixtures: []string{"road_gate broken_device (8,9) [{9 8} {10 8}] 4 "},
+			chapter:  "夜明け前の荷道／荷道の門／補給所の隊長を倒す／ch05_before→ch05_after／加入 []／[potion×2 ore×5 catalyst×4]",
+			enemies: []placedRow{
+				{name: "公国の剣士", class: "swordsman", weapon: "iron_sword", level: 3, bonus: std, ai: "charge", at: [][2]int{{17, 1}}},
+				{name: "公国の兵", class: "bandit", weapon: "iron_sword", level: 3, bonus: std, ai: "charge", at: [][2]int{{18, 1}}},
+				{name: "公国の射手", class: "bowman", weapon: "iron_bow", level: 3, bonus: std, ai: "charge", at: [][2]int{{17, 2}}},
+				{name: "公国の重装砕き", class: "spearman", weapon: "armor_breaker", level: 3, ai: "hold", at: [][2]int{{17, 5}}, group: "hill_east", direct: true},
+				{name: "公国の若い兵", class: "rabble", weapon: "crude_sword", level: 1, ai: "hold", at: [][2]int{{18, 5}}, group: "hill_east", direct: true},
+				{name: "公国の剣士", class: "swordsman", weapon: "iron_sword", level: 3, bonus: std, ai: "hold", at: [][2]int{{17, 6}}, group: "hill_east", direct: true},
+				{name: "公国の兵", class: "bandit", weapon: "iron_sword", level: 3, bonus: std, ai: "hold", at: [][2]int{{18, 6}}, group: "hill_east", direct: true},
+				{name: "公国の剣士", class: "swordsman", weapon: "iron_sword", level: 3, bonus: std, ai: "hold", at: [][2]int{{1, 1}, {2, 1}, {2, 2}, {2, 5}}, group: "hill_west", direct: true},
+				{name: "公国の兵", class: "bandit", weapon: "iron_sword", level: 3, bonus: std, ai: "hold", at: [][2]int{{1, 3}, {2, 3}, {1, 5}, {1, 6}}, group: "hill_west", direct: true},
+				{name: "公国の若い兵", class: "rabble", weapon: "crude_sword", level: 1, ai: "hold", at: [][2]int{{1, 2}, {2, 6}}, group: "hill_west", direct: true},
+				{name: "公国の魔道士", class: "mage", weapon: "fire", level: 3, ai: "hold", at: [][2]int{{1, 4}}, group: "hill_west", direct: true},
+				{name: "公国の重装砕き", class: "spearman", weapon: "armor_breaker", level: 3, ai: "hold", at: [][2]int{{2, 4}}, group: "hill_west", direct: true},
+				{name: "公国の槍兵", class: "spearman", weapon: "iron_lance", level: 3, bonus: std, ai: "hold", at: [][2]int{{8, 2}}},
+				{name: "公国の魔道士", class: "mage", weapon: "fire", level: 3, ai: "hold", at: [][2]int{{11, 2}}},
+				{name: "公国の射手", class: "bowman", weapon: "iron_bow", level: 3, bonus: std, ai: "hold", at: [][2]int{{7, 1}, {12, 1}}},
+				{name: "公国の重装砕き", class: "spearman", weapon: "armor_breaker", level: 3, ai: "hold", at: [][2]int{{10, 3}}},
+				{name: "公国の剣士", class: "swordsman", weapon: "iron_sword", level: 3, bonus: std, ai: "hold", at: [][2]int{{9, 3}}},
+				{name: "補給所の隊長", class: "captain", weapon: "relic_lance", level: 7, bonus: defs.Stats{HP: 2, Str: 2, Skl: 1, Spd: 1}, ai: "hold", at: [][2]int{{9, 1}}, boss: true},
+				{turn: 8, name: "公国の剣士", class: "swordsman", weapon: "iron_sword", level: 3, bonus: std, ai: "charge", at: [][2]int{{17, 1}}},
+				{turn: 8, name: "公国の槍兵", class: "spearman", weapon: "iron_lance", level: 3, bonus: std, ai: "charge", at: [][2]int{{18, 1}}},
+				{turn: 11, name: "公国の剣士", class: "swordsman", weapon: "iron_sword", level: 3, bonus: std, ai: "charge", at: [][2]int{{17, 1}}},
+				{turn: 11, name: "公国の重装砕き", class: "spearman", weapon: "armor_breaker", level: 3, ai: "charge", at: [][2]int{{18, 1}}},
+			},
+			events: []string{
+				"plaza_entered player_entered (8,9)-(11,13) charge_group hill_west",
+				"device_entered player_entered (8,9)-(8,9) charge_group hill_east",
+			},
+		},
 	}
 
 	for _, tc := range maps {
@@ -247,11 +327,22 @@ func TestAlchemyPlacement(t *testing.T) {
 			if !slices.Equal(m.Rows, tc.rows) {
 				t.Errorf("地形\n%s\n期待\n%s", strings.Join(m.Rows, "\n"), strings.Join(tc.rows, "\n"))
 			}
-			if !slices.Equal(m.Slots, slots) {
+			wantSlots := slots
+			if tc.slots != nil {
+				wantSlots = tc.slots
+			}
+			if !slices.Equal(m.Slots, wantSlots) {
 				t.Errorf("出撃の枠 %v", m.Slots)
 			}
-			if len(m.Fixtures) != 0 {
-				t.Errorf("仕掛け %v", m.Fixtures)
+			var fixtures []string
+			for _, f := range m.Fixtures {
+				fixtures = append(fixtures, fmt.Sprintf("%s %s (%d,%d) %v %d %s", f.ID, f.Kind, f.X, f.Y, f.Opens, f.Turns, f.Item))
+			}
+			if d := diffLines(tc.fixtures, fixtures); d != "" {
+				t.Errorf("仕掛け\n%s", d)
+			}
+			if got := describeChapter(cat, tc.id, m); tc.chapter != "" && got != tc.chapter {
+				t.Errorf("章の定義 %s\n期待 %s", got, tc.chapter)
 			}
 			var want, got []string
 			for _, r := range tc.enemies {
@@ -275,7 +366,8 @@ func TestAlchemyPlacement(t *testing.T) {
 					events = append(events, fmt.Sprintf("%s %s %s %s %s", ev.ID, ev.Trigger, ev.Unit, ev.Effect, ev.Group))
 				default:
 					a := ev.Area
-					events = append(events, fmt.Sprintf("%s %s (%d,%d)-(%d,%d) %s", ev.ID, ev.Trigger, a.MinX, a.MinY, a.MaxX, a.MaxY, ev.Effect))
+					line := fmt.Sprintf("%s %s (%d,%d)-(%d,%d) %s %s", ev.ID, ev.Trigger, a.MinX, a.MinY, a.MaxX, a.MaxY, ev.Effect, ev.Group)
+					events = append(events, strings.TrimSpace(line))
 				}
 				for _, e := range ev.Enemies {
 					events = append(events, "  "+describeEnemy(cat, 0, e))
