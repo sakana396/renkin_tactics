@@ -637,6 +637,7 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 	units := p.b.Units()
 	u := units[i]
 	var best *smartOption
+	bestDist := 0
 	for k, stack := range u.Items {
 		if !stack.Item.Bomb || stack.Count <= 0 {
 			continue
@@ -680,8 +681,11 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 					score += 1050
 				}
 				decisive := kills >= 2 || boss
-				if best == nil || decisive && !best.decisive || decisive == best.decisive && score > best.score {
+				// 点が同じなら、投げる人に近い爆心を選ぶ。近い敵ほど先に攻めてくる（DES-NG-23）。
+				near := best != nil && decisive == best.decisive && score == best.score && dist(to, center) < bestDist
+				if best == nil || decisive && !best.decisive || decisive == best.decisive && score > best.score || near {
 					best = &smartOption{cmd: cmd, score: score, why: "爆弾", decisive: decisive}
+					bestDist = dist(to, center)
 				}
 			}
 		}

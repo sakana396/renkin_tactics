@@ -1,11 +1,11 @@
 # マップ（新作「古代都市の復旧」。DES-NG-06）。記法は data/base/maps.toml と同じ
 # rows の 1 文字が 1 マス（terrains.toml の symbol）。座標は左上が (0, 0)。slots の 1 番目は主人公の枠
 # ボス（boss = true）を倒すと勝ち
-# 1 章の設計と数値の根拠は docs/iterations/it08/map-ng-ch01.md（#208）
+# 1 章の設計と数値の根拠は docs/iterations/it08/map-ng-ch01.md（#208）と docs/iterations/it09/map-ng-ch01.md（#236）
 
 # 1 章「水の止まった都」: 古代都市の入口。南の広場から水路を渡り、内門の奥の元栓の間（ボス）を目指す。
-# 爆弾を試せる場所は 3 つ: 西の詰所（壁と水路の向こうに 4 体が固まる。南岸 (3, 11) から壁越しに投げる）、
-# 東の小隊長の一団（集まるところを狙う）、内門（門の奥に固まる守りと、門に立つ味方の巻き込み）
+# 道具が要る章（反復 9、#236）。爆弾が効く場所は 3 つ: 初めから寄ってくる西の一団（5 体。大きな爆弾の 1 発で全員倒れる）、
+# 東の小隊長の一団（6 体。集まるところを狙う）、内門（門の奥に固まる守りと頭目、隅の弱い兵）。重装砕きの槍兵と魔道士は街区で待つ
 [[maps]]
 id = "ch01"
 name = "古代都市の入口"
@@ -39,7 +39,8 @@ slots = [
   { x = 9, y = 16 },
 ]
 
-# 南の広場の両端から寄ってくる敵（初めから向かう。1 ターン目には枠に届かない）
+# 南の広場の両端から寄ってくる敵（初めから向かう）。西の壁沿いから固まって来る 5 体（HP12）は、寄ったところが大きな爆弾の的になる。
+# 東の 2 体（野盗 HP12 と槍持ち HP16）は、大きな爆弾の 1 発では 1 体しか倒れない
 [[maps.enemies]]
 class = "bandit"
 weapon = "iron_sword"
@@ -56,7 +57,7 @@ level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 1
-y = 14
+y = 13
 
 [[maps.enemies]]
 name = "野盗の剣士"
@@ -65,61 +66,133 @@ weapon = "iron_sword"
 level = 2
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
-x = 16
+x = 2
+y = 13
+
+[[maps.enemies]]
+class = "bandit"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 1
+y = 14
+
+[[maps.enemies]]
+class = "bandit"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 2
 y = 12
 
 [[maps.enemies]]
-name = "野盗の射手"
-class = "bowman"
-weapon = "iron_bow"
+class = "bandit"
+weapon = "iron_sword"
 level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 16
-y = 14
-
-# 西の詰所に固まる 4 体（待つ）。戸口は東の (5, 7) の 1 マスだけ。
-# 南岸 (3, 11) から、大きな爆弾を (3, 8) へ（距離 3）、または小さな爆弾を (3, 7) へ（距離 4）投げると 4 体とも入る
-[[maps.enemies]]
-class = "bandit"
-weapon = "iron_sword"
-level = 1
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "hold"
-x = 2
-y = 7
-
-[[maps.enemies]]
-class = "bandit"
-weapon = "iron_sword"
-level = 1
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "hold"
-x = 4
-y = 7
-
-[[maps.enemies]]
-name = "野盗の射手"
-class = "bowman"
-weapon = "iron_bow"
-level = 1
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "hold"
-x = 3
-y = 6
+y = 12
 
 [[maps.enemies]]
 name = "野盗の槍持ち"
 class = "spearman"
 weapon = "iron_lance"
-level = 2
+level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 16
+y = 16
+
+# 元栓の間の隅（西と東）に固まる、とても弱い兵（HP10。DES-NG-24）。大きな爆弾で一掃でき、小さな爆弾では倒せない（E-167）。
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 5
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 6
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 7
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 5
+y = 2
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 10
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 11
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 12
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 12
+y = 2
+
+# 街区の魔道士と重装砕き（どちらも HP16。DES-NG-24。大きな爆弾の 1 発では倒れない）。魔道士は西の小部屋で、重装砕きは東の通りで待つ。
+# 重装砕きは重装兵に特効で、重装兵への対策を問う。
+[[maps.enemies]]
+name = "野盗の魔道士"
+class = "mage"
+weapon = "fire"
+level = 1
 ai = "hold"
 x = 3
+y = 7
+
+[[maps.enemies]]
+name = "野盗の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 1
+ai = "hold"
+x = 12
 y = 8
 
-# 東の小隊長の一団 east_watch（DES-AI-03、DES-IT07 5 章）。待ち、近づかれたら集まってからそろって入る。
-# 小隊長は槍兵で、Lv は配下の上限 2 ＋ 1、bonus は配下と同じ（上乗せなし）
+# 東の小隊長の一団 east_watch（DES-AI-03、DES-IT07 5 章）。待ち、近づかれたら集まってから、そろって入る。
+# 小隊長は槍兵で、Lv は配下の上限 2 ＋ 1、bonus は配下と同じ（上乗せなし）。配下の 5 体は (14, 7) の周りに固まる（HP12）
 [[maps.enemies]]
 id = "commander_east_watch"
 group = "east_watch"
@@ -143,7 +216,7 @@ weapon = "iron_sword"
 level = 2
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "hold"
-x = 14
+x = 13
 y = 6
 
 [[maps.enemies]]
@@ -155,11 +228,36 @@ weapon = "iron_sword"
 level = 2
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "hold"
-x = 13
-y = 8
+x = 14
+y = 6
 
 [[maps.enemies]]
 id = "east_watch_3"
+group = "east_watch"
+approach = "group"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
+ai = "hold"
+x = 13
+y = 7
+
+[[maps.enemies]]
+id = "east_watch_4"
+group = "east_watch"
+approach = "group"
+name = "野盗の射手"
+class = "bowman"
+weapon = "iron_bow"
+level = 2
+bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
+ai = "hold"
+x = 15
+y = 7
+
+[[maps.enemies]]
+id = "east_watch_5"
 group = "east_watch"
 approach = "group"
 name = "野盗の射手"
@@ -171,24 +269,11 @@ ai = "hold"
 x = 15
 y = 8
 
-[[maps.enemies]]
-id = "east_watch_4"
-group = "east_watch"
-approach = "group"
-name = "野盗の剣士"
-class = "swordsman"
-weapon = "iron_sword"
-level = 2
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "hold"
-x = 15
-y = 6
-
-# 内門の奥の守り（待つ）。(9, 2) を爆心にした半径 2 に、頭目と守りの 3 体が入る
+# 内門の奥の守り（待つ）。(9, 2) を爆心にした半径 2 に、頭目と守りの 4 体と隅の弱い兵 1 体が入る
 [[maps.enemies]]
 class = "bandit"
 weapon = "iron_sword"
-level = 2
+level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 8
@@ -198,7 +283,7 @@ y = 3
 name = "野盗の槍持ち"
 class = "spearman"
 weapon = "iron_lance"
-level = 2
+level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 9
@@ -208,7 +293,7 @@ y = 3
 name = "野盗の射手"
 class = "bowman"
 weapon = "iron_bow"
-level = 2
+level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 10
@@ -218,7 +303,7 @@ y = 2
 name = "野盗の射手"
 class = "bowman"
 weapon = "iron_bow"
-level = 2
+level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 7
@@ -272,7 +357,14 @@ unit = "east_watch_4"
 effect = "charge_group"
 group = "east_watch"
 
-# 3 ターン目の始めに、南西の隅（出撃の枠の後ろ）から 3 体が来る。後ろの列を守る前衛を残すかを問う
+[[maps.events]]
+id = "east_watch_5_attacked"
+trigger = "enemy_attacked"
+unit = "east_watch_5"
+effect = "charge_group"
+group = "east_watch"
+
+# 3 ターン目の始めに南西の隅から 4 体が来る（最初の増援。野盗 3 体と射手 1 体の Lv1 と、1 章の最初の一団を厚くした）。前へ出た自軍の後列を脅かす。
 [[maps.reinforcements]]
 turn = 3
 class = "bandit"
@@ -285,8 +377,9 @@ y = 16
 
 [[maps.reinforcements]]
 turn = 3
-class = "bandit"
-weapon = "iron_sword"
+name = "野盗の射手"
+class = "bowman"
+weapon = "iron_bow"
 level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
@@ -295,9 +388,18 @@ y = 13
 
 [[maps.reinforcements]]
 turn = 3
-name = "野盗の射手"
-class = "bowman"
-weapon = "iron_bow"
+class = "bandit"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 2
+y = 16
+
+[[maps.reinforcements]]
+turn = 3
+class = "bandit"
+weapon = "iron_sword"
 level = 1
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
@@ -337,10 +439,11 @@ weapons = ["iron_sword"]
 level = 2
 bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
-x = 12
+x = 13
 y = 1
 
-# 2 章: 二つの橋を渡る突撃隊を迎え撃つ（制作記録 map-ng-ch02.md）。
+# 2 章: 二つの橋を渡る突撃隊を迎え撃つ。
+# 反復 9（#236）で西の先遣隊と東の増援を足した。配置の根拠は docs/iterations/it09/map-ng-ch02.md。
 [[maps]]
 id = "ch02"
 name = "北の水路"
@@ -366,6 +469,58 @@ rows = [
 ]
 slots = [{ x = 8, y = 16 }, { x = 7, y = 15 }, { x = 9, y = 15 }, { x = 8, y = 14 }, { x = 7, y = 16 }, { x = 9, y = 16 }]
 
+# 西の先遣隊。HP12・移動 2 の兵が南岸で寄り、西橋への進路をふさぐ。
+[[maps.enemies]]
+name = "公国の先遣剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { str = 1, skl = 1, mov = -3 }
+ai = "charge"
+x = 3
+y = 11
+
+[[maps.enemies]]
+name = "公国の先遣兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { str = 1, skl = 1, mov = -3 }
+ai = "charge"
+x = 2
+y = 9
+
+[[maps.enemies]]
+name = "公国の先遣剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { str = 1, skl = 1, mov = -3 }
+ai = "charge"
+x = 2
+y = 10
+
+[[maps.enemies]]
+name = "公国の先遣剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { str = 1, skl = 1, mov = -3 }
+ai = "charge"
+x = 1
+y = 10
+
+[[maps.enemies]]
+name = "公国の先遣剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { str = 1, skl = 1, mov = -3 }
+ai = "charge"
+x = 1
+y = 11
+
+# 二つの橋を渡る後続と右から寄る剣士。西橋の魔道士は守備の高い前衛にも通る魔法で攻撃する。
 [[maps.enemies]]
 name = "公国の兵"
 class = "bandit"
@@ -386,10 +541,9 @@ x = 3
 y = 5
 
 [[maps.enemies]]
-class = "bowman"
-weapon = "iron_bow"
+class = "mage"
+weapon = "fire"
 level = 2
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 5
 y = 5
@@ -423,16 +577,6 @@ x = 14
 y = 5
 
 [[maps.enemies]]
-name = "公国の兵"
-class = "bandit"
-weapon = "iron_sword"
-level = 2
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "charge"
-x = 2
-y = 11
-
-[[maps.enemies]]
 class = "swordsman"
 weapon = "iron_sword"
 level = 2
@@ -450,11 +594,11 @@ ai = "hold"
 x = 6
 y = 3
 
+# 水門の東側を重装砕きの槍兵が守る。
 [[maps.enemies]]
 class = "spearman"
-weapon = "iron_lance"
+weapon = "armor_breaker"
 level = 2
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "hold"
 x = 11
 y = 3
@@ -470,6 +614,111 @@ y = 1
 boss = true
 name = "公国の隊長"
 
+# 水門の両側に HP10 の雑兵。
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 6
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 7
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 7
+y = 3
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 6
+y = 4
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 11
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 12
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 12
+y = 3
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 11
+y = 4
+
+# 南東から 3 ターン目に剣士 3 体が来る。橋に向かう後衛に迫る。
+[[maps.reinforcements]]
+turn = 3
+class = "swordsman"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = -4, str = 2 }
+ai = "charge"
+x = 16
+y = 13
+
+[[maps.reinforcements]]
+turn = 3
+class = "swordsman"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = -4, str = 2 }
+ai = "charge"
+x = 15
+y = 14
+
+[[maps.reinforcements]]
+turn = 3
+class = "swordsman"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = -4, str = 2 }
+ai = "charge"
+x = 15
+y = 15
+
+# 反復 8 からある北岸の増援。4 ターン目に両橋へ向かう。
 [[maps.reinforcements]]
 turn = 4
 name = "公国の兵"
@@ -527,6 +776,7 @@ rows = [
 ]
 slots = [{ x = 8, y = 16 }, { x = 7, y = 15 }, { x = 9, y = 15 }, { x = 8, y = 14 }, { x = 7, y = 16 }, { x = 9, y = 16 }]
 
+# 初めから向かう敵と、両翼・中央の待ち（反復 8 の配置。指揮官も反復 8 の値のまま）
 [[maps.enemies]]
 name = "公国の兵"
 class = "bandit"
@@ -621,6 +871,171 @@ x = 8
 y = 1
 boss = true
 
+# 進路の中央をふさぐ一団 8 体（Lv2、力と技 ＋2、移動を下げて固める）。寄ったところが大きな爆弾の的になる。
+# (8, 10) の 1 体だけ移動 −3（1 ターン目に出撃の枠へ届かないため）
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 8
+y = 9
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 7
+y = 9
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 9
+y = 9
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 8
+y = 8
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 7
+y = 8
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 9
+y = 8
+
+[[maps.enemies]]
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -3 }
+ai = "charge"
+x = 8
+y = 10
+
+[[maps.enemies]]
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = -2 }
+ai = "charge"
+x = 10
+y = 9
+
+# 中央の両脇の魔道士と重装砕き（兵種の値のまま HP16）。重装砕きは重装兵に特効
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 1
+ai = "hold"
+x = 5
+y = 5
+
+[[maps.enemies]]
+name = "公国の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 1
+ai = "hold"
+x = 12
+y = 5
+
+# 元栓（奥の装置）の両脇に固まる、とても弱い兵（HP10）。大きな爆弾で一掃できる（小さな爆弾では倒れない）
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 5
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 6
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 5
+y = 2
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 6
+y = 2
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 11
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 12
+y = 1
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 11
+y = 2
+
+[[maps.enemies]]
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "hold"
+x = 12
+y = 2
+
+# 4 ターン目の増援。北の両翼の後ろから 3 体と、南の両隅から後衛を狙う 5 体（Lv2、力と技 ＋2）
 [[maps.reinforcements]]
 turn = 4
 name = "公国の兵"
@@ -651,6 +1066,59 @@ bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 14
 y = 2
+
+[[maps.reinforcements]]
+turn = 4
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 1
+y = 16
+
+[[maps.reinforcements]]
+turn = 4
+class = "bowman"
+weapon = "iron_bow"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 1
+y = 15
+
+[[maps.reinforcements]]
+turn = 4
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 16
+y = 16
+
+[[maps.reinforcements]]
+turn = 4
+class = "bowman"
+weapon = "iron_bow"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 16
+y = 15
+
+[[maps.reinforcements]]
+turn = 4
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
+ai = "charge"
+x = 16
+y = 14
 
 # 4 章「灯の消えた家」: 居住区の通りから、閉ざされた内門の奥の家（炉の広間）を目指す（制作記録 docs/iterations/it09/map-ng-ch04.md）。
 # 内門の装置を「いつ・誰で」動かすかを考える章。門の裏には突撃の隊が固まり、開けるまで出てこない。
