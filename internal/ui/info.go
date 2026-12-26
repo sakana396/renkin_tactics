@@ -32,8 +32,8 @@ type Panel struct {
 	Unit *tactics.Unit
 	// Terrain は、カーソルのあるマスの地形（FR-UNT-09、FR-MAP-01）。カーソルが盤面の外なら nil。
 	Terrain *tactics.Terrain
-	// ZOC はカーソル下に相手の重騎士の隣接費があること（DES-UI-29）。
-	ZOC bool
+	// ZOCNote はカーソル下の通せんぼの隣接費の説明。なければ空（DES-UI-29）。
+	ZOCNote string
 	// Page はユニットの情報のページ（DES-UI-26、DES-UI-28）。Tabs が真なら、ページの切り替えの印を出す。
 	Page InfoPage
 	Tabs bool
@@ -142,7 +142,7 @@ func (c *Controller) Panel(cursor tactics.Pos, onMap bool) Panel {
 	}
 	t := c.battle.TerrainAt(cursor)
 	p.Terrain = &t
-	p.ZOC = hasZOCAt(c.battle.BoardView(), cursor)
+	p.ZOCNote = zocNoteAt(c.battle.BoardView(), cursor)
 	return p
 }
 
@@ -338,8 +338,8 @@ func (p Panel) View(m Metrics) InfoView {
 			v.text(x, y, s, StylePlain)
 			y += lineHeight
 		}
-		if p.ZOC {
-			v.text(x, y, zocNote, StylePlain)
+		if p.ZOCNote != "" {
+			v.text(x, y, p.ZOCNote, StylePlain)
 			y += lineHeight
 		}
 	}
