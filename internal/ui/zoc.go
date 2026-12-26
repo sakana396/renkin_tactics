@@ -2,13 +2,55 @@ package ui
 
 import (
 	"image"
+	"slices"
+	"strings"
 
 	"github.com/sakana396/renkin_tactics/internal/core/tactics"
 )
 
-// zocNote は、カーソルの下のマスが重騎士の隣のときに出す移動費の説明（DES-UI-29、DES-IT07 3.8 節）。
-// 費用を払うのは相手の陣営だけなので、「相手の」重騎士の隣と書く。
-const zocNote = "相手の重騎士の隣: +1"
+// zocDefaultTerm は、通せんぼを持つ役の呼び名（兵種名のないユニットに使う）。
+const zocDefaultTerm = "重騎士"
+
+// zocClassTerms は、移動費の説明で兵種の表示名と違う呼び名を使うもの。
+// 旧作の兵種「アーマー」は、要求・設計の呼び名の「重騎士」と書く（E-118、DES-UI-29）。
+var zocClassTerms = map[string]string{"アーマー": zocDefaultTerm}
+
+// zocNote は、兵種名のないユニットの隣の移動費の説明（DES-UI-29、DES-IT07 3.8 節）。
+const zocNote = "相手の" + zocDefaultTerm + "の隣: +1"
+
+// zocNoteAt は、盤面 board のマス p の移動費の説明を返す。どの陣営の通せんぼの隣でもなければ空。
+// 費用を払うのは相手の陣営だけなので「相手の」と書き、兵種名は p に隣接する通せんぼのユニットのものを使う。
+// 出すかどうかは core の ZOCSides で決める（DES-UI-29、DES-IT07 3.8 節）。
+func zocNoteAt(board tactics.BoardView, p tactics.Pos) string {
+	sides := board.ZOCSides(p)
+	if !sides[tactics.Player] && !sides[tactics.Enemy] {
+		return ""
+	}
+	var names []string
+	for _, u := range board.Units() {
+		dx, dy := u.Pos.X-p.X, u.Pos.Y-p.Y
+		if !u.Alive || dx*dx+dy*dy != 1 || !hasZOCSkill(u) {
+			continue
+		}
+		name := u.ClassName
+		if term, ok := zocClassTerms[name]; ok {
+			name = term
+		}
+		if name == "" {
+			name = zocDefaultTerm
+		}
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return "相手の" + strings.Join(names, "・") + "の隣: +1"
+}
+
+// hasZOCSkill は、ユニットが通せんぼ（固有か兵種のスキル）を持つかを返す。
+func hasZOCSkill(u tactics.Unit) bool {
+	isZOC := func(s tactics.Skill) bool { return s.Effect == tactics.ZOC }
+	return isZOC(u.Skill) || slices.ContainsFunc(u.ClassSkills, isZOC)
+}
 
 // zocMarkInset はマスの角から角印の頂点までの距離、zocMarkArm は角印の 1 本の長さ（DES-UI-29）。
 const (
@@ -52,12 +94,6 @@ func zocMarkLines(m Metrics, board tactics.BoardView, cam Camera) []zocMarkLine 
 		}
 	}
 	return lines
-}
-
-// hasZOCAt は、盤面 board のマス p がどちらかの陣営の重騎士の隣（通れるマス）かを返す（DES-UI-29）。
-func hasZOCAt(board tactics.BoardView, p tactics.Pos) bool {
-	sides := board.ZOCSides(p)
-	return sides[tactics.Player] || sides[tactics.Enemy]
 }
 
 // boardLayer は、盤面に重ねて描く層（DES-UI-29、DES-IT07 3.2・3.8 節）。
