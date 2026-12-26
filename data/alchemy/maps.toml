@@ -692,7 +692,7 @@ x = 11
 y = 10
 opens = [{ x = 8, y = 9 }, { x = 9, y = 9 }]
 
-# 路地の柵の、壊れた装置（主人公だけ）。西の路地 → 家の扉 → 広間の西へ回る、もう一つの道を開ける
+# 路地の門の、壊れた装置（主人公だけ）。西の路地 → 家の扉 → 広間の西へ回る、もう一つの道を開ける
 [[maps.fixtures]]
 id = "side_gate"
 kind = "broken_device"
@@ -801,8 +801,8 @@ x = 7
 y = 6
 
 [[maps.enemies]]
-name = "公国の兵"
-class = "bandit"
+name = "公国の剣士"
+class = "swordsman"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
