@@ -631,7 +631,6 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 	u := p.b.Units()[i]
 	var best *smartOption
 	bestDist := 0
-	dist := func(a, b tactics.Pos) int { return max(a.X-b.X, b.X-a.X) + max(a.Y-b.Y, b.Y-a.Y) }
 	for k, stack := range u.Items {
 		if !stack.Item.Bomb || stack.Count <= 0 {
 			continue

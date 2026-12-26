@@ -398,3 +398,48 @@ func TestBombRewindLaterTurn(t *testing.T) {
 		}
 	})
 }
+
+// TestBombPrefersNearTie は、点が同じ爆心なら投げる人に近いほうを選ぶことを確かめる（TC-DES-NG-23-27、DES-NG-23）。
+// 主人公 (0,1) は動かず、HP8 の敵 2 体ずつの組を (2,y)(3,y) と (5,y')(6,y') に置く。威力 8・半径 1・射程 6 の爆弾は、
+// どちらの組も 2 体倒せて点が同じになる。近い組の爆心は x が 3 以下、遠い組は 5 以上。
+// 組の行を入れ替えた 2 通りで、爆心を調べる順番によらないことも見る。
+func TestBombPrefersNearTie(t *testing.T) {
+	for _, tc := range []struct {
+		id          string
+		nearY, farY int
+	}{
+		{"TC-DES-NG-23-27 近い組が下の行", 2, 0},
+		{"TC-DES-NG-23-27 近い組が上の行", 0, 2},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			setup, player, enemy := smallBoard(t)
+			bomb := testBomb
+			bomb.ThrowRange = 6
+			player.Items = []tactics.ItemStack{{Item: bomb, Count: 1}}
+			setup.Units = []tactics.UnitSetup{player}
+			for i, pos := range []tactics.Pos{{X: 2, Y: tc.nearY}, {X: 3, Y: tc.nearY}, {X: 5, Y: tc.farY}, {X: 6, Y: tc.farY}, {X: 7, Y: 1}} {
+				e := enemy
+				e.ID = []string{"near-a", "near-b", "far-a", "far-b", "boss"}[i]
+				e.Pos = pos
+				e.Stats.HP = 8
+				if e.ID == "boss" {
+					e.Stats.HP, e.Boss = 99, true
+				}
+				setup.Units = append(setup.Units, e)
+			}
+			b, _, err := tactics.New(setup, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := &smartPlayer{autoPlayer: &autoPlayer{b: b, ids: make([]string, len(setup.Units)), step: map[int]int{}}, f: smartFeatures{Bomb: true, Threat: true, Focus: true}}
+			p.refresh()
+			o := p.bombOption(0)
+			if o == nil || o.cmd.Blast == nil {
+				t.Fatal("爆弾の候補がない")
+			}
+			if o.cmd.Blast.X > 3 {
+				t.Errorf("爆心 = %v、期待は近い組（x が 3 以下）", *o.cmd.Blast)
+			}
+		})
+	}
+}

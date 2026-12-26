@@ -57,7 +57,8 @@
 出撃は成長なしで 2 章を直接開始し、離脱、seed 1〜20（参考値は 21〜60）、最大 40 ターン、巻き戻しあり。行動順はダイン・トーリ・ネム・アオイ・ハル。進路は (4,10) → (4,7) → (8,3)。道具なしは TC-DES-NG-23-03（Hold なし・Bait と HealItems あり）。爆弾ありは TC-DES-NG-23-09（同じ条件に、2 体以上かボスを倒せる爆弾の使用を追加）。アオイは大・小爆弾各 1 個、ハルは小爆弾 1 個。在庫の小爆弾は配らない。道具の使用数・撃破数は巻き戻し後の確定分を数える。
 
 ```sh
-RENKIN_IT09_MEASURE=1 RENKIN_IT09_REFERENCE=1 go test ./internal/core -timeout 60m -run '^TestIT09MeasureCh02$' -v -count=1
+RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09MeasureCh02$' -v -count=1
+RENKIN_IT09_MEASURE=1 RENKIN_IT09_SEEDS=21-60 go test ./internal/core -timeout 60m -run '^TestIT09MeasureCh02$' -v -count=1
 ```
 
 ### 3.1 配置を絞った経緯
