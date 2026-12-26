@@ -203,6 +203,8 @@ type smartPlayer struct {
 	// baitFailed は、釣り役を出したターンに仲間が倒れて巻き戻した釣り役。次に敵を倒すまで釣り役にしない（工夫 Bait）。
 	// 巻き戻しは乱数も戻すので（DES-RWD-03）、同じ釣り役が同じ動きをすると同じ結果になりうるため。巻き戻しでは戻さない。
 	baitFailed map[int]bool
+	// busy は、このターンに攻撃・回復・道具を使ったか（仕掛けを動かす時機を選ぶ。工夫 Fixtures）。
+	busy bool
 }
 
 // hit2 は、表示の命中率 r（0〜100）の攻撃が当たる本当の確率（0〜99 の乱数 2 つの和が 2r より小さい。DES-BTL-06）。
@@ -798,6 +800,7 @@ func (p *smartPlayer) act(o *smartOption) error {
 	}
 	if err == nil {
 		p.mark(turn, o.cmd.Unit, o.cmd.To)
+		p.busy = p.busy || o.cmd.Action == tactics.Attack || o.cmd.Action == tactics.Heal || o.cmd.Action == tactics.UseItem
 	}
 	p.note(events)
 	if p.log != nil {
@@ -840,13 +843,13 @@ func (p *smartPlayer) bestTile(i int, tiles []tactics.Pos, hp int) tactics.Pos {
 		}
 		safe, death, expected, attackers := p.safeFor(i, t, u.EquippedWeapon(), -1, nil, hp)
 		fb := 1000*death + expected + float64(c)/16
-		if p.banned(i, t) {
+		if p.banned(i, t) || p.onOthersFixture(i, t) {
 			fb += 10000
 		}
 		if fallback == nil || fb < fallback.score {
 			fallback = &cand{t, fb}
 		}
-		if !safe {
+		if !safe || p.onOthersFixture(i, t) {
 			continue
 		}
 		score := float64(c)
@@ -949,7 +952,7 @@ func (p *smartPlayer) phase() {
 		clear(p.baitFailed)
 	}
 
-	p.engaged = false
+	p.engaged, p.busy = false, false
 	n := 0
 	var sx, sy int
 	for _, o := range p.b.Units() {
@@ -1039,7 +1042,9 @@ func (p *smartPlayer) phase() {
 				chosen = p.moveOption(i)
 			}
 		}
-		if chosen == nil {
+		if o := p.rushOption(r, tried); o != nil {
+			chosen = o
+		} else if chosen == nil {
 			chosen = p.operateOption(r, tried)
 		}
 		if chosen == nil {

@@ -16,6 +16,8 @@ type fixtureStep struct {
 	ID    string
 	Group int
 	Step  int
+	// Rush が真なら、敵を片付けて傷を治すのを待たず、爆弾より先に、集まったらすぐ動かす（時機を比べる測定用）。
+	Rush bool
 }
 
 // pendingFixture は、隊 g が今の進路の点で動かす、まだ動かしていない仕掛けの添字を返す。なければ -1。
@@ -99,6 +101,25 @@ func (p *smartPlayer) operator(g, k int) int {
 	return best
 }
 
+// rushOption は、作戦の Rush の仕掛けを、ほかの行動より先に動かす候補を返す。
+func (p *smartPlayer) rushOption(rest []int, tried map[int]bool) *smartOption {
+	if !p.f.Fixtures {
+		return nil
+	}
+	for _, s := range p.plan.Fixtures {
+		k := p.undoneFixture(s.ID)
+		if !s.Rush || k < 0 || p.step[s.Group] != s.Step || !p.gathered(s.Group) {
+			continue
+		}
+		for _, i := range rest {
+			if !tried[i] && p.operator(s.Group, k) == i {
+				return p.operateFrom(i, k, p.b.Fixtures()[k], false)
+			}
+		}
+	}
+	return nil
+}
+
 // goal は自軍 i の今の目標。仕掛けを動かす仲間は仕掛けへ、ほかの仲間は今の進路の点へ向かう。
 func (p *smartPlayer) goal(i int) tactics.Pos {
 	if k := p.pendingFixture(p.group(i)); k >= 0 && p.operator(p.group(i), k) == i {
@@ -107,8 +128,16 @@ func (p *smartPlayer) goal(i int) tactics.Pos {
 	return p.autoPlayer.goal(i)
 }
 
+// onOthersFixture は、at が隊のこれから動かす仕掛けのマスで、自軍 i がその担当でないか（担当の立つ場所をふさがない）。
+func (p *smartPlayer) onOthersFixture(i int, at tactics.Pos) bool {
+	g := p.group(i)
+	k := p.pendingFixture(g)
+	return k >= 0 && p.b.Fixtures()[k].Pos == at && p.operator(g, k) != i
+}
+
 // operateOption は、攻撃・回復・爆弾の候補がないときに、仕掛けを動かす候補を返す（工夫 Fixtures）。
-// 作戦の仕掛けは、隊が進路の点に集まったら、危険の少ないマスから動かす。宝箱は、この番に安全に届くときだけ、寄り道せずに開ける。
+// 作戦の仕掛けは、隊が進路の点に集まり、この番に攻撃・回復・道具の出番がなかったら（門の前の敵を片付け、傷を治してから）、
+// 危険の少ないマスから動かす。敵を倒せない番が 4 回続いたら、出番があっても動かす。宝箱は、この番に安全に届くときだけ、寄り道せずに開ける。
 func (p *smartPlayer) operateOption(rest []int, tried map[int]bool) *smartOption {
 	if !p.f.Fixtures {
 		return nil
@@ -120,7 +149,7 @@ func (p *smartPlayer) operateOption(rest []int, tried map[int]bool) *smartOption
 		}
 		g := p.group(i)
 		pending := p.pendingFixture(g)
-		if pending >= 0 && p.operator(g, pending) == i && p.gathered(g) {
+		if pending >= 0 && p.operator(g, pending) == i && p.gathered(g) && (!p.busy || p.stalled()) {
 			if o := p.operateFrom(i, pending, fixtures[pending], false); o != nil {
 				return o
 			}
