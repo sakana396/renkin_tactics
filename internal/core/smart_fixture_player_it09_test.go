@@ -136,4 +136,121 @@ func TestSmartFixturePlayer(t *testing.T) {
 			}
 		}
 	})
+	t.Run("TC-DES-NG-23-28 一撃離脱の持ち主は、攻撃のマスでなく下がる先の危険で攻撃を選ぶ", func(t *testing.T) {
+		floor := tactics.Terrain{Name: "石畳", Cost: 1}
+		m := [][]tactics.Terrain{make([]tactics.Terrain, 9)}
+		for x := range m[0] {
+			m[0][x] = floor
+		}
+		// 反撃で 10、攻撃したマスに残れば次の番にも 10。主人公が見込みで受けてよいのは 30 − 30×0.6 = 12 まで。
+		b, _, err := tactics.New(tactics.Setup{Terrain: m, Units: []tactics.UnitSetup{
+			{Name: "軽歩兵", Side: tactics.Player, Lord: true, Stats: tactics.Stats{HP: 30, Mov: 6, Spd: 5}, Pos: tactics.Pos{X: 4}, Skill: tactics.Skill{Name: "一撃離脱", Effect: tactics.HitAndRun},
+				Weapon: tactics.Weapon{Type: tactics.Sword, Might: 5, Hit: 200, MinRange: 1, MaxRange: 1}},
+			{Name: "ボス", Side: tactics.Enemy, Boss: true, Level: 1, Stats: tactics.Stats{HP: 40, Spd: 5}, AI: tactics.Hold, Pos: tactics.Pos{X: 8},
+				Weapon: tactics.Weapon{Type: tactics.Sword, Might: 10, Hit: 200, MinRange: 1, MaxRange: 1}},
+		}}, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := smartAll
+		f.Hold, f.HitAndRun = false, true
+		smartPlay(b, []string{"scout", ""}, autoPlan{}, f, 1)
+		if u := b.Units(); u[1].HP >= 40 || u[0].HP != 20 || 8-u[0].Pos.X < 2 {
+			t.Errorf("ボスの HP %d、軽歩兵の HP %d・位置 %v", u[1].HP, u[0].HP, u[0].Pos)
+		}
+	})
+
+	t.Run("TC-DES-NG-23-29 担当でない仲間は、これから動かす仕掛けのマスで待たない", func(t *testing.T) {
+		// 進路の点が装置のマス。兵は届くが、担当の軽歩兵（移動 0）の代わりにそのマスで待たない。
+		goal := tactics.Pos{X: 8, Y: 0}
+		near := soldier
+		near.Pos = tactics.Pos{X: 6, Y: 0}
+		b := playerFixtureBoard(t, origin, tactics.Pos{X: 7, Y: 2}, 0, near)
+		smartPlay(b, ids, autoPlan{Routes: [][]tactics.Pos{{goal}}, Fixtures: []fixtureStep{{ID: "gate"}}}, features(true), 1)
+		if at := b.Units()[3].Pos; at == goal || dist(at, goal) != 1 {
+			t.Errorf("兵の位置 %v（装置の隣のはず）", at)
+		}
+	})
+
+	// direct は、打ち手の 1 つの規則を直接呼ぶための打ち手を作る。
+	direct := func(b *tactics.Battle, p autoPlan) *smartPlayer {
+		sp := &smartPlayer{f: features(true), bait: -1, baitFailed: map[int]bool{}}
+		sp.autoPlayer = &autoPlayer{b: b, ids: ids, plan: p, step: map[int]int{}}
+		sp.ban, sp.caution = map[int]map[int]map[tactics.Pos]bool{}, map[int]map[int]bool{}
+		sp.lastKill = b.Turn
+		sp.refresh()
+		return sp
+	}
+	// 装置の隣の軽歩兵（移動 0）と、進路の点から 4 以内の主人公・兵。
+	gatheredBoard := func(t *testing.T) *tactics.Battle {
+		near := soldier
+		near.Pos = tactics.Pos{X: 6, Y: 2}
+		return playerFixtureBoard(t, tactics.Pos{X: 6, Y: 1}, tactics.Pos{X: 7, Y: 0}, 0, near)
+	}
+
+	t.Run("TC-DES-NG-23-30 巻き戻しで仕掛けが戻ったら、進路の点も仕掛けを動かす点に戻す", func(t *testing.T) {
+		b := gatheredBoard(t)
+		p := direct(b, plan(false))
+		if _, err := b.Act(tactics.Command{Unit: 1, To: tactics.Pos{X: 7, Y: 0}, Action: tactics.Operate, Target: 0}); err != nil {
+			t.Fatal(err)
+		}
+		p.advanceRoutes()
+		if p.step[0] != 1 {
+			t.Fatalf("動かしたあとの進路の点 %d", p.step[0])
+		}
+		h := b.History()
+		if err := b.Rewind(h[len(h)-1].ID); err != nil {
+			t.Fatal(err)
+		}
+		p.advanceRoutes()
+		if b.Fixtures()[0].Done || p.step[0] != 0 {
+			t.Errorf("巻き戻したあと: 装置 %v、進路の点 %d", b.Fixtures()[0].Done, p.step[0])
+		}
+	})
+
+	t.Run("TC-DES-NG-23-31 宝箱は、敵に狙われないマスからだけ開ける", func(t *testing.T) {
+		// 軽歩兵（移動 0）は宝箱の隣。射程 2 の弓が届く所にいれば開けない（受けるダメージは 1 で、倒れる心配はない）。
+		for _, tc := range []struct {
+			name  string
+			enemy tactics.Pos
+			open  bool
+		}{{"狙われる", tactics.Pos{X: 1, Y: 2}, false}, {"狙われない", tactics.Pos{X: 6, Y: 2}, true}} {
+			floor := tactics.Terrain{Name: "石畳", Cost: 1}
+			m := make([][]tactics.Terrain, 3)
+			for y := range m {
+				m[y] = []tactics.Terrain{floor, floor, floor, floor, floor, floor, floor}
+			}
+			b, _, err := tactics.New(tactics.Setup{Terrain: m, Units: []tactics.UnitSetup{
+				{Name: "軽歩兵", Side: tactics.Player, Lord: true, Stats: tactics.Stats{HP: 30, Spd: 5}, Pos: tactics.Pos{X: 1}, Aptitude: tactics.Aptitude{Unlock: true, UnlockAdjacent: true},
+					Weapon: tactics.Weapon{Type: tactics.Sword, Might: 5, Hit: 200, MinRange: 1, MaxRange: 1}},
+				{Name: "射手", Side: tactics.Enemy, Level: 1, Stats: tactics.Stats{HP: 10, Spd: 5}, AI: tactics.Hold, Pos: tc.enemy,
+					Weapon: tactics.Weapon{Type: tactics.Bow, Might: 1, Hit: 200, MinRange: 2, MaxRange: 2}},
+				{Name: "ボス", Side: tactics.Enemy, Boss: true, Level: 1, Stats: tactics.Stats{HP: 10}, AI: tactics.Hold, Pos: tactics.Pos{X: 6},
+					Weapon: tactics.Weapon{Type: tactics.Sword, MinRange: 1, MaxRange: 1}},
+			}, Fixtures: []tactics.FixtureSetup{{ID: "chest", Kind: tactics.Chest, Pos: tactics.Pos{X: 2}, ItemID: "potion", ItemName: "回復薬"}}}, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			o := direct(b, autoPlan{}).operateOption([]int{0}, map[int]bool{})
+			if (o != nil) != tc.open {
+				t.Errorf("%s: 開ける候補 %+v", tc.name, o)
+			}
+		}
+	})
+
+	t.Run("TC-DES-NG-23-32 敵を倒せない番が 4 回続いたら、出番があった番でも仕掛けを動かす", func(t *testing.T) {
+		b := gatheredBoard(t)
+		p := direct(b, plan(false))
+		p.busy = true
+		for _, tc := range []struct {
+			since   int
+			operate bool
+		}{{3, false}, {4, true}} {
+			p.lastKill = b.Turn - tc.since
+			o := p.operateOption([]int{1}, map[int]bool{})
+			if (o != nil) != tc.operate || o != nil && o.cmd.Action != tactics.Operate {
+				t.Errorf("倒せない番 %d 回: 候補 %+v", tc.since, o)
+			}
+		}
+	})
 }
