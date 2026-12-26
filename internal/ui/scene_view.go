@@ -209,6 +209,15 @@ func (s *SceneController) View() SceneView {
 		if len(rewards) > 0 {
 			lines(strings.Join(rewards, "　")+" を在庫に入れた", 444, StylePlain)
 		}
+		// 宝箱の道具は報酬の次の行（DES-NG-28）。
+		var chests []string
+		for _, r := range s.result.Chests {
+			item, _ := s.cfg.Catalog.Item(r.Item)
+			chests = append(chests, fmt.Sprintf("%s ×%d", item.Name, r.Count))
+		}
+		if len(chests) > 0 {
+			lines("宝箱: "+strings.Join(chests, "　")+" を在庫に入れた", 468, StylePlain)
+		}
 		lines("左クリック: 章のあとの物語へ", 548, StyleLabel)
 	case GameOver:
 		add("敗北", 48, 48, true, StyleTitle)

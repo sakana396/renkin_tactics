@@ -182,6 +182,19 @@ func (c *Controller) ClickMenu(i int) {
 	switch c.state {
 	case Moved:
 		if actions := c.Actions(); i >= 0 && i < len(actions) {
+			if actions[i] == tactics.Operate {
+				// 仕掛けの操作は、何番目の Operate かで操作の名前を決める（DES-NG-28）。
+				n := 0
+				for _, a := range actions[:i] {
+					if a == tactics.Operate {
+						n++
+					}
+				}
+				if verbs := c.operateVerbs(); n < len(verbs) {
+					c.ChooseOperate(verbs[n])
+				}
+				return
+			}
 			c.ChooseAction(actions[i])
 		}
 	case ItemMenu:
@@ -203,7 +216,16 @@ func (c *Controller) MenuLabels() []string {
 	var out []string
 	switch c.state {
 	case Moved:
-		for _, a := range c.Actions() {
+		actions := c.Actions()
+		var verbs []string
+		if containsAction(actions, tactics.Operate) {
+			verbs = c.operateVerbs()
+		}
+		for _, a := range actions {
+			if a == tactics.Operate && len(verbs) > 0 {
+				out, verbs = append(out, verbs[0]), verbs[1:]
+				continue
+			}
 			out = append(out, actionName(a))
 		}
 	case ItemMenu:

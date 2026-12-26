@@ -28,6 +28,11 @@ func TestAlchemyTilesNG06(t *testing.T) {
 			"崩れた壁": {assets.Wall, true},
 			"水路":   {assets.Canal, true},
 			"浄水施設": {assets.Purifier, true},
+			// 仕掛けで開く地形（DES-NG-28、#237）。
+			"閉じた門": {assets.GateClosed, true},
+			"開いた門": {assets.GateOpen, true},
+			"閉じた扉": {assets.DoorClosed, true},
+			"開いた扉": {assets.DoorOpen, true},
 		}
 		imgs, err := assets.Load()
 		if err != nil {

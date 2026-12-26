@@ -403,3 +403,18 @@ func (v *InfoView) addUnitSummary(m Metrics, u tactics.Unit, top int) {
 		v.text(m.summaryX, y+i*lineHeight, text, row.st)
 	}
 }
+
+// showFixture は、カーソルのマスに仕掛けがあれば、最下行の地形を地形の名前と仕掛けの行に置き換える（DES-NG-28）。
+func (v *InfoView) showFixture(m Metrics, line string) {
+	if line == "" {
+		return
+	}
+	for i := len(v.Texts) - 1; i >= 0; i-- {
+		t := &v.Texts[i]
+		if t.Y == summaryTerrainY && strings.HasPrefix(t.Text, "地形: ") {
+			name, _, _ := strings.Cut(t.Text, "　")
+			t.Text = fitRewind(name+"　"+line, summaryWide)
+			return
+		}
+	}
+}

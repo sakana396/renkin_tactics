@@ -108,7 +108,7 @@ func (c *Controller) RewindEnter() {
 		return
 	}
 	entry := h[i]
-	c.itemAvailableValid = false
+	c.itemAvailableValid, c.opValid = false, false
 	if err := c.log.Rewind(c.battle, entry.ID); err != nil {
 		c.rewind.confirm = false
 		c.rewind.detailOffset = 0
@@ -140,6 +140,9 @@ func (c *Controller) RewindEnter() {
 // rewindLabel は描画と独立した行動の全文。移動だけの敵も出来事の境界から区別する（DES-UI-19）。
 func (c *Controller) rewindLabel(e tactics.HistoryEntry) string {
 	action := actionName(e.Action)
+	if e.Action == tactics.Operate {
+		action = e.FixtureVerb
+	}
 	switch e.Kind {
 	case tactics.HistoryEndPhase:
 		action = "番を終える"
@@ -159,6 +162,9 @@ func (c *Controller) rewindLabel(e tactics.HistoryEntry) string {
 	target := ""
 	if e.TargetName != "" {
 		target = " → " + e.TargetName
+	}
+	if e.FixtureName != "" {
+		target = " → " + e.FixtureName
 	}
 	return fmt.Sprintf("%dT %s %s %s%s", e.Turn, sideName(e.Side), e.UnitName, action, target)
 }

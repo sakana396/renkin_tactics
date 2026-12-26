@@ -35,8 +35,10 @@ const (
 	detailRightX     = 320
 	detailRightWidth = 496
 	detailStatGap    = 18
-	detailWeaponGap  = 18
-	detailHandSlots  = 5
+	// detailMovY は能力の列の「移動」の行の y（能力 9 種の最後）。
+	detailMovY      = 60 + 8*detailStatGap
+	detailWeaponGap = 18
+	detailHandSlots = 5
 )
 
 // OpenDetail は戦闘で I を押したときに詳しい画面を開く（DES-UI-31、DES-IT07 3.1 節の状態の表）。カーソルの下の生きているユニット、
@@ -173,6 +175,12 @@ func DetailView(m Metrics, u tactics.Unit, section DetailSection) InfoView {
 		}
 		v.text(detailLeftX+48, y, fitRewind(w.Name+"（"+weaponTypeName(w.Type)+"）", detailLeftWidth-48), StylePlain)
 		y += detailWeaponGap
+	}
+
+	// 仕掛けの適性は、能力と武器の下、スキルの上に 1 行で置く（DES-NG-28）。
+	if line := aptitudeLine(u.Aptitude); line != "" {
+		v.text(detailLeftX+16, y, line, StylePlain)
+		y += lineHeight
 	}
 
 	// 左の列の下: スキル。名前（黄）と効果の文を折り返して並べる。

@@ -360,6 +360,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	g.drawCamera = g.ctrl.Camera()
 	board := screen.SubImage(image.Rect(0, 0, g.metrics.Map, g.metrics.Map)).(*ebiten.Image)
 	g.drawTerrain(board)
+	g.drawFixtureMarks(board, g.ctrl.FixtureMarks())
+	g.drawOpenHighlight(board, g.ctrl.OpenHighlight())
 	for _, l := range battleUnderlayLayers(g.ctrl.state) {
 		switch l {
 		case layerDangerFill:
@@ -390,6 +392,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		}
 	}
 	g.drawSelection(board)
+	g.drawFixtureFrames(board)
 	g.drawTargetLabel(board)
 	g.drawBombLabels(board)
 	g.drawEvent(board)
@@ -411,16 +414,21 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.ctrl.detailOpen {
 		units := g.ctrl.Units()
 		if g.ctrl.detailUnit >= 0 && g.ctrl.detailUnit < len(units) {
-			g.drawUnitDetail(screen, units[g.ctrl.detailUnit], g.ctrl.detailSection)
+			g.drawUnitDetailView(screen, g.ctrl.DetailView(units[g.ctrl.detailUnit], g.ctrl.detailSection))
 		}
 	}
 }
 
 // drawUnitDetail は盤面と右欄 (0,0)〜(832,512) に詳しい画面を、下 (0,512)〜(832,576) に操作の案内を描く（DES-UI-31）。
 func (g *Game) drawUnitDetail(dst *ebiten.Image, u tactics.Unit, section DetailSection) {
+	g.drawUnitDetailView(dst, DetailView(g.metrics, u, section))
+}
+
+// drawUnitDetailView は作った詳しい画面を描く。
+func (g *Game) drawUnitDetailView(dst *ebiten.Image, view InfoView) {
 	fillImageRect(dst, image.Rect(0, 0, g.metrics.ScreenW, g.metrics.Map), panelColor)
 	// 高解像度の表示では、既定の窓の幅の配置を窓の中央へ寄せる（DES-NG-10）。
-	g.drawInfoView(dst, DetailView(g.metrics, u, section).translate(g.metrics.sceneOffset().X, 0))
+	g.drawInfoView(dst, view.translate(g.metrics.sceneOffset().X, 0))
 	fillImageRect(dst, image.Rect(0, g.metrics.Map, g.metrics.ScreenW, g.metrics.ScreenH), bgColor)
 	g.label(dst, detailGuide, 16+g.metrics.sceneOffset().X, g.metrics.ScreenH-40, muted)
 }
@@ -472,7 +480,7 @@ func (g *Game) drawTile(dst *ebiten.Image, t assets.Tile, x, y int, scale float3
 
 // drawTerrain は地形を描く。どのマスにも草の下地を描き、平地でなければタイルを重ねる（DES-UI-01、DES-UI-05）。
 func (g *Game) drawTerrain(dst *ebiten.Image) {
-	g.drawBoardTerrain(dst, g.ctrl.Battle())
+	g.drawBoardTerrain(dst, g.ctrl.board())
 }
 
 // terrainSource は戦闘と盤面参照値に共通する地形の参照口（DES-UI-21、DES-RWD-05）。
@@ -651,7 +659,7 @@ func (g *Game) drawSelection(dst *ebiten.Image) {
 	switch c.State() {
 	case Selected:
 		g.strokeCell(dst, units[unit].Pos, cursorColor)
-	case Moved, ItemMenu, Canto, WeaponMenu, StaffMenu:
+	case Moved, ItemMenu, Canto, WeaponMenu, StaffMenu, FixtureTargeting:
 		g.strokeCell(dst, dest, cursorColor)
 	case ItemTargeting:
 		g.strokeCell(dst, dest, cursorColor)
@@ -904,6 +912,9 @@ func (g *Game) drawMinimap(dst *ebiten.Image, v MinimapView) {
 		for _, h := range v.Hints {
 			stroke(h, hintColor)
 		}
+		for _, r := range v.Fixtures {
+			fill(r.Inset(r.Dx()/4), minimapFixtureColor)
+		}
 		for _, u := range v.Units {
 			clr := playerBase
 			if u.Side == tactics.Enemy {
@@ -1148,6 +1159,12 @@ func (g *Game) drawDeploy(dst *ebiten.Image, d DeployView) {
 			g.drawTerrainCell(dst, t, x, y, pt.X, pt.Y)
 		}
 	}
+	// 仕掛けの札と、カーソルの下の仕掛けの開くマス（DES-NG-28）。
+	fixtures := d.Board.Fixtures()
+	g.drawFixtureMarks(dst, fixtureMarks(g.metrics, fixtures, g.drawCamera))
+	if f, ok := fixtureAt(fixtures, g.scenes.deployCursor); ok {
+		g.drawOpenHighlight(dst, openCells(f))
+	}
 	for _, p := range d.Slots {
 		if !g.drawCamera.Visible(p) {
 			continue
@@ -1191,6 +1208,7 @@ func (g *Game) drawRewindPreview(dst *ebiten.Image) {
 	board := dst.SubImage(image.Rect(0, 0, g.metrics.Map, g.metrics.Map)).(*ebiten.Image)
 	if v.Available {
 		g.drawBoardTerrain(board, v.Board)
+		g.drawFixtureMarks(board, fixtureMarks(g.metrics, v.Board.Fixtures(), g.drawCamera))
 		g.drawHint(board, v.Hint)
 		for _, l := range rewindLayers {
 			switch l {
