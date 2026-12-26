@@ -1,8 +1,11 @@
 package ui
 
 import (
+	"errors"
+	"fmt"
 	"image"
 	"io/fs"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -158,11 +161,50 @@ func TestZOCNoteClassName(t *testing.T) {
 	})
 }
 
+func TestZOCNoteTwoClasses(t *testing.T) {
+	t.Run("TC-FR-UNT-09-32 兵種名が 2 種類なら「・」でつなぎ、倒れたユニットは数えない", func(t *testing.T) {
+		zoc := []tactics.Skill{{Name: "通せんぼ", Effect: tactics.ZOC}}
+		sure := tactics.Weapon{Name: "剣", Type: tactics.Sword, Might: 50, Hit: 300, MinRange: 1, MaxRange: 1}
+		enemy := func(class string, hp int, p tactics.Pos) tactics.UnitSetup {
+			return tactics.UnitSetup{Name: class, ClassName: class, Side: tactics.Enemy, Level: 1, Stats: tactics.Stats{HP: hp}, Pos: p, Weapon: testLance, ClassSkills: zoc, AI: tactics.Hold}
+		}
+		b, _, err := tactics.New(tactics.Setup{Terrain: field(4, 3), Units: []tactics.UnitSetup{
+			{Name: "主人公", Side: tactics.Player, Lord: true, Stats: tactics.Stats{HP: 30}, Pos: tactics.Pos{X: 0, Y: 0}, Weapon: sure},
+			enemy("門番", 1, tactics.Pos{X: 1, Y: 0}),
+			enemy("重装兵", 30, tactics.Pos{X: 1, Y: 2}),
+			{Name: "ボス", Side: tactics.Enemy, Level: 1, Boss: true, Stats: tactics.Stats{HP: 30}, Pos: tactics.Pos{X: 3, Y: 2}, Weapon: testLance, AI: tactics.Hold},
+		}}, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cell := tactics.Pos{X: 1, Y: 1}
+		if got := zocNoteAt(b.BoardView(), cell); got != "相手の門番・重装兵の隣: +1" {
+			t.Errorf("2 種類の隣 = %q", got)
+		}
+		if _, err := b.Act(tactics.Command{Unit: 0, To: tactics.Pos{X: 0, Y: 0}, Action: tactics.Attack, Target: 1}); err != nil {
+			t.Fatal(err)
+		}
+		if b.BoardView().Units()[1].Alive {
+			t.Fatal("前提: 門番が倒れていない")
+		}
+		if got := zocNoteAt(b.BoardView(), cell); got != "相手の重装兵の隣: +1" {
+			t.Errorf("片方が倒れた隣 = %q", got)
+		}
+	})
+}
+
 func TestResultSaveWarningWithChest(t *testing.T) {
 	t.Run("TC-DES-NG-28-23 結果の画面でセーブ失敗の警告が宝箱の行と重ならない", func(t *testing.T) {
 		const short = "セーブできませんでした: access denied"
 		long := "セーブできませんでした: " + strings.Repeat("rename C:/Users/player/AppData/Roaming/renkin/save.tmp ", 2) + "Access is denied."
-		for _, warning := range []string{short, long} {
+		// Windows の既定の保存先で置き換えに失敗したときの文の形（savefile.Store.Write）。パスが 3 回入って 3 行になる。
+		const dir = `C:\Users\player\AppData\Roaming\renkin_tactics`
+		replace := fmt.Sprintf("セーブできませんでした: %v", fmt.Errorf("セーブを置き換える %q: %w", dir+`\save.json`,
+			&os.LinkError{Op: "rename", Old: dir + `\save-1234567890.tmp`, New: dir + `\save.json`, Err: errors.New("Access is denied.")}))
+		if n := len(wrapSceneText(replace)); n != 3 {
+			t.Fatalf("前提: 置き換えの失敗の文が %d 行", n)
+		}
+		for _, warning := range []string{short, long, replace} {
 			for _, chest := range []bool{true, false} {
 				s := deployIt10(t, data.Alchemy(), true, "ch04")
 				s.scene, s.storyChapter = Result, 3
