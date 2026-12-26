@@ -131,7 +131,7 @@ func TestAlchemyData(t *testing.T) {
 	})
 
 	t.Run("TC-DES-NG-06-03 1 章は 18×18・ボス 1 体で、爆弾が効く 3 か所（西の一団・内門・小隊長の一団）がある", func(t *testing.T) {
-		// 期待値は制作記録 docs/iterations/it09/map-ng-ch01.md（#236）の 2 章から手で数えた（反復 8 の記録の詰所は、1 章の手直しでなくなった）。
+		// 期待値は制作記録 docs/iterations/it09/map-ng-ch01.md（#236）の 1.2 節から手で数えた（反復 8 の記録の詰所は、1 章の手直しでなくなった）。
 		m, ok := cat.Map("ch01")
 		if !ok || len(m.Rows) != 18 || len([]rune(m.Rows[0])) != 18 {
 			t.Fatal("マップの大きさ")
@@ -175,9 +175,9 @@ func TestAlchemyData(t *testing.T) {
 			}
 			return inside, killed, boss
 		}
-		// 西の一団: 初めから寄ってくる 4 体（HP 12）。(4, 13) から (1, 13) へ大きな爆弾を投げると 4 体とも入って倒れる。
-		if in, k, _ := blast("bomb_large", tactics.Pos{X: 4, Y: 13}, tactics.Pos{X: 1, Y: 13}, 3); in != 4 || k != 4 {
-			t.Fatalf("西の一団へ大きな爆弾: 範囲 %d 体、倒れる %d 体（4 体・4 体のはず）", in, k)
+		// 西の一団: 初めから寄ってくる 5 体（HP 12）。(4, 13) から (1, 13) へ大きな爆弾を投げると 5 体とも入って倒れる。
+		if in, k, _ := blast("bomb_large", tactics.Pos{X: 4, Y: 13}, tactics.Pos{X: 1, Y: 13}, 3); in != 5 || k != 5 {
+			t.Fatalf("西の一団へ大きな爆弾: 範囲 %d 体、倒れる %d 体（5 体・5 体のはず）", in, k)
 		}
 		// 内門: (9, 5) から (9, 2) へ大きな爆弾を投げると、頭目と守りの 4 体、隅の弱い兵 (10, 1) の 6 体が入り、守りの 3 体と弱い兵が倒れる（#236 で弱い兵が入った）。頭目は 1 発では倒れない。
 		// 門のマス (9, 4) は爆心から 2 で範囲の中、(8, 4) は 3 で範囲の外（門に立つ味方を巻き込むかの判断）。
@@ -209,9 +209,17 @@ func TestAlchemyData(t *testing.T) {
 		if commanders != 1 || len(members) != 0 {
 			t.Fatalf("小隊長 %d 体、出来事のない一員 %v", commanders, members)
 		}
-		// 小隊長の一団へ: (11, 7) から (14, 7) へ大きな爆弾を投げる。小隊長と配下の 8 体、隣の魔道士（HP 12）の 10 体が入り、小隊長以外の 9 体が倒れる。
-		if in, k, _ := blast("bomb_large", tactics.Pos{X: 11, Y: 7}, tactics.Pos{X: 14, Y: 7}, 3); in != 10 || k != 9 {
-			t.Fatalf("小隊長の一団へ大きな爆弾: 範囲 %d 体、倒れる %d 体（10 体・9 体のはず）", in, k)
+		// 小隊長の一団へ: (11, 7) から (14, 7) へ大きな爆弾を投げる。小隊長と配下の 5 体の 6 体が入り、小隊長（HP 16）以外の 5 体が倒れる。
+		if in, k, _ := blast("bomb_large", tactics.Pos{X: 11, Y: 7}, tactics.Pos{X: 14, Y: 7}, 3); in != 6 || k != 5 {
+			t.Fatalf("小隊長の一団へ大きな爆弾: 範囲 %d 体、倒れる %d 体（6 体・5 体のはず）", in, k)
+		}
+		// 元栓の間の西の隅の弱い兵（HP 10。DES-NG-24、E-167）: 大きな爆弾は (6, 5) から (6, 2) へ投げると、弱い兵 4 体・射手・頭目が入り、弱い兵と射手の 5 体が倒れる。
+		// 小さな爆弾（威力 8）は (6, 6) から (6, 2) へ投げると、弱い兵 2 体と射手が入るが、1 体も倒れない。
+		if in, k, b := blast("bomb_large", tactics.Pos{X: 6, Y: 5}, tactics.Pos{X: 6, Y: 2}, 3); in != 6 || k != 5 || !b {
+			t.Fatalf("弱い兵の群れへ大きな爆弾: 範囲 %d 体、倒れる %d 体、ボス %v（6 体・5 体・ボスあり のはず）", in, k, b)
+		}
+		if in, k, _ := blast("bomb_small", tactics.Pos{X: 6, Y: 6}, tactics.Pos{X: 6, Y: 2}, 4); in != 3 || k != 0 {
+			t.Fatalf("弱い兵の群れへ小さな爆弾: 範囲 %d 体、倒れる %d 体（3 体・0 体のはず）", in, k)
 		}
 		// 増援: 3 ターン目に出撃の枠の後ろから 4 体、内門の手前に入ると元栓の間から 3 体。
 		alarm := 0
