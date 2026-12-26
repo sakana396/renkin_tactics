@@ -3,7 +3,6 @@ package core_test
 import (
 	"fmt"
 	"os"
-
 	"strings"
 	"testing"
 
@@ -87,17 +86,25 @@ func TestIT09MeasureCh01(t *testing.T) {
 	if os.Getenv("RENKIN_IT09_MEASURE") == "" {
 		t.Skip("RENKIN_IT09_MEASURE を指定して実行")
 	}
-	measureIT09Chapter(t, "TC-DES-NG-23-18", "ch01", it09MeasurePlan([]tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}))
+	measureIT09Chapter(t, "TC-DES-NG-23-18", "ch01", it09MeasurePlan([]tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}), 1, 20)
 }
 
-// TestIT09MeasureCh02 は手直し後の 2 章を、道具なし（03）と爆弾あり（09）の条件で 20 seed ずつ測る（TC-DES-NG-23-19、DES-NG-23）。
+// TestIT09MeasureCh02 は手直し後の 2 章で seed 1〜20 の基準を判定し、指定があれば seed 21〜60 も測る（TC-DES-NG-23-19、DES-NG-23）。
 func TestIT09MeasureCh02(t *testing.T) {
 	if os.Getenv("RENKIN_IT09_MEASURE") != "1" {
 		t.Skip("RENKIN_IT09_MEASURE=1 を指定して実行")
 	}
-	wins := measureIT09Chapter(t, "TC-DES-NG-23-19", "ch02", it09ChapterTwoPlan())
-	if wins[0] > 5 || wins[1] < 15 {
-		t.Errorf("道具なし %d/20、爆弾あり %d/20（基準は 5 以下・15 以上）", wins[0], wins[1])
+	plan := it09ChapterTwoPlan()
+	t.Run("基準", func(t *testing.T) {
+		wins := measureIT09Chapter(t, "TC-DES-NG-23-19", "ch02", plan, 1, 20)
+		if wins[0] > 5 || wins[1] < 15 {
+			t.Errorf("道具なし %d/20、爆弾あり %d/20（基準は 5 以下・15 以上）", wins[0], wins[1])
+		}
+	})
+	if os.Getenv("RENKIN_IT09_REFERENCE") == "1" {
+		t.Run("参考値", func(t *testing.T) {
+			measureIT09Chapter(t, "TC-DES-NG-23-19", "ch02", plan, 21, 60)
+		})
 	}
 }
 
@@ -120,7 +127,7 @@ func it09MeasureFeatures(bomb bool) smartFeatures {
 	return f
 }
 
-func measureIT09Chapter(t *testing.T, id, chapter string, plan autoPlan) [2]int {
+func measureIT09Chapter(t *testing.T, id, chapter string, plan autoPlan, firstSeed, lastSeed uint64) [2]int {
 	t.Helper()
 	scenes := os.Getenv("RENKIN_IT09_SCENES") != ""
 	cat := alchemyCatalog(t)
@@ -131,9 +138,9 @@ func measureIT09Chapter(t *testing.T, id, chapter string, plan autoPlan) [2]int 
 	}{{id + " 道具なし", false}, {id + " 爆弾あり", true}} {
 		mode := mode
 		t.Run(mode.name, func(t *testing.T) {
-			results := make([]autoResult, 21)
+			results := make([]autoResult, lastSeed-firstSeed+1)
 			t.Run("seeds", func(t *testing.T) {
-				for seed := uint64(1); seed <= 20; seed++ {
+				for seed := firstSeed; seed <= lastSeed; seed++ {
 					seed := seed
 					t.Run(fmt.Sprintf("seed%02d", seed), func(t *testing.T) {
 						if !scenes {
@@ -159,21 +166,21 @@ func measureIT09Chapter(t *testing.T, id, chapter string, plan autoPlan) [2]int 
 						if mode.bomb && scenes {
 							autoLog = nil
 						}
-						results[seed] = r
+						results[seed-firstSeed] = r
 						t.Logf("seed=%d result=%v turns=%d fallen=%d %v bombs=%d bombkills=%d", seed, r.Result, r.Turns, len(r.Fallen), r.Fallen, r.BombUses, r.BombKills)
 					})
 				}
 			})
 			wins, timeouts := 0, 0
-			for seed := 1; seed <= 20; seed++ {
-				switch results[seed].Result {
+			for _, result := range results {
+				switch result.Result {
 				case tactics.Won:
 					wins++
 				case tactics.Ongoing:
 					timeouts++
 				}
 			}
-			t.Logf("wins=%d/20 timeouts=%d", wins, timeouts)
+			t.Logf("wins=%d/%d timeouts=%d", wins, len(results), timeouts)
 			winsByMode[i] = wins
 		})
 	}

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"image/color"
 	"reflect"
 	"strings"
 	"testing"
@@ -405,7 +406,7 @@ func TestPrepareHiResNG05(t *testing.T) {
 			// 1 章は #236 で道具が要る章に手直しした（制作記録 docs/iterations/it09/map-ng-ch01.md の 1.1 節の表から数えた。出てくる順）。
 			{Goal: "野盗の頭目を倒す", Total: 30, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 9), g("剣士", tactics.Sword, 3), g("槍兵", tactics.Lance, 4), g("弱い兵", tactics.Sword, 8), g("魔道士", tactics.Magic, 1), g("弓兵", tactics.Bow, 4)}, Bosses: []EnemyGroup{boss("野盗の頭目", tactics.Lance)}},
 			// 2 章も #236 で手直しした（制作記録 docs/iterations/it09/map-ng-ch02.md の 1.1 節の表から数えた。出てくる順）。
-			{Goal: "公国の隊長を倒す", Total: 23, Reinforce: true, Groups: []EnemyGroup{g("剣士", tactics.Sword, 5), g("野盗", tactics.Sword, 3), g("槍兵", tactics.Lance, 3), g("魔道士", tactics.Magic, 1), g("弓兵", tactics.Bow, 2), g("弱い兵", tactics.Sword, 8)}, Bosses: []EnemyGroup{boss("公国の隊長", tactics.Lance)}},
+			{Goal: "公国の隊長を倒す", Total: 23, Reinforce: true, Groups: []EnemyGroup{g("剣士", tactics.Sword, 6), g("野盗", tactics.Sword, 3), g("魔道士", tactics.Magic, 1), g("槍兵", tactics.Lance, 2), g("弓兵", tactics.Bow, 2), g("弱い兵", tactics.Sword, 8)}, Bosses: []EnemyGroup{boss("公国の隊長", tactics.Lance)}},
 			{Goal: "施設の指揮官を倒す", Total: 10, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 2), g("剣士", tactics.Sword, 2), g("槍兵", tactics.Lance, 2), g("弓兵", tactics.Bow, 3)}, Bosses: []EnemyGroup{boss("施設の指揮官", tactics.Lance)}},
 		}
 		for i, w := range want {
@@ -440,6 +441,45 @@ func TestPrepareHiResNG05(t *testing.T) {
 		}
 		if !any {
 			t.Error("base に増援のある章がない（この検査の前提）")
+		}
+	})
+	t.Run("TC-DES-NG-11-26 章の情報にボスと弱い兵の行が出る", func(t *testing.T) {
+		for _, tc := range []struct{ chapter, boss string }{
+			{"ch01", "野盗の頭目（ボス）"},
+			{"ch02", "公国の隊長（ボス）"},
+		} {
+			v := ng05Scenes(t, tc.chapter, true).prepareHiResView()
+			lines := map[string]int{}
+			for _, line := range v.Texts {
+				if image.Pt(line.X, line.Y).In(hrChapterPanel) {
+					lines[line.Text] = line.Y
+					if strings.HasPrefix(line.Text, "ほか ") {
+						t.Errorf("%s: 7 行は収まるはず: %s", tc.chapter, line.Text)
+					}
+				}
+			}
+			for _, name := range []string{tc.boss, "弱い兵"} {
+				y, ok := lines[name]
+				if !ok || y+lineHeight > lines["武器の相性（矢印の向きが有利）"] {
+					t.Errorf("%s: %s が早見より上に表示されない", tc.chapter, name)
+				}
+			}
+			if lines[tc.boss] == lines["弱い兵"] {
+				t.Errorf("%s: ボスと弱い兵の行が重なる", tc.chapter)
+			}
+		}
+
+		// 通常の兵種が 8 種のときも、ボスを残し、収まらない 3 種をまとめる。
+		s := ng05Scenes(t, "ch02", true)
+		info := chapterInfo(s.cfg.Catalog, 1)
+		info.Groups = append(info.Groups, EnemyGroup{Name: "斧兵", Count: 1}, EnemyGroup{Name: "杖兵", Count: 1})
+		shown := map[string]bool{}
+		var v PrepareHiResView
+		s.hrChapter(&v, info, func(image.Rectangle, hrBoxKind) {}, func(label string, _, _, _ int, _ color.NRGBA) {
+			shown[label] = true
+		})
+		if !shown["公国の隊長（ボス）"] || !shown["ほか 3 種"] {
+			t.Errorf("8 種とボスの表示: %v", shown)
 		}
 	})
 	t.Run("TC-DES-NG-11-15 目的の文は goal があるときだけヘッダーに出す", func(t *testing.T) {

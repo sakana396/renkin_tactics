@@ -6,17 +6,18 @@ import (
 
 	"github.com/sakana396/renkin_tactics/internal/core"
 	"github.com/sakana396/renkin_tactics/internal/core/tactics"
+	"github.com/sakana396/renkin_tactics/internal/defs"
 )
 
 // 期待値は 2 章の制作記録の配置と数値から数える（DES-NG-06）。
 func TestAlchemyChapterTwo(t *testing.T) {
 	cat := alchemyCatalog(t)
-	westWeapons := map[tactics.Pos]string{
-		{X: 3, Y: 11}: "iron_sword",
-		{X: 2, Y: 9}:  "iron_sword",
-		{X: 2, Y: 10}: "iron_sword",
-		{X: 1, Y: 10}: "armor_breaker",
-		{X: 1, Y: 11}: "iron_sword",
+	westSoldiers := map[tactics.Pos]struct{ class, name string }{
+		{X: 3, Y: 11}: {"swordsman", "公国の先遣剣士"},
+		{X: 2, Y: 9}:  {"bandit", "公国の先遣兵"},
+		{X: 2, Y: 10}: {"swordsman", "公国の先遣剣士"},
+		{X: 1, Y: 10}: {"swordsman", "公国の先遣剣士"},
+		{X: 1, Y: 11}: {"swordsman", "公国の先遣剣士"},
 	}
 	t.Run("TC-DES-NG-06-14 2章の橋と配置と増援", func(t *testing.T) {
 		m, ok := cat.Map("ch02")
@@ -28,9 +29,9 @@ func TestAlchemyChapterTwo(t *testing.T) {
 				t.Fatalf("橋 x=%d: %c", x, c)
 			}
 		}
-		// 西の先遣隊は見習いの火力では一手ずつ倒しにくく、大きな爆弾なら HP12 を一掃できる。
-		// 北岸の雑兵は HP8 なので、小さな爆弾でまとめて倒せる（制作記録 1 章）。
-		bosses, charge, rabble, mages, west := 0, 0, 0, 0, 0
+		// 西の先遣隊は通常の Lv2 の兵と同じ補正で、移動だけ 2（制作記録 1 節）。
+		westBonus := defs.Stats{Str: 1, Skl: 1, Mov: -3}
+		bosses, charge, rabble, mages, west, armorBreakers := 0, 0, 0, 0, 0, 0
 		for _, e := range m.Enemies {
 			if e.Boss {
 				bosses++
@@ -47,28 +48,37 @@ func TestAlchemyChapterTwo(t *testing.T) {
 			class, _ := cat.Class(e.Class)
 			hp := class.Base.HP + e.Bonus.HP
 			pos := tactics.Pos{X: e.X, Y: e.Y}
-			if weapon, ok := westWeapons[pos]; ok {
+			if want, ok := westSoldiers[pos]; ok {
 				west++
-				if !slices.Equal(e.Weapons, []string{weapon}) || hp != 12 || e.AI != "charge" {
-					t.Fatalf("西の先遣隊 %v: 武器 %s、HP %d、思考 %s", pos, e.Weapons, hp, e.AI)
+				if e.Class != want.class || e.Name != want.name || !slices.Equal(e.Weapons, []string{"iron_sword"}) ||
+					hp != 12 || e.AI != "charge" || e.Level != 2 || e.Bonus != westBonus || class.Base.Mov+e.Bonus.Mov != 2 {
+					t.Fatalf("西の先遣隊 %v: HP %d、配置 %+v", pos, hp, e)
+				}
+			}
+			if slices.Contains(e.Weapons, "armor_breaker") {
+				armorBreakers++
+				if pos != (tactics.Pos{X: 11, Y: 3}) || e.Class != "spearman" || hp != 16 ||
+					e.Bonus.HP < 0 || e.AI != "hold" || !slices.Equal(e.Weapons, []string{"armor_breaker"}) {
+					t.Fatalf("水門の重装砕きの槍兵 %v: HP %d、配置 %+v", pos, hp, e)
 				}
 			}
 			switch e.Class {
 			case "rabble":
 				rabble++
-				if hp != 8 || e.Y >= 8 || !slices.Equal(e.Weapons, []string{"crude_sword"}) {
+				if hp != 10 || e.Y >= 8 || !slices.Equal(e.Weapons, []string{"crude_sword"}) {
 					t.Fatalf("北岸の雑兵 %v: HP %d、武器 %s", pos, hp, e.Weapons)
 				}
 			case "mage":
 				mages++
-				if !slices.Equal(e.Weapons, []string{"fire"}) {
-					t.Fatalf("魔道士 %v: 武器 %s", pos, e.Weapons)
+				if hp != 16 || !slices.Equal(e.Weapons, []string{"fire"}) {
+					t.Fatalf("魔道士 %v: HP %d、武器 %s", pos, hp, e.Weapons)
 				}
 			}
 		}
-		if west != len(westWeapons) || bosses != 1 || rabble != 8 || mages != 1 || len(m.Enemies) != 23 || charge != 12 || charge*5 < len(m.Enemies)*2 {
-			t.Fatalf("西の先遣隊 %d、ボス %d、雑兵 %d、魔道士 %d、突撃 %d/%d",
-				west, bosses, rabble, mages, charge, len(m.Enemies))
+		if west != len(westSoldiers) || bosses != 1 || rabble != 8 || mages != 1 || armorBreakers != 1 ||
+			len(m.Enemies) != 23 || charge != 12 || charge*5 < len(m.Enemies)*2 {
+			t.Fatalf("西の先遣隊 %d、ボス %d、雑兵 %d、魔道士 %d、重装砕きの槍兵 %d、突撃 %d/%d",
+				west, bosses, rabble, mages, armorBreakers, charge, len(m.Enemies))
 		}
 		if total := len(m.Enemies) + len(m.Reinforcements); total > 39 || len(m.Events) != 0 {
 			t.Fatalf("初期敵とターン増援の合計 %d、出来事 %d", total, len(m.Events))
@@ -99,17 +109,14 @@ func TestAlchemyChapterTwo(t *testing.T) {
 				}
 			}
 		}
-		// 南東の追撃隊 6 体は小さな爆弾で倒せる HP8、4 ターン目の北岸 3 体は従来の兵。
+		// 南東の追撃隊は HP8 の剣士 3 体。北岸の 3 体は従来の兵。
 		wantReinforcements := map[tactics.Pos]struct {
 			turn  int
 			class string
 		}{
 			{X: 16, Y: 13}: {3, "swordsman"},
-			{X: 16, Y: 14}: {3, "rabble"},
 			{X: 15, Y: 14}: {3, "swordsman"},
-			{X: 16, Y: 15}: {3, "rabble"},
 			{X: 15, Y: 15}: {3, "swordsman"},
-			{X: 16, Y: 16}: {3, "rabble"},
 			{X: 2, Y: 2}:   {4, "bandit"},
 			{X: 15, Y: 2}:  {4, "bowman"},
 			{X: 14, Y: 2}:  {4, "spearman"},
@@ -121,8 +128,9 @@ func TestAlchemyChapterTwo(t *testing.T) {
 				t.Fatalf("増援の位置・出現時機・兵種: %+v", e)
 			}
 			class, _ := cat.Class(e.Class)
-			if e.Turn == 3 && class.Base.HP+e.Bonus.HP != 8 {
-				t.Fatalf("南東の増援 %v の HP は 8 のはず", pos)
+			hp := class.Base.HP + e.Bonus.HP
+			if e.Class == "swordsman" && hp != 8 {
+				t.Fatalf("南東の増援 %v（%s）の HP が想定外: %d", pos, e.Class, hp)
 			}
 			delete(wantReinforcements, pos)
 		}
@@ -132,6 +140,27 @@ func TestAlchemyChapterTwo(t *testing.T) {
 		ch := cat.Chapters()[1]
 		if len(ch.Joins) != 1 || ch.Joins[0] != "haru" {
 			t.Fatal(ch.Joins)
+		}
+	})
+	t.Run("TC-DES-NG-06-15 2章の爆弾を使わない自動試遊", func(t *testing.T) {
+		const seeds = 20
+		wins := 0
+		for seed := uint64(1); seed <= seeds; seed++ {
+			c, err := core.NewCampaignAt(cat, core.Withdraw, "ch02")
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, ids, err := autoCampaignBattle(c, seed, 6)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := autoPlay(s.Battle, ids, it09ChapterTwoPlan(), 40); r.Result == tactics.Won {
+				wins++
+			}
+		}
+		t.Logf("爆弾を使わない既存の打ち手: %d/%d 勝", wins, seeds)
+		if wins > 5 {
+			t.Fatalf("爆弾なしは 5 勝以下のはず: %d/%d 勝", wins, seeds)
 		}
 	})
 	t.Run("TC-DES-NG-06-15 2章の爆弾を使う自動試遊", func(t *testing.T) {
@@ -145,11 +174,11 @@ func TestAlchemyChapterTwo(t *testing.T) {
 		}
 		west := map[int]bool{}
 		for i, u := range s.Battle.Units() {
-			if _, ok := westWeapons[u.Pos]; ok && u.Side == tactics.Enemy {
+			if _, ok := westSoldiers[u.Pos]; ok && u.Side == tactics.Enemy {
 				west[i] = true
 			}
 		}
-		if len(west) != len(westWeapons) {
+		if len(west) != len(westSoldiers) {
 			t.Fatalf("西の先遣隊: %d 体", len(west))
 		}
 		largeBomb, _ := cat.Item("bomb_large")
