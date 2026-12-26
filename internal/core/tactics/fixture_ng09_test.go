@@ -265,12 +265,6 @@ func TestOperateNG09(t *testing.T) {
 			assertEqual(t, "門は開いたまま", b.TerrainAt(pos(2, 0)), gateOpen)
 			mustEndPhase(t, b)
 		}
-		for _, unit := range []int{0, 3} {
-			u := b.Units()[unit]
-			if u.Side == tactics.Enemy {
-				continue
-			}
-		}
 		if _, ok := b.Reachable(0)[pos(3, 0)]; !ok {
 			t.Error("自軍が門を通れない")
 		}

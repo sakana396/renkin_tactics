@@ -14,8 +14,6 @@ import (
 
 // Panel は情報欄に出す中身（DES-UI-01）。
 type Panel struct {
-	// Fixture は地形の下に出す仕掛けの行、Repair は修理中の文（DES-NG-28）。空なら出さない。
-	Fixture, Repair string
 	// Heal は回復対象を選んだときだけ入る予測（DES-UI-18）。
 	Heal *tactics.HealForecast
 	// Forecast は攻撃の予測の表（FR-BTL-08、UC-03）。攻撃の相手を選んでいるときだけ入る。
@@ -142,14 +140,8 @@ func (c *Controller) Panel(cursor tactics.Pos, onMap bool) Panel {
 			break
 		}
 	}
-	board := c.board()
-	t := board.TerrainAt(cursor)
+	t := c.battle.TerrainAt(cursor)
 	p.Terrain = &t
-	fixtures := board.Fixtures()
-	p.Fixture = fixtureLine(fixtures, cursor)
-	if p.Unit != nil {
-		p.Repair = repairNote(fixtures, *p.Unit)
-	}
 	p.ZOC = hasZOCAt(c.battle.BoardView(), cursor)
 	return p
 }
@@ -331,12 +323,8 @@ func (p Panel) View(m Metrics) InfoView {
 	if p.Unit != nil {
 		if p.Page == PageEquip {
 			y = v.addEquip(*p.Unit, x, y)
-			if p.Repair != "" {
-				v.text(x, y, p.Repair, StyleBad)
-				y += lineHeight
-			}
 		} else {
-			y = v.addStats(*p.Unit, x, y, p.Repair)
+			y = v.addStats(*p.Unit, x, y)
 			// 回復の予測を開いている間は、予測を優先して武器の行を出さない（予測とユニットの能力で欄が埋まるため。DES-IT06 12.2 節、#149 の P-05）。
 			if p.Heal == nil {
 				y = v.addWeaponRows(*p.Unit, x, y)
@@ -348,10 +336,6 @@ func (p Panel) View(m Metrics) InfoView {
 	if p.Terrain != nil && p.Heal == nil {
 		for _, s := range TerrainLines(*p.Terrain) {
 			v.text(x, y, s, StylePlain)
-			y += lineHeight
-		}
-		if p.Fixture != "" {
-			v.text(x, y, p.Fixture, StylePlain)
 			y += lineHeight
 		}
 		if p.ZOC {
@@ -422,7 +406,7 @@ func (v *InfoView) text(x, y int, s string, st InfoStyle) {
 
 // addStats は「能力」のページ。ユニットの絵・名前・クラス・HP と能力の棒・移動を (x, y) から並べ、
 // 使った一番下の y を返す。レベル（自軍は経験も）は名前・クラスの下に置く（FR-UNT-09、DES-UI-06、DES-UI-16、DES-UI-28）。
-func (v *InfoView) addStats(u tactics.Unit, x, y int, notes ...string) int {
+func (v *InfoView) addStats(u tactics.Unit, x, y int) int {
 	// 名前の横に、盤面と同じタイルを 4 倍で描く。レベルがある自軍は絵の横に3行で並べる。
 	v.Icons = append(v.Icons, InfoIcon{X: x, Y: y, Size: PortraitSize, Tile: unitTile(u), Art: artKeyOf(u)})
 	lines := 2
@@ -459,12 +443,6 @@ func (v *InfoView) addStats(u tactics.Unit, x, y int, notes ...string) int {
 		y += lineHeight
 	}
 	v.text(x, y, fmt.Sprintf("移動 %d", s.Mov), StylePlain)
-	// 修理中の文は「移動」の行の右に置き、欄の高さを増やさない（DES-NG-28）。
-	for _, note := range notes {
-		if note != "" {
-			v.text(x+barX, y, note, StyleBad)
-		}
-	}
 	y += lineHeight
 	if u.PowerTonic > 0 {
 		v.text(x, y, "剛力薬：次の自軍開始まで", StyleGood)

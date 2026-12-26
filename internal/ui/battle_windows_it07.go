@@ -285,6 +285,8 @@ const (
 	summaryWide = InfoWidth - 3*infoMargin
 	// summaryTerrainY は下段の最下行（地形）の y。
 	summaryTerrainY = infoControlTop - 3*lineHeight/2
+	// fixtureLineY は仕掛けの行の y（DES-NG-28）。
+	fixtureLineY = infoLowerTop - 2*lineHeight - 8
 )
 
 // BattleInfoView は戦闘の右欄の上下 2 段を返す（DES-UI-31）。中身は y < 296 に収め、操作行（y = 304〜）の範囲の状態・詳細・
@@ -309,12 +311,18 @@ func (c *Controller) BattleInfoView(x, y int) InfoView {
 			cell, onMap = p, true
 		}
 	}
+	// 地形と仕掛けは盤面に描くものと同じ元から引く（操作の再生中は操作の前。DES-NG-28）。
+	board := c.board()
 	var terrain *tactics.Terrain
-	if onMap && cell.X >= 0 && cell.Y >= 0 && cell.X < c.battle.Width() && cell.Y < c.battle.Height() {
-		t := c.battle.TerrainAt(cell)
+	if onMap && cell.X >= 0 && cell.Y >= 0 && cell.X < board.Width() && cell.Y < board.Height() {
+		t := board.TerrainAt(cell)
 		terrain = &t
 	}
-	v := twoTierInfo(c.metrics, units, upper, selected, terrain)
+	fixtures := board.Fixtures()
+	v := twoTierInfo(c.metrics, units, upper, selected, terrain, func(u tactics.Unit) string { return repairNote(fixtures, u) })
+	if terrain != nil {
+		v.addFixtureLine(c.metrics, fixtureLine(fixtures, cell))
+	}
 	if terrain != nil && hasZOCAt(c.battle.BoardView(), cell) {
 		// 上段の要約の下に置き、下段の地形と操作行を避ける（DES-UI-29、DES-UI-31）。
 		v.text(c.metrics.summaryX, infoLowerTop-lineHeight-8, zocNote, StyleLabel)
@@ -334,17 +342,18 @@ func liveUnitIndex(units []tactics.Unit, p tactics.Pos) int {
 
 // twoTierInfo は右欄の上下 2 段を作る（DES-UI-31）。戦闘と配置で共有する。upper・selected は units の添字（なければ −1）。
 // 上段がいなければ選択中を上段に出す。terrain が nil でなければ下段の最下行に出す。
-func twoTierInfo(m Metrics, units []tactics.Unit, upper, selected int, terrain *tactics.Terrain) InfoView {
+// notes はユニットごとの短い文（修理中。DES-NG-28）で、その段の「速さ」の行の右に続ける。
+func twoTierInfo(m Metrics, units []tactics.Unit, upper, selected int, terrain *tactics.Terrain, notes ...func(tactics.Unit) string) InfoView {
 	var v InfoView
 	if upper < 0 {
 		upper = selected
 	}
 	if upper >= 0 {
-		v.addUnitSummary(m, units[upper], 0)
+		v.addUnitSummary(m, units[upper], 0, notes...)
 	}
 	switch {
 	case selected >= 0 && selected != upper:
-		v.addUnitSummary(m, units[selected], infoLowerTop)
+		v.addUnitSummary(m, units[selected], infoLowerTop, notes...)
 	case selected >= 0:
 		// 同じ人物: 下段は地形・スキルの要約にする。
 		y := infoLowerTop + infoMargin
@@ -374,7 +383,7 @@ func twoTierInfo(m Metrics, units []tactics.Unit, upper, selected int, terrain *
 
 // addUnitSummary は段の上端 top から、名前・兵種と Lv・HP・装備の名前と種類（E 印）・力/魔力と守備/魔防・速さを
 // 1 行ずつ並べ、段の右上にユニットの絵を置く（DES-UI-31、DES-UI-33）。6 行は 96 px で、下段（128 px）の最下行の地形と重ならない。
-func (v *InfoView) addUnitSummary(m Metrics, u tactics.Unit, top int) {
+func (v *InfoView) addUnitSummary(m Metrics, u tactics.Unit, top int, notes ...func(tactics.Unit) string) {
 	y := top + infoMargin
 	v.Icons = append(v.Icons, InfoIcon{X: m.summaryPortraitX, Y: y, Size: PortraitSize, Tile: unitTile(u), Art: artKeyOf(u)})
 	// 上下段とも名前の横に指揮の印と短い語を置く（DES-UI-35）。
@@ -384,6 +393,12 @@ func (v *InfoView) addUnitSummary(m Metrics, u tactics.Unit, top int) {
 		equip = fmt.Sprintf("装備 %s %s（%s）", weaponRowMark, w.Name, weaponTypeName(w.Type))
 	}
 	s := u.Stats
+	speed := fmt.Sprintf("速さ %d", s.Spd)
+	for _, note := range notes {
+		if text := note(u); text != "" {
+			speed += "　" + text
+		}
+	}
 	for i, row := range []struct {
 		text string
 		st   InfoStyle
@@ -393,7 +408,7 @@ func (v *InfoView) addUnitSummary(m Metrics, u tactics.Unit, top int) {
 		{fmt.Sprintf("HP %d/%d", u.HP, s.HP), StylePlain},
 		{equip, StylePlain},
 		{fmt.Sprintf("力/魔力 %d/%d　守備/魔防 %d/%d", s.Str, s.Mag, s.Def, s.Res), StylePlain},
-		{fmt.Sprintf("速さ %d", s.Spd), StylePlain},
+		{speed, StylePlain},
 	} {
 		width := summaryWide
 		if i < 4 {
@@ -408,17 +423,9 @@ func (v *InfoView) addUnitSummary(m Metrics, u tactics.Unit, top int) {
 	}
 }
 
-// showFixture は、カーソルのマスに仕掛けがあれば、最下行の地形を地形の名前と仕掛けの行に置き換える（DES-NG-28）。
-func (v *InfoView) showFixture(m Metrics, line string) {
-	if line == "" {
-		return
-	}
-	for i := len(v.Texts) - 1; i >= 0; i-- {
-		t := &v.Texts[i]
-		if t.Y == summaryTerrainY && strings.HasPrefix(t.Text, "地形: ") {
-			name, _, _ := strings.Cut(t.Text, "　")
-			t.Text = fitRewind(name+"　"+line, summaryWide)
-			return
-		}
+// addFixtureLine は、仕掛けの行を地形の行とは別に、上段の要約の下（ZOC の注意の 1 行上）に足す（DES-NG-28）。
+func (v *InfoView) addFixtureLine(m Metrics, line string) {
+	if line != "" {
+		v.text(m.summaryX, fixtureLineY, line, StyleLabel)
 	}
 }

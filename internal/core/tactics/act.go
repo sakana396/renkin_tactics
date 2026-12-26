@@ -103,7 +103,7 @@ func (b *Battle) Act(cmd Command) ([]Event, error) {
 
 // validateCommand は Act の共通の検証 0〜5 を順に確かめる（DES-BTL-04）。状態は変えない。
 func (b *Battle) validateCommand(cmd Command) error {
-	// 0. Action が 4 つ（Wait・Attack・UseItem・Heal）のどれかである（DES-HEL-01）。
+	// 0. Action が Wait・Attack・UseItem・Heal・Operate のどれかである（DES-HEL-01、DES-NG-26）。
 	if (cmd.Action < Wait || cmd.Action > Heal) && cmd.Action != Operate {
 		return ErrInvalidAction
 	}

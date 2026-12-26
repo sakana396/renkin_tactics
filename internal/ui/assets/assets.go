@@ -67,8 +67,8 @@ var (
 	Canal = Tile{Dungeon, 37}
 	// Purifier は浄水施設（緑の水がたまる石の台。Tiny Dungeon 32。新作の地形）。
 	Purifier = Tile{Dungeon, 32}
-	// GateClosed・GateOpen は閉じた門と開いた門（両開きの扉。DES-NG-28）。
-	GateClosed = Tile{Dungeon, 46}
+	// GateClosed・GateOpen は閉じた門と開いた門（鉄の柵と開いた戸口。DES-NG-28）。
+	GateClosed = Tile{Dungeon, 67}
 	GateOpen   = Tile{Dungeon, 10}
 	// DoorClosed・DoorOpen は閉じた扉と開いた扉（DES-NG-28）。
 	DoorClosed = Tile{Dungeon, 45}
