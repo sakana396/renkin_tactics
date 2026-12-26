@@ -1,4 +1,4 @@
-"""DES-NG09 v0.3 の算術例と操作の可否の表を独立に検算する。"""
+"""DES-NG09 v0.4 の算術例と操作の可否の表を独立に検算する。"""
 
 
 def attack_speed(speed, weight, strength):
@@ -63,4 +63,4 @@ for kind in ("broken_device", "sealed_device", "chest"):
 assert [can_operate(k, "door", 1, 0) for k in ("alchemist", "scout", "heavy")] == [True, True, False]
 assert not can_operate("alchemist", "door", 0, 0)
 
-print("DES-NG09 v0.3: 攻速・命中・回避・ダメージ・致死回数と操作の可否の検算成功")
+print("DES-NG09 v0.4: 攻速・命中・回避・ダメージ・致死回数と操作の可否の検算成功")
