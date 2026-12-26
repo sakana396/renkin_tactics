@@ -216,7 +216,7 @@ DES-IT01 3.10 節と DES-IT02 4.1・5.6 節には、DES-IT01 v0.5 が DES-IT07 �
 |---|---|---|
 | DES-NG-06 | 新作の定義データ、それを選ぶ起動の引き数、作品ごとのセーブの分離、勝った章の主人公 | `data/alchemy/*.toml`、`data/alchemy.go`（`Alchemy() fs.FS`）、`cmd/renkin/main.go`（`-game`）、`internal/core/campaign.go` |
 
-1〜4 章の中身は制作記録 [1 章](../iterations/it08/map-ng-ch01.md)・[2 章](../iterations/it08/map-ng-ch02.md)・[3 章](../iterations/it08/map-ng-ch03.md)・[4 章](../iterations/it09/map-ng-ch04.md) を見る。
+今の中身は反復 9 の制作記録 [1 章](../iterations/it09/map-ng-ch01.md)・[2 章](../iterations/it09/map-ng-ch02.md)・[3 章](../iterations/it09/map-ng-ch03.md)・[4 章](../iterations/it09/map-ng-ch04.md) を見る（1〜3 章の手直しの前は反復 8 の [1 章](../iterations/it08/map-ng-ch01.md)・[2 章](../iterations/it08/map-ng-ch02.md)・[3 章](../iterations/it08/map-ng-ch03.md)）。
 
 ### 6.1 データの構成
 
@@ -265,7 +265,7 @@ DES-IT01 3.10 節と DES-IT02 4.1・5.6 節には、DES-IT01 v0.5 が DES-IT07 �
 
 ### 6.6 自動の試遊
 
-爆弾を使わない自動の打ち手で seed 1〜20 を確かめる。条件・実測・理由は各章の制作記録を参照する。手直しの前（反復 8）の勝ちの下限は 2 章 8、3 章 1 だった。人の難しさや面白さの判定には使わない。
+爆弾を使わない自動の打ち手で seed 1〜20 を確かめる。条件・実測・理由は各章の制作記録を参照する。手直しの前（反復 8）の勝ちの下限は 1 章 8、2 章 8、3 章 1 だった。人の難しさや面白さの判定には使わない。
 
 手直しした章（it09 の制作記録がある章）は、爆弾なしの勝ちの下限を設けない。道具が要る章なので、[DES-NG08](design-ng08-enemies.md) の DES-NG-23 の基準（道具なしは 20 seed 中 5 勝以下、道具ありは 15 勝以上）で見る（#236、E-167）。条件と実測は [iterations/it09/](../iterations/it09/) の各章の制作記録を参照する（[1 章](../iterations/it09/map-ng-ch01.md)、[2 章](../iterations/it09/map-ng-ch02.md)、[3 章](../iterations/it09/map-ng-ch03.md)）。1〜3 章はすべて手直ししたので、下限が残る章はない。4 章は門が閉じていて、この打ち手では奥へ入れないので下限を置かず、DES-NG08 の測定（TC-DES-NG-23-21）で確かめる（v0.10）。
 

@@ -2,7 +2,7 @@
 
 - 文書 ID: TST-NG10
 - 版: 0.4（2026-12-26。#239、TC-DES-NG-29-04 を実装）。0.3（REV-141 の画面の試験の追加と実施を追記）。0.2（#238 実装と試験の対応を追記）。0.1（#238。DES-NG10 v0.2、SRS-001 v0.15、UC-DOC-001 v0.19 に基づく）
-- 状態: #238 の自動試験を実装。戦闘・定義・記録の試験は Linux で実行。画面の試験は Windows で `internal/ui` の全件を実行して成功（2026-12-26、REV-141 の対応後）。軽歩兵への本体の割り当てと全員の確認は #239 で実施した。試遊は #242、測定は #236 取り込み後に行う。
+- 状態: #238 の自動試験を実装。戦闘・定義・記録の試験は Linux で実行。画面の試験は Windows で `internal/ui` の全件を実行して成功（2026-12-26、REV-141 の対応後）。軽歩兵への本体の割り当てと全員の確認は #239 で実施した。試遊は #242。TC-DES-NG-30-13・14 は #236 の配置で実施した（REV-142 F-02）。
 
 期待値は DES-NG10 の規則、DES-FML-01 の式、試験用の定義値から作る。#238 で本体のアオイ・トーリ・ハルに各スキルを付け（DES-NG10 v0.3 の 1 章）、一撃離脱は試験用の名簿・盤面で確認する。「状態を変えない」は、位置・HP・行動済み・手持ち・効果・乱数・履歴・再移動待ちが操作前と同じことをいう。
 
@@ -55,7 +55,8 @@
 | TC-DES-NG-30-01・03〜06・08〜12 | `internal/core/tactics/skills_ng10_test.go`。09 の巻き戻しと行動記録の再生は `internal/core/skills_ng10_test.go` |
 | TC-DES-NG-30-02 | `internal/core/skills_ng10_test.go` |
 | TC-DES-NG-30-07 | `internal/core/tactics/skill_ai_ng10_test.go` |
-| TC-DES-NG-30-13・14 | #236 取り込み後の測定。今回の検査とは別に実施 |
+| TC-DES-NG-30-13 | TC-DES-NG-23-18〜20（`internal/core/measure_it09_test.go`。固有スキル入り）の結果を使う。seed 1〜20 の道具なし・爆弾ありの勝ち数は 1 章 0・17、2 章 5・15、3 章 2・16、seed 1〜60 は 0・49、13・45、6・50。[1 章の制作記録](../iterations/it09/map-ng-ch01.md) 2.5 節 |
+| TC-DES-NG-30-14 | `internal/core/alchemy_gate_ng10_test.go`。結果は同 2.5 節 |
 | TC-DES-NG-31-01 | `internal/defload/skills_ng10_test.go`、`internal/core/skills_ng10_test.go`、`internal/ui/skills_ng10_test.go` |
 | TC-DES-NG-31-02 | `internal/defload/skills_ng10_test.go` と `internal/core/tactics/skills_ng10_test.go` |
 | TC-DES-NG-31-03〜06 | `internal/ui/skills_ng10_test.go`。Windows で実行する |
