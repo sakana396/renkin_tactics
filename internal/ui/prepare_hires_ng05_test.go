@@ -391,7 +391,7 @@ func TestPrepareHiResNG05(t *testing.T) {
 			t.Fatal(s.Scene())
 		}
 	})
-	t.Run("TC-DES-NG-11-14 敵の集計: ch01〜ch04 の実データ（兵種・武器・ボス・増援）", func(t *testing.T) {
+	t.Run("TC-DES-NG-11-14 敵の集計: ch01〜ch05 の実データ（兵種・武器・ボス・増援）", func(t *testing.T) {
 		cat, err := defload.Load(data.Alchemy())
 		if err != nil {
 			t.Fatal(err)
@@ -410,6 +410,8 @@ func TestPrepareHiResNG05(t *testing.T) {
 			// 3 章は #236 で手直しした（制作記録 docs/iterations/it09/map-ng-ch03.md の 2 章の表から数えた。出てくる順）。
 			{Goal: "施設の指揮官を倒す", Total: 28, Reinforce: true, Groups: []EnemyGroup{g("野盗", tactics.Sword, 8), g("剣士", tactics.Sword, 4), g("槍兵", tactics.Lance, 3), g("弓兵", tactics.Bow, 3), g("魔道士", tactics.Magic, 1), g("弱い兵", tactics.Sword, 8)}, Bosses: []EnemyGroup{boss("施設の指揮官", tactics.Lance)}},
 			{Goal: "内門の守将を倒す", Total: 23, Reinforce: true, Groups: []EnemyGroup{g("弱い兵", tactics.Sword, 5), g("剣士", tactics.Sword, 3), g("槍兵", tactics.Lance, 6), g("魔道士", tactics.Magic, 5), g("弓兵", tactics.Bow, 3)}, Bosses: []EnemyGroup{boss("内門の守将", tactics.Lance)}},
+			// 5 章（#255、制作記録 docs/iterations/it10/map-ng-ch05.md の 2.2 節の表から数えた。出てくる順）。
+			{Goal: "補給所の隊長を倒す", Total: 26, Reinforce: true, Groups: []EnemyGroup{g("剣士", tactics.Sword, 7), g("野盗", tactics.Sword, 6), g("弓兵", tactics.Bow, 3), g("槍兵", tactics.Lance, 4), g("弱い兵", tactics.Sword, 3), g("魔道士", tactics.Magic, 2)}, Bosses: []EnemyGroup{boss("補給所の隊長", tactics.Lance)}},
 		}
 		for i, w := range want {
 			got := chapterInfo(cat, i)
@@ -449,6 +451,7 @@ func TestPrepareHiResNG05(t *testing.T) {
 		for _, tc := range []struct{ chapter, boss string }{
 			{"ch01", "野盗の頭目（ボス）"},
 			{"ch02", "公国の隊長（ボス）"},
+			{"ch05", "補給所の隊長（ボス）"},
 		} {
 			v := ng05Scenes(t, tc.chapter, true).prepareHiResView()
 			lines := map[string]int{}

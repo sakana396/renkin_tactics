@@ -49,6 +49,8 @@ type autoResult struct {
 	BombUses, BombKills int
 	// ItemUses は粘着瓶・剛力薬を使った記録（賢い打ち手の工夫 Snare・Tonic だけが使う。反復 10）。
 	ItemUses []itemUse
+	// LordFell は、装置を直している主人公が倒れて巻き戻した回数（賢い打ち手の工夫 Guard。#255）。
+	LordFell int
 }
 
 // autoLog は試し遊びの記録の出し先（調べるときだけ設定する）。

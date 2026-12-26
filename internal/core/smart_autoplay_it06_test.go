@@ -52,6 +52,8 @@ type smartFeatures struct {
 	HitAndRun bool
 	// Snare は粘着瓶を、Tonic は剛力薬を、得になるときだけ使う（反復 10、DES-NG-23。smart_items_it10_test.go）。smartAll には入れない。
 	Snare, Tonic bool
+	// Guard は、直すのに 2 回以上かかる装置を直す間、主人公のまわりを守る場所に仲間を置き、守りを置けた番に直し始める（#255、DES-NG-23）。smartAll には入れない。
+	Guard bool
 }
 
 // smartAll はすべての工夫を使う賢い打ち手。
@@ -59,7 +61,7 @@ var smartAll = smartFeatures{Weapons: true, Threat: true, Focus: true, Heal: tru
 
 // smartPlay は、賢い打ち手で戦闘を maxTurn ターンまで遊ぶ。plan の Routes・Order・Observe は autoPlay と同じ意味。
 func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, maxTurn int) autoResult {
-	p := &smartPlayer{f: f, bait: -1, baitFailed: map[int]bool{}}
+	p := &smartPlayer{f: f, bait: -1, baitFailed: map[int]bool{}, lordFell: map[int]int{}}
 	p.autoPlayer = &autoPlayer{b: b, ids: ids, plan: plan, step: map[int]int{}, log: autoLog}
 	p.ban = map[int]map[int]map[tactics.Pos]bool{}
 	p.caution = map[int]map[int]bool{}
@@ -74,6 +76,9 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 		for i, u := range b.Units() {
 			if u.Side == tactics.Player && u.Alive {
 				rec.alive = append(rec.alive, i)
+				if u.Lord {
+					rec.lord = i
+				}
 			}
 		}
 		records[turn] = rec
@@ -115,6 +120,9 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 			plan.OnRewind(back)
 		}
 		tries[back]++
+		if units[rec.lord].Repairing && !units[rec.lord].Alive {
+			p.lordFell[back]++
+		}
 		p.restoreTurn(target)
 		for t := range records {
 			if t > back {
@@ -133,6 +141,9 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 		}
 	}
 	res := autoResult{Result: b.Result, Turns: b.Turn, Deaths: p.deaths, Rewinds: p.rewinds, BombUses: p.bombUses, BombKills: p.bombKills, ItemUses: p.itemUses}
+	for _, n := range p.lordFell {
+		res.LordFell += n
+	}
 	for _, u := range b.Units() {
 		if !u.Alive {
 			if u.Side == tactics.Player {
@@ -163,6 +174,7 @@ type smartTurn struct {
 	bombUses, bombKills int
 	itemUses            int
 	alive               []int
+	lord                int
 	firstID             uint64
 	hasFirst            bool
 	endPos              map[int]tactics.Pos
@@ -207,6 +219,12 @@ type smartPlayer struct {
 	// baitFailed は、釣り役を出したターンに仲間が倒れて巻き戻した釣り役。次に敵を倒すまで釣り役にしない（工夫 Bait）。
 	// 巻き戻しは乱数も戻すので（DES-RWD-03）、同じ釣り役が同じ動きをすると同じ結果になりうるため。巻き戻しでは戻さない。
 	baitFailed map[int]bool
+	// guardCache は、仲間 1 人の立つマスごとの、装置を直す主人公の危険（行動のたびに作り直す。工夫 Guard）。
+	// lordFell は、ターンごとに、直している主人公が倒れて巻き戻した回数。
+	guardCache map[guardKey]guardRisk
+	lordFell   map[int]int
+	// gone は、見積もりの間だけ、爆弾で倒す見込みの敵を数えないための集まり（工夫 Guard）。
+	gone map[int]bool
 	// busy は、このターンに攻撃・回復・道具を使ったか（仕掛けを動かす時機を選ぶ。工夫 Fixtures）。
 	busy bool
 	// itemUses は粘着瓶・剛力薬を使った記録（工夫 Snare・Tonic）。巻き戻しでターンの初めの長さに戻す。
@@ -368,7 +386,7 @@ func (p *smartPlayer) enemyBlows(e int, w tactics.Weapon, u tactics.Unit, at tac
 func (p *smartPlayer) refresh() {
 	er := p.enemyReach()
 	units := p.b.Units()
-	p.zone = map[int]map[int]map[tactics.Pos]bool{}
+	p.zone, p.guardCache = map[int]map[int]map[tactics.Pos]bool{}, nil
 	for e, tiles := range er {
 		p.zone[e] = p.zoneFrom(units[e], tiles)
 	}
@@ -454,7 +472,7 @@ func (p *smartPlayer) foesOn(i int, at tactics.Pos, uw tactics.Weapon, skip int)
 	}
 	sort.Ints(keys)
 	for _, e := range keys {
-		if e == skip {
+		if e == skip || p.gone[e] {
 			continue
 		}
 		bestK, bestKill, bestGain := -1, false, -1.0
@@ -666,6 +684,7 @@ func (p *smartPlayer) attackOption(i int) *smartOption {
 				if !ok {
 					continue
 				}
+				score -= p.guardCost(i, p.standAfter(i, t, w, skip, counter), skip)
 				if best == nil || score > best.score {
 					best = &smartOption{cmd: cmd, score: score, killP: killP, pre: counter, why: fmt.Sprintf("攻撃 倒す%.0f%% 倒れる%.1f%% 受ける%.1f", killP*100, death*100, expected)}
 					if o.Boss {
@@ -719,7 +738,16 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 				if friendly || kills == 0 {
 					continue
 				}
+				if p.f.Guard {
+					p.gone = map[int]bool{}
+					for _, v := range f.Targets {
+						if v.Falls {
+							p.gone[v.Unit] = true
+						}
+					}
+				}
 				ok, death, expected, attackers := p.safeFor(i, to, u.EquippedWeapon(), -1, nil, u.HP)
+				p.gone = nil
 				if boss {
 					// ボスを倒せば爆発のあと勝ちが決まる（DES-NG01）ので、投げる人の安全は問わない。
 					ok, death, expected, attackers = true, 0, 0, 0
@@ -906,6 +934,8 @@ func (p *smartPlayer) bestTile(i int, tiles []tactics.Pos, hp int) tactics.Pos {
 		if p.banned(i, t) || p.onOthersFixture(i, t) {
 			fb += 10000
 		}
+		guard := p.guardCost(i, t, -1)
+		fb += guard
 		if fallback == nil || fb < fallback.score {
 			fallback = &cand{t, fb}
 		}
@@ -954,6 +984,7 @@ func (p *smartPlayer) bestTile(i int, tiles []tactics.Pos, hp int) tactics.Pos {
 			// 回復役は危険範囲の外の、仲間の 2 マス後ろにつく。
 			score += 2*float64(p.behind(i, t)) + 10*expected
 		}
+		score += guard
 		if best == nil || score < best.score {
 			best = &cand{t, score}
 		}

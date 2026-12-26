@@ -30,12 +30,12 @@ func alchemyCatalog(t *testing.T) *defs.Catalog {
 func TestAlchemyData(t *testing.T) {
 	cat := alchemyCatalog(t)
 
-	t.Run("TC-DES-NG-06-01 完結したデータ一式として読め、1〜4 章・主人公 1 人・ハルとナジラの定義が決まりどおり", func(t *testing.T) {
+	t.Run("TC-DES-NG-06-01 完結したデータ一式として読め、1〜5 章・主人公 1 人・ハルとナジラの定義が決まりどおり", func(t *testing.T) {
 		var ids []string
 		for _, ch := range cat.Chapters() {
 			ids = append(ids, ch.ID)
 		}
-		if strings.Join(ids, ",") != "ch01,ch02,ch03,ch04" {
+		if strings.Join(ids, ",") != "ch01,ch02,ch03,ch04,ch05" {
 			t.Fatal(ids)
 		}
 		if got := strings.Join(cat.Game.Party, ","); got != "aoi,dain,tori,nemu" {
@@ -121,6 +121,7 @@ func TestAlchemyData(t *testing.T) {
 			"ch02": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4, "item:tonic_power": 1, "item:snare_bottle": 1},
 			"ch03": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4},
 			"ch04": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4},
+			"ch05": {"item:potion": 2, "material:ore": 5, "material:catalyst": 4},
 		}
 		if fmt.Sprint(reward) != fmt.Sprint(wantReward) {
 			t.Fatal(reward, wantReward)
