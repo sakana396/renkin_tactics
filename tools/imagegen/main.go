@@ -31,7 +31,7 @@ func main() {
 }
 
 const usage = `使い方:
-  go run ./tools/imagegen generate -prompt <指示文.txt> -out <生の画像.png>
+  go run ./tools/imagegen generate -prompt <指示文.txt> -out <生の画像.png> [-ref <PNG> ...]
   go run ./tools/imagegen place -in <生の画像.png> -kind <units|portraits|story|title> -id <ID> \
       -terms <利用条件> -checked-on <YYYY-MM-DD> -checked-by <確かめた人>
 詳しくは tools/imagegen/README.md`
@@ -125,12 +125,26 @@ func runGenerate(args []string, stdout, stderr io.Writer) int {
 	codex := fs.String("codex", "codex", "Codex CLI のコマンド")
 	model := fs.String("model", "", "Codex の会話のモデル（省けば Codex の設定のまま）")
 	media := fs.String("media", "data/alchemy/media", "画像の置き場（ここの中には保存しない）")
+	var refPaths []string
+	fs.Func("ref", "参考の絵（PNG。複数回指定できる）", func(path string) error {
+		refPaths = append(refPaths, path)
+		return nil
+	})
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *promptPath == "" || *out == "" {
 		fmt.Fprintln(stderr, "-prompt と -out を指定してください")
 		return 2
+	}
+	var refs []referenceImage
+	for _, path := range refPaths {
+		ref, err := readReference(path)
+		if err != nil {
+			fmt.Fprintf(stderr, "-ref %q: %v\n", path, err)
+			return 2
+		}
+		refs = append(refs, ref)
 	}
 	root, err := repositoryRoot()
 	if err != nil {
@@ -204,8 +218,8 @@ func runGenerate(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer os.RemoveAll(work)
-	cmd := exec.Command(*codex, execArgs(work, *model)...)
-	cmd.Stdin = strings.NewReader(wrapPrompt(prompt))
+	cmd := exec.Command(*codex, execArgs(work, *model, refs...)...)
+	cmd.Stdin = strings.NewReader(wrapPrompt(prompt, len(refs) > 0))
 	var events bytes.Buffer
 	cmd.Stdout = &events
 	cmd.Stderr = stderr
@@ -235,12 +249,13 @@ func runGenerate(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	meta := genMeta{
-		Tool:     strings.TrimSpace(string(ver)),
-		Model:    usedModel,
-		ThreadID: res.ThreadID,
-		Date:     time.Now().Format("2006-01-02"),
-		Prompt:   prompt,
-		Source:   src,
+		Tool:       strings.TrimSpace(string(ver)),
+		Model:      usedModel,
+		ThreadID:   res.ThreadID,
+		Date:       time.Now().Format("2006-01-02"),
+		Prompt:     prompt,
+		Source:     src,
+		References: refs,
 	}
 	mj, _ := json.MarshalIndent(meta, "", "  ")
 	if err := os.WriteFile(*out+".json", append(mj, '\n'), 0o644); err != nil {
