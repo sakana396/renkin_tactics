@@ -326,11 +326,13 @@ func TestFixtureEnemyPathNG09(t *testing.T) {
 		}
 	})
 	t.Run("TC-DES-NG-28-16 門が開いても敵の上限は 39 体のまま", func(t *testing.T) {
+		const limit = 39 // FR-MAP-03・E-91 の数。実装の定数は使わない。
 		s := ngGroupSetup()
+		spawn := Pos{8, 0} // 増援の出るマスは空けておく。ふさがっていて出られないのを、上限で出ないのと取り違えないため（REV-139 R-01）。
 		for y := 0; y < 5; y++ {
 			for x := 7; x < 13; x++ {
 				p := Pos{x, y}
-				if len(s.Units)-2 < maxLiveEnemies && !slices.ContainsFunc(s.Units, func(u UnitSetup) bool { return u.Pos == p }) {
+				if p != spawn && len(s.Units)-2 < limit && !slices.ContainsFunc(s.Units, func(u UnitSetup) bool { return u.Pos == p }) {
 					s.Units = append(s.Units, ngMelee("敵", Enemy, x, y, 0))
 				}
 			}
@@ -344,22 +346,25 @@ func TestFixtureEnemyPathNG09(t *testing.T) {
 						enemies++
 					}
 				}
-				if enemies < maxLiveEnemies && !slices.ContainsFunc(s.Units, func(u UnitSetup) bool { return u.Pos == p }) {
+				if enemies < limit && !slices.ContainsFunc(s.Units, func(u UnitSetup) bool { return u.Pos == p }) {
 					s.Units = append(s.Units, ngMelee("敵", Enemy, x, y, 0))
 				}
 			}
 		}
-		s.Reinforcements = []ReinforcementSetup{{Turn: 2, Unit: ngMelee("増援", Enemy, 8, 0, 0)}}
+		s.Reinforcements = []ReinforcementSetup{{Turn: 2, Unit: ngMelee("増援", Enemy, spawn.X, spawn.Y, 0)}}
 		b := ngNew(t, s)
-		if n := b.liveEnemies(); n != maxLiveEnemies {
+		if n := b.liveEnemies(); n != limit {
 			t.Fatalf("敵 %d 体", n)
 		}
 		n := len(b.units)
 		ngOpen(t, b)
-		if _, err := b.EndPhase(); err != nil {
-			t.Fatal(err)
+		// 増援は 2 ターン目の敵軍の番の始めに出るので、番を 2 回終える。
+		for range 2 {
+			if _, err := b.EndPhase(); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if b.Turn != 2 || len(b.units) != n || b.liveEnemies() > maxLiveEnemies {
+		if b.Turn != 3 || len(b.units) != n || b.liveEnemies() > limit {
 			t.Errorf("ターン %d ユニット %d → %d 敵 %d", b.Turn, n, len(b.units), b.liveEnemies())
 		}
 	})
