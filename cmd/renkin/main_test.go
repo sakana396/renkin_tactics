@@ -66,9 +66,9 @@ func TestRun(t *testing.T) {
 			if !strings.Contains(stderr.String(), want) {
 				t.Error(stderr.String())
 			}
-			if len(shown) != 1 || !strings.Contains(shown[0], want) {
-				t.Errorf("窓に出す文に %q がない、または 1 回でない: %q", want, shown)
-			}
+		}
+		if len(shown) != 1 || shown[0] != strings.TrimSuffix(stderr.String(), "\n") {
+			t.Errorf("窓に出す文が標準エラーと同じでない、または 1 回でない: %q", shown)
 		}
 	})
 	t.Run("TC-NFR-06-14 遊ぶ版は -savedir の下の logs に出撃ごとの行動の記録を作り、時計と標準エラーを渡す", func(t *testing.T) {
