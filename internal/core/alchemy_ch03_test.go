@@ -68,6 +68,16 @@ func TestAlchemyChapterThree(t *testing.T) {
 		for _, r := range m.Reinforcements {
 			placed = append(placed, r.EnemyPlacement)
 		}
+		// 重装砕きは 1 体だけいる（いなくなると、下の「兵種の値のまま」が素通りするため。REV-142 F-01）。
+		breakers := 0
+		for _, e := range placed {
+			if len(e.Weapons) > 0 && e.Weapons[0] == "armor_breaker" {
+				breakers++
+			}
+		}
+		if breakers != 1 {
+			t.Fatal("重装砕きの数", breakers)
+		}
 		for _, e := range placed {
 			b := e.Bonus
 			if !e.Boss && max(b.HP, b.Str, b.Skl, b.Spd, b.Def, b.Lck, b.Mag, b.Res, b.Mov) > 2 {
