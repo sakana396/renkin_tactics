@@ -344,18 +344,23 @@ func TestArtLayoutNG02(t *testing.T) {
 	t.Run("TC-DES-NG-08-72 背景は等倍または縦横同じ倍率で画面を隙間なく覆う", func(t *testing.T) {
 		tests := []struct {
 			name           string
+			cell           int
 			screen, source image.Point
 			scale, x, y    float64
 			filter         ebiten.Filter
 		}{
-			{"48 px の窓に同梱の背景", image.Pt(1088, 832), image.Pt(1088, 832), 1, 0, 0, ebiten.FilterNearest},
-			{"32 px の窓に同梱の背景", image.Pt(832, 576), image.Pt(1088, 832), 13.0 / 17, 0, -512.0 / 17, ebiten.FilterLinear},
-			{"48 px の窓に旧サイズの背景", image.Pt(1088, 832), image.Pt(832, 576), 13.0 / 9, -512.0 / 9, 0, ebiten.FilterLinear},
-			{"32 px の窓に旧サイズの背景", image.Pt(832, 576), image.Pt(832, 576), 1, 0, 0, ebiten.FilterNearest},
+			{"48 px の窓に同梱の背景", 48, image.Pt(1088, 832), image.Pt(1088, 832), 1, 0, 0, ebiten.FilterNearest},
+			{"32 px の窓に同梱の背景", 32, image.Pt(832, 576), image.Pt(1088, 832), 13.0 / 17, 0, -512.0 / 17, ebiten.FilterLinear},
+			{"48 px の窓に旧サイズの背景", 48, image.Pt(1088, 832), image.Pt(832, 576), 13.0 / 9, -512.0 / 9, 0, ebiten.FilterLinear},
+			{"32 px の窓に旧サイズの背景", 32, image.Pt(832, 576), image.Pt(832, 576), 1, 0, 0, ebiten.FilterNearest},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				op := backdropDrawOptions(tt.screen, tt.source)
+				g := &Game{metrics: NewMetrics(tt.cell)}
+				screen, op := g.sceneBackdropPlacement(tt.source)
+				if want := (image.Rectangle{Max: tt.screen}); screen != want {
+					t.Errorf("背景と暗い膜の範囲 = %v、%v のはず", screen, want)
+				}
 				x, y := op.GeoM.Apply(0, 0)
 				right, bottom := op.GeoM.Apply(float64(tt.source.X), float64(tt.source.Y))
 				closeTo := func(got, want float64) bool { return math.Abs(got-want) < 1e-9 }

@@ -66,6 +66,12 @@ func backdropDrawOptions(screen, source image.Point) ebiten.DrawImageOptions {
 	return op
 }
 
+// sceneBackdropPlacement は背景を窓全体で切り出す範囲と描画の指定を返す（DES-NG-08）。
+func (g *Game) sceneBackdropPlacement(source image.Point) (image.Rectangle, ebiten.DrawImageOptions) {
+	screen := image.Rect(0, 0, g.metrics.ScreenW, g.metrics.ScreenH)
+	return screen, backdropDrawOptions(screen.Size(), source)
+}
+
 // drawSceneBackdrop は場面の背景を、画面を覆うように描き、暗い膜を重ねる（DES-NG-08）。
 // 背景がなければ何もしない。ほかの描画より先に呼ぶ。
 func (g *Game) drawSceneBackdrop(dst *ebiten.Image, v SceneView) {
@@ -76,10 +82,9 @@ func (g *Game) drawSceneBackdrop(dst *ebiten.Image, v SceneView) {
 	if eb == nil {
 		return
 	}
-	screen := image.Rect(0, 0, g.metrics.ScreenW, g.metrics.ScreenH)
-	op := backdropDrawOptions(screen.Size(), eb.Bounds().Size())
+	screen, op := g.sceneBackdropPlacement(eb.Bounds().Size())
 	dst.SubImage(screen).(*ebiten.Image).DrawImage(eb, &op)
-	vector.DrawFilledRect(dst, 0, 0, float32(g.metrics.ScreenW), float32(g.metrics.ScreenH), backdropDim, false)
+	vector.DrawFilledRect(dst, 0, 0, float32(screen.Dx()), float32(screen.Dy()), backdropDim, false)
 }
 
 // drawScenePortrait は物語の場面の肖像を描く（DES-NG-08）。
