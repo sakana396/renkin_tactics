@@ -1094,7 +1094,7 @@ ai = "hold"
 x = 12
 y = 2
 
-# 4 ターン目の増援。北の両翼の後ろから 3 体と、南の両隅から後衛を狙う 6 体（Lv2、力と技 ＋2）
+# 4 ターン目の増援。北の両翼の後ろから 3 体と、南の両隅から後衛を狙う 5 体（Lv2、力と技 ＋2）
 [[maps.reinforcements]]
 turn = 4
 name = "公国の兵"
@@ -1167,17 +1167,6 @@ bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 16
 y = 15
-
-[[maps.reinforcements]]
-turn = 4
-name = "公国の兵"
-class = "bandit"
-weapon = "iron_sword"
-level = 2
-bonus = { hp = 0, str = 2, skl = 2, spd = 0, def = 0, mov = 0 }
-ai = "charge"
-x = 1
-y = 14
 
 [[maps.reinforcements]]
 turn = 4

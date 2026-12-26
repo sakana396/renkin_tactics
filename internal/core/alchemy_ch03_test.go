@@ -110,10 +110,10 @@ func TestAlchemyChapterThree(t *testing.T) {
 		if n, s := inside(5, 2, large.BlastRadius, large.BlastDamage), inside(5, 2, large.BlastRadius, small.BlastDamage); n != 4 || s != 0 {
 			t.Fatal("西の弱い兵で倒れる数（大・小の威力）", n, s)
 		}
-		// 増援: 4 ターン目に、北から 3 体と南の両隅から 6 体が突撃する。
+		// 増援: 4 ターン目に、北から 3 体と南の両隅から 5 体が突撃する。
 		want := map[[2]int]string{{2, 2}: "bandit", {15, 2}: "bowman", {14, 2}: "spearman",
-			{1, 14}: "bandit", {1, 15}: "bowman", {1, 16}: "bandit", {16, 14}: "bandit", {16, 15}: "bowman", {16, 16}: "bandit"}
-		if len(m.Reinforcements) != 9 {
+			{1, 15}: "bowman", {1, 16}: "bandit", {16, 14}: "bandit", {16, 15}: "bowman", {16, 16}: "bandit"}
+		if len(m.Reinforcements) != 8 {
 			t.Fatal(m.Reinforcements)
 		}
 		for _, e := range m.Reinforcements {
