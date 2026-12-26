@@ -1,4 +1,4 @@
-# 章（新作「古代都市の復旧」。DES-NG-06）。1〜3 章は #208 で作り直し、#236 で道具が要る章に手直しした（制作記録 docs/iterations/it09/map-ng-ch01〜03.md）。4 章は #239 で足した（同 map-ng-ch04.md）
+# 章（新作「古代都市の復旧」。DES-NG-06）。1〜3 章は #208 で作り直し、#236 で道具が要る章に手直しした（制作記録 docs/iterations/it09/map-ng-ch01〜03.md）。4 章は #239 で足した（同 map-ng-ch04.md）。5 章は #255 で足した（docs/iterations/it10/map-ng-ch05.md）
 # 書いた順が章の順。before・after は story.toml の物語の ID
 # 章の材料報酬は準備での調合に使う（DES-NG-21）
 
@@ -38,4 +38,13 @@ map = "ch04"
 before = "ch04_before"
 after = "ch04_after"
 joins = ["nazira"]
+reward = [{ item = "potion", count = 2 }, { material = "ore", count = 5 }, { material = "catalyst", count = 4 }]
+
+[[chapters]]
+id = "ch05"
+name = "夜明け前の荷道"
+goal = "補給所の隊長を倒す"
+map = "ch05"
+before = "ch05_before"
+after = "ch05_after"
 reward = [{ item = "potion", count = 2 }, { material = "ore", count = 5 }, { material = "catalyst", count = 4 }]
