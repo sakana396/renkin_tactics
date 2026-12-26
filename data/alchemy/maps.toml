@@ -651,3 +651,314 @@ bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 14
 y = 2
+
+# 4 章「灯の消えた家」: 居住区の通りから、閉ざされた内門の奥の家（炉の広間）を目指す（制作記録 docs/iterations/it09/map-ng-ch04.md）。
+# 内門の装置を「いつ・誰で」動かすかを考える章。門の裏には突撃の隊が固まり、開けるまで出てこない。
+# 門の前で隊をそろえ、爆弾で数を減らしてから開けると楽になる。早く開けると、隊がそろう前に全員が出てくる
+[[maps]]
+id = "ch04"
+name = "居住区の内門"
+rows = [
+  "##################",
+  "#..#....TT....####",
+  "#..D..........####",
+  "#..#..........####",
+  "#..##........#####",
+  "#..#..........####",
+  "#..#..........####",
+  "#..#..........####",
+  "#F.#..........####",
+  "##G#####GG########",
+  "#................#",
+  "#....R......F....#",
+  "#................#",
+  "#..##........##..#",
+  "#..#..........#..#",
+  "#................#",
+  "#...F........F...#",
+  "#................#",
+  "#................#",
+  "#................#",
+  "##################",
+]
+# 出撃の枠。1 番目（主人公）は後ろの列の中央
+slots = [{ x = 8, y = 19 }, { x = 7, y = 18 }, { x = 9, y = 18 }, { x = 8, y = 18 }, { x = 7, y = 19 }, { x = 9, y = 19 }]
+
+# 内門の封じられた装置（錬金術師と軽歩兵）。軽歩兵は隣からも解ける。動かすと門の裏の隊が一度に出てくる
+[[maps.fixtures]]
+id = "inner_gate"
+kind = "sealed_device"
+x = 11
+y = 10
+opens = [{ x = 8, y = 9 }, { x = 9, y = 9 }]
+
+# 路地の柵の、壊れた装置（主人公だけ）。西の路地 → 家の扉 → 広間の西へ回る、もう一つの道を開ける
+[[maps.fixtures]]
+id = "side_gate"
+kind = "broken_device"
+x = 3
+y = 11
+opens = [{ x = 2, y = 9 }]
+
+# 家の扉。路地と炉の広間をつなぐ
+[[maps.fixtures]]
+id = "house_door"
+kind = "door"
+x = 3
+y = 2
+
+# 家に残された宝箱。広間の北西の隅にある
+[[maps.fixtures]]
+id = "house_chest"
+kind = "chest"
+x = 4
+y = 1
+item = "tonic_power"
+
+# 門の裏に固まる突撃の隊（15 体）。門が閉じている間は道がないので動けず、炎（射程 2）だけが門と壁を越えて届く。
+# 門の前 (8, 10) から大きな爆弾を (8, 7) へ（距離 3）投げると 12 体が入る
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "charge"
+x = 7
+y = 8
+
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "charge"
+x = 8
+y = 8
+
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "charge"
+x = 9
+y = 8
+
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 6
+y = 7
+
+[[maps.enemies]]
+name = "公国の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 3
+ai = "charge"
+x = 7
+y = 7
+
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 3
+ai = "charge"
+x = 8
+y = 7
+
+[[maps.enemies]]
+name = "公国の重装砕き"
+class = "spearman"
+weapon = "armor_breaker"
+level = 3
+ai = "charge"
+x = 9
+y = 7
+
+[[maps.enemies]]
+name = "公国の剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 10
+y = 7
+
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 3
+ai = "charge"
+x = 7
+y = 6
+
+[[maps.enemies]]
+name = "公国の兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 8
+y = 6
+
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 3
+ai = "charge"
+x = 9
+y = 6
+
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 3
+ai = "charge"
+x = 8
+y = 5
+
+[[maps.enemies]]
+name = "公国の魔道士"
+class = "mage"
+weapon = "fire"
+level = 3
+ai = "charge"
+x = 8
+y = 4
+
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "charge"
+x = 6
+y = 8
+
+[[maps.enemies]]
+name = "公国の若い兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+ai = "charge"
+x = 10
+y = 8
+
+# 炉の広間の守り（待つ）
+[[maps.enemies]]
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 6
+y = 3
+
+[[maps.enemies]]
+name = "公国の射手"
+class = "bowman"
+weapon = "iron_bow"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 11
+y = 2
+
+# 西の路地の守り（待つ）。狭い路地で 1 体ずつ当たる
+[[maps.enemies]]
+name = "公国の射手"
+class = "bowman"
+weapon = "iron_bow"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 1
+y = 5
+
+[[maps.enemies]]
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "hold"
+x = 2
+y = 6
+
+# ボス。家の炉 (8, 1)・(9, 1) の前の石畳で待つ（地形の効果はない）。炉の石で作り直した遺物の槍を持つ
+[[maps.enemies]]
+name = "内門の守将"
+class = "captain"
+weapon = "relic_lance"
+level = 6
+bonus = { hp = 2, str = 2, skl = 1, spd = 1 }
+ai = "hold"
+x = 8
+y = 3
+boss = true
+
+# 通りの見回り（初めから向かう。1 ターン目には枠に届かない）
+[[maps.enemies]]
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 1
+y = 13
+
+[[maps.enemies]]
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 16
+y = 13
+
+[[maps.enemies]]
+name = "公国の射手"
+class = "bowman"
+weapon = "iron_bow"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 16
+y = 15
+
+# 7 ターン目の始めに、南の両隅（出撃の枠の後ろ）から 1 体ずつ来る。門の前で待ち続ける隊の後ろを突く
+[[maps.reinforcements]]
+turn = 7
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 16
+y = 18
+
+[[maps.reinforcements]]
+turn = 7
+name = "公国の槍兵"
+class = "spearman"
+weapon = "iron_lance"
+level = 3
+bonus = { str = 1, skl = 1 }
+ai = "charge"
+x = 1
+y = 18

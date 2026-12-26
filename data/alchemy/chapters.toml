@@ -29,3 +29,13 @@ map = "ch03"
 before = "ch03_before"
 after = "ch03_after"
 reward = [{ item = "potion", count = 2 }, { material = "ore", count = 5 }, { material = "catalyst", count = 4 }]
+
+[[chapters]]
+id = "ch04"
+name = "灯の消えた家"
+goal = "内門の守将を倒す"
+map = "ch04"
+before = "ch04_before"
+after = "ch04_after"
+joins = ["nazira"]
+reward = [{ item = "potion", count = 2 }, { material = "ore", count = 5 }, { material = "catalyst", count = 4 }]
