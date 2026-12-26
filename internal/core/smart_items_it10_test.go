@@ -18,9 +18,17 @@ import (
 //     ＋ 反撃（効果の残る次の敵の番に、狙ってくる敵への反撃の点がどれだけ上がるか）
 //
 // 得から、道具を減らす分（itemCost）・使う人の危険・使う人が代わりにできた行動の点を引いて、正なら使う。
+// ただし小さな得では使わない。粘着瓶は得が snareGain 以上、剛力薬はボスへの攻撃か、撃破の見込みが tonicKills 以上増えるときだけ使う。
 
 // itemCost は、粘着瓶・剛力薬を 1 個減らす分の点。爆弾の候補（bombOption）で引く 20 点と同じ。
 var itemCost = 20.0
+
+// snareGain は、粘着瓶を使う得（守る＋続く）の下限。攻撃で敵 1 体を確実に倒す点と同じ。
+// 小さな得で使うと、使う人の番と瓶を減らすだけで、爆弾で倒す時機を逃す（4 章。measure-items.md）。
+var snareGain = 100.0
+
+// tonicKills は、剛力薬で増える撃破の見込みの下限。爆弾の「2 体以上かボス」（pickBomb）と同じ。次の攻撃の相手がボスなら問わない。
+var tonicKills = 2.0
 
 // itemUse は、粘着瓶・剛力薬を 1 個使った記録と、効果が切れるまでに起きたこと。
 type itemUse struct {
@@ -116,7 +124,7 @@ func (p *smartPlayer) usable(s tactics.ItemStack) bool {
 
 // holds は、自軍 i が使える粘着瓶・剛力薬を持っているか。
 func (p *smartPlayer) holds(i int) bool {
-	for _, s := range p.b.Units()[i].Items {
+	for _, s := range p.units()[i].Items {
 		if p.usable(s) {
 			return true
 		}
@@ -126,13 +134,34 @@ func (p *smartPlayer) holds(i int) bool {
 
 // nextMover は、攻撃も回復もしない仲間のうち次に動く仲間。道具を持つ仲間は、ほかの仲間の立つマスが決まってから
 // 足止めや反撃の得を見積もれるように、後に回す。工夫 Snare・Tonic が偽なら order の先頭のまま。
+// 敵の攻撃がどの仲間にも届いていない番は、道具の出番がないので後に回さない。
 func (p *smartPlayer) nextMover(order []int) int {
+	if !p.f.Snare && !p.f.Tonic || !p.contact() {
+		return order[0]
+	}
 	for _, i := range order {
 		if !p.holds(i) {
 			return i
 		}
 	}
 	return order[0]
+}
+
+// contact は、今いるマスに敵の攻撃が届く仲間がいるか。
+func (p *smartPlayer) contact() bool {
+	for _, u := range p.units() {
+		if !u.Alive || u.Side != tactics.Player {
+			continue
+		}
+		for _, byWeapon := range p.zone {
+			for _, z := range byWeapon {
+				if z[u.Pos] {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // forecast は攻撃の予想。boost があれば、剛力薬を使ったと仮定して直す（DES-NG-14。ダメージと、重い武器の攻撃の速さ）。
@@ -142,7 +171,7 @@ func (p *smartPlayer) forecast(cmd tactics.Command) (tactics.Forecast, error) {
 	if err != nil || add == 0 {
 		return f, err
 	}
-	units := p.b.Units()
+	units := p.units()
 	u, o := units[cmd.Unit], units[cmd.Target]
 	w := u.EquippedWeapon()
 	if cmd.Weapon != nil {
@@ -187,7 +216,7 @@ func rawDamage(u tactics.Unit, w tactics.Weapon, d tactics.Unit, dw tactics.Weap
 // withSnare は、敵 e の移動が 0 になったと仮定して fn を呼ぶ（盤面は変えない）。
 func (p *smartPlayer) withSnare(e int, fn func()) {
 	old := p.zone[e]
-	o := p.b.Units()[e]
+	o := p.units()[e]
 	p.zone[e] = p.zoneFrom(o, map[tactics.Pos]int{o.Pos: 0})
 	fn()
 	p.zone[e] = old
@@ -201,7 +230,7 @@ func peril(u tactics.Unit, death, expected float64, attackers int) float64 {
 // actedPeril は、行動済みの仲間が今のマスで受ける危険の点の合計。
 func (p *smartPlayer) actedPeril() float64 {
 	total := 0.0
-	for j, u := range p.b.Units() {
+	for j, u := range p.units() {
 		if !u.Alive || u.Side != tactics.Player || !u.Acted {
 			continue
 		}
@@ -214,22 +243,21 @@ func (p *smartPlayer) actedPeril() float64 {
 
 // counterGain は、自軍 j が武器 w で at に立つとき、力・魔力が add 増えると、次の敵の番の反撃の点（攻撃の候補と同じ数え方）がどれだけ上がるか。
 // 敵が反撃の届かない距離から攻撃できる武器なら、反撃できないとみなす。敵の立つマスの地形は数えない。skip の敵は数えない。
-func (p *smartPlayer) counterGain(j int, at tactics.Pos, w tactics.Weapon, skip, add int) float64 {
+func (p *smartPlayer) counterGain(j int, at tactics.Pos, w tactics.Weapon, skip, add int) (gain, kills float64) {
 	if w.Type == tactics.Staff {
-		return 0
+		return 0, 0
 	}
-	units := p.b.Units()
+	units := p.units()
 	u := units[j]
 	strong := u
 	strong.PowerTonic += add
-	total := 0.0
 	for _, f := range p.foesOn(j, at, w, skip) {
 		o := units[f.unit]
 		ew := o.Weapons[f.weapon]
 		if ew.MinRange < w.MinRange || ew.MaxRange > w.MaxRange {
 			continue
 		}
-		value := func(u tactics.Unit) float64 {
+		value := func(u tactics.Unit) (float64, float64) {
 			hit := min(100, max(0, u.Stats.Skl*2+w.Hit+15*tri(w.Type, ew.Type)-2*speedWith(o, ew)))
 			n := 1
 			if speedWith(u, w)-speedWith(o, ew) >= 4 {
@@ -244,11 +272,14 @@ func (p *smartPlayer) counterGain(j int, at tactics.Pos, w tactics.Weapon, skip,
 			if o.Boss {
 				v += 1000 * kill
 			}
-			return v
+			return v, kill
 		}
-		total += value(strong) - value(u)
+		v1, k1 := value(strong)
+		v0, k0 := value(u)
+		gain += v1 - v0
+		kills += k1 - k0
 	}
-	return total
+	return gain, kills
 }
 
 // itemOption は、粘着瓶・剛力薬の候補のうち、得がいちばん大きいものを返す（工夫 Snare・Tonic）。得にならなければ nil。
@@ -257,13 +288,15 @@ func (p *smartPlayer) counterGain(j int, at tactics.Pos, w tactics.Weapon, skip,
 // 使う時機: 「続く」の得がある候補は、その仲間の番が来たとき（その仲間が選ばれたか、道具のあとの点が chosen を上回るとき）に使う。
 // 「守る」「反撃」だけの候補は、道具を持たない仲間がみな行動したあとか、使う人が別の行動をする直前に使う。
 // 攻撃か爆弾でボスを倒せる見込みが高ければ使わない。
-func (p *smartPlayer) itemOption(rest []int, tried map[int]bool, own map[int]float64, chosen *smartOption) *smartOption {
+func (p *smartPlayer) itemOption(rest []int, tried map[int]bool, own, ownKill map[int]float64, chosen *smartOption) *smartOption {
 	if !p.f.Snare && !p.f.Tonic {
 		return nil
 	}
 	if chosen != nil && (chosen.bossKill >= 0.9 || chosen.decisive && chosen.score >= 1000) {
 		return nil
 	}
+	p.frozen = p.b.Units()
+	defer func() { p.frozen = nil }()
 	othersDone := true
 	for _, i := range rest {
 		othersDone = othersDone && p.holds(i)
@@ -273,11 +306,11 @@ func (p *smartPlayer) itemOption(rest []int, tried map[int]bool, own map[int]flo
 		if tried[i] || !p.holds(i) || p.potion(i) != nil {
 			continue
 		}
-		for k, s := range p.b.Units()[i].Items {
+		for k, s := range p.units()[i].Items {
 			if !p.usable(s) {
 				continue
 			}
-			for _, o := range p.itemCandidates(i, k, s.Item, rest, own) {
+			for _, o := range p.itemCandidates(i, k, s.Item, rest, own, ownKill) {
 				ready := chosen == nil && othersDone || chosen != nil && chosen.cmd.Unit == i
 				if o.follower >= 0 {
 					ready = ready || chosen == nil || chosen.cmd.Unit == o.follower || o.followScore > chosen.score
@@ -292,8 +325,8 @@ func (p *smartPlayer) itemOption(rest []int, tried map[int]bool, own map[int]flo
 }
 
 // itemCandidates は、自軍 i が持ち物 k の道具を使う候補を、対象ごとに 1 つずつ（使う人の危険がいちばん小さいマスから）返す。
-func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, own map[int]float64) []*smartOption {
-	units := p.b.Units()
+func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, own, ownKill map[int]float64) []*smartOption {
+	units := p.units()
 	u := units[i]
 	tiles := map[int][]tactics.Pos{}
 	for _, to := range sortedTiles(p.b.Reachable(i)) {
@@ -333,16 +366,23 @@ func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, ow
 						w = target.Weapons[*a.cmd.Weapon]
 					}
 					o.follow, o.follower, o.followScore, follow = a.score-own[e], e, a.score, a
-					o.counter = p.counterGain(e, a.cmd.To, w, skip, item.Amount)
+					o.counter, o.extraKills = p.counterGain(e, a.cmd.To, w, skip, item.Amount)
+					o.extraKills += a.killP - ownKill[e]
+					o.boss = units[a.cmd.Target].Boss
 				}
 			} else if e != i {
-				o.counter = p.counterGain(e, target.Pos, target.EquippedWeapon(), -1, item.Amount)
+				o.counter, o.extraKills = p.counterGain(e, target.Pos, target.EquippedWeapon(), -1, item.Amount)
 			}
 			found, best := false, math.Inf(-1)
 			var at tactics.Pos
 			self := 0.0
+			var stay *tactics.Pos
+			if e == i {
+				stay = new(tactics.Pos)
+				*stay = p.bestTile(i, sortedTiles(p.b.Reachable(i)), u.HP)
+			}
 			for _, to := range tiles[e] {
-				if follow != nil && follow.cmd.To == to {
+				if follow != nil && follow.cmd.To == to || stay != nil && *stay != to {
 					continue
 				}
 				ok, death, expected, attackers := p.safeFor(i, to, u.EquippedWeapon(), -1, nil, u.HP)
@@ -351,7 +391,7 @@ func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, ow
 				}
 				gain := 0.0
 				if item.Effect == "power_tonic" && e == i {
-					gain = p.counterGain(i, to, u.EquippedWeapon(), -1, item.Amount)
+					gain, o.extraKills = p.counterGain(i, to, u.EquippedWeapon(), -1, item.Amount)
 				}
 				if v := gain - peril(u, death, expected, attackers); v > best {
 					found, best, at, self = true, v, to, gain
@@ -381,6 +421,9 @@ func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, ow
 		}
 		if math.IsInf(o.score, -1) {
 			continue
+		}
+		if item.Effect == "snare" && o.protect+o.follow < snareGain || item.Effect == "power_tonic" && !o.boss && o.extraKills < tonicKills {
+			continue // 小さな得では使わない。
 		}
 		o.why = fmt.Sprintf("得%.0f 守る%.0f 続く%.0f 反撃%.0f", o.score, o.protect, o.follow, o.counter)
 		if follow != nil {

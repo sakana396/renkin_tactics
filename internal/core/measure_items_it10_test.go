@@ -43,7 +43,7 @@ func it10Prepare(t *testing.T, c *core.Campaign, chapter string) {
 	}
 }
 
-// TestIT10MeasureItems は、粘着瓶・剛力薬を使う打ち手を 1〜4 章で測る（TC-DES-NG-23-38、DES-NG-23）。合否の基準はない。
+// TestIT10MeasureItems は、粘着瓶・剛力薬を使う打ち手を 1〜4 章で測る（TC-DES-NG-23-40、DES-NG-23）。合否の基準はない。
 // RENKIN_IT10_SEEDS（例 "1-60"）で seed の範囲、RENKIN_IT10_SCENES で使った場面を出す。
 func TestIT10MeasureItems(t *testing.T) {
 	if os.Getenv("RENKIN_IT10_MEASURE") == "" {
@@ -75,7 +75,7 @@ func TestIT10MeasureItems(t *testing.T) {
 			{"道具なし", false, false, false},
 			{"粘着瓶＋剛力薬", false, true, true},
 		} {
-			t.Run("TC-DES-NG-23-38 "+chapter+" "+mode.name, func(t *testing.T) {
+			t.Run("TC-DES-NG-23-40 "+chapter+" "+mode.name, func(t *testing.T) {
 				results := make([]autoResult, last-first+1)
 				t.Run("seeds", func(t *testing.T) {
 					for seed := first; seed <= last; seed++ {

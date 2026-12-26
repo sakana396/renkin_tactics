@@ -215,6 +215,16 @@ type smartPlayer struct {
 	itemPhase tactics.Side
 	// boost は、剛力薬を使ったと仮定して予想に足す力・魔力（自軍の添字ごと。工夫 Tonic の見積もりの間だけ入れる）。
 	boost map[int]int
+	// frozen は、道具の得を見積もる間（盤面が変わらない間）だけ使い回すユニットの写し。結果は変わらず、速くするだけ。
+	frozen []tactics.Unit
+}
+
+// units は今のユニットの写し。frozen があればそれを返す（読むだけに使う）。
+func (p *smartPlayer) units() []tactics.Unit {
+	if p.frozen != nil {
+		return p.frozen
+	}
+	return p.b.Units()
 }
 
 // hit2 は、表示の命中率 r（0〜100）の攻撃が当たる本当の確率（0〜99 の乱数 2 つの和が 2r より小さい。DES-BTL-06）。
@@ -315,7 +325,7 @@ func effectiveOn(w tactics.Weapon, tags []string) bool {
 // enemyBlows は、敵 o が武器 w で、uw を装備して at に立つ自軍 u を攻撃するときの 1 撃と回数（DES-BTL-05 の式を写した見積もり）。
 // 敵の鼓舞は敵の今の位置で数え、自軍の鼓舞は数えない（受ける側を重く見る）。
 func (p *smartPlayer) enemyBlows(e int, w tactics.Weapon, u tactics.Unit, at tactics.Pos, uw tactics.Weapon) (blow, int, bool) {
-	units := p.b.Units()
+	units := p.units()
 	o := units[e]
 	tr := p.b.TerrainAt(at)
 	t := tri(w.Type, uw.Type)
@@ -420,7 +430,7 @@ type foe struct {
 
 // foesOn は incoming の本体で、i を狙う敵を添字の順に返す。
 func (p *smartPlayer) foesOn(i int, at tactics.Pos, uw tactics.Weapon, skip int) (foes []foe) {
-	units := p.b.Units()
+	units := p.units()
 	type target struct {
 		k  int
 		at tactics.Pos
@@ -520,7 +530,7 @@ func (p *smartPlayer) sustain(u tactics.Unit, hp int) float64 {
 
 // safeFor は、i が at に立つことを工夫 Threat に従って許すかと、その評価（倒れる確率・受けるダメージの見込み・狙う敵の数）。
 func (p *smartPlayer) safeFor(i int, at tactics.Pos, uw tactics.Weapon, skip int, pre []blow, hp int) (ok bool, death, expected float64, attackers int) {
-	u := p.b.Units()[i]
+	u := p.units()[i]
 	blows, attackers := p.incoming(i, at, uw, skip)
 	all := append(append([]blow(nil), pre...), blows...)
 	death, expected = risk(hp, all)
@@ -561,11 +571,14 @@ type smartOption struct {
 	// follower は「続く」の得を受ける仲間（いなければ -1）、followScore は道具のあとのその仲間の攻撃の点（道具の候補だけが使う）。
 	follower    int
 	followScore float64
+	// extraKills は、剛力薬で増える撃破の見込みの数（次の攻撃と反撃の合計）、boss は次の攻撃の相手がボスか（道具の候補だけが使う）。
+	extraKills float64
+	boss       bool
 }
 
 // attackOption は自軍 i の攻撃の候補のうち最もよいものを返す。
 func (p *smartPlayer) attackOption(i int) *smartOption {
-	units := p.b.Units()
+	units := p.units()
 	u := units[i]
 	var weapons []int
 	if p.f.Weapons {
@@ -862,7 +875,7 @@ func (p *smartPlayer) act(o *smartOption) error {
 // 許されるマスのうち目標へ近いマスへ進む（待ち受けのときは隊の真ん中に固まる）。
 // 回復役は仲間から離れすぎない。隊の先頭（目標にいちばん近い仲間）より 2 を超えて先へ出ない。
 func (p *smartPlayer) bestTile(i int, tiles []tactics.Pos, hp int) tactics.Pos {
-	units := p.b.Units()
+	units := p.units()
 	u := units[i]
 	cost := p.pathCost(p.goal(i))
 	front := math.MaxInt / 4
@@ -1055,7 +1068,7 @@ func (p *smartPlayer) phase() {
 		p.refresh()
 		var chosen *smartOption
 		var bombs []*smartOption
-		own := map[int]float64{}
+		own, ownKill := map[int]float64{}, map[int]float64{}
 		if p.f.Focus {
 			// 全員の攻撃・回復の候補から、いちばんよいものを選ぶ。
 			for _, i := range r {
@@ -1066,8 +1079,8 @@ func (p *smartPlayer) phase() {
 					if o != nil && (chosen == nil || o.score > chosen.score) {
 						chosen = o
 					}
-					if o != nil {
-						own[i] = max(own[i], o.score)
+					if o != nil && o.score > own[i] {
+						own[i], ownKill[i] = o.score, o.killP
 					}
 				}
 				if o := p.bombOption(i); o != nil {
@@ -1078,7 +1091,7 @@ func (p *smartPlayer) phase() {
 				}
 			}
 			chosen = pickBomb(chosen, bombs)
-			if o := p.itemOption(r, tried, own, chosen); o != nil {
+			if o := p.itemOption(r, tried, own, ownKill, chosen); o != nil {
 				chosen = o
 			}
 		} else {
