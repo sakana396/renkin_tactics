@@ -3,18 +3,21 @@ package main
 import (
 	"errors"
 	"fmt"
+	"html"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
 
-// genMeta は generate が生の画像の隣（<画像>.json）に書く記録。place が台帳の行に使う。
+// genMeta は generate が生の画像の隣（<画像>.json）に書く記録（DES-NG-12）。place が台帳の行に使う。
 type genMeta struct {
-	Tool     string `json:"tool"`      // Codex CLI の版（`codex --version` の出力）
-	Model    string `json:"model"`     // Codex の会話のモデル（設定または -model）。画像のモデル名は表示されない
-	ThreadID string `json:"thread_id"` // 生成したスレッドの ID
-	Date     string `json:"date"`      // 生成した日（YYYY-MM-DD）
-	Prompt   string `json:"prompt"`    // 指示文の全文（Codex への依頼の包みは含まない）
-	Source   string `json:"source"`    // Codex CLI が保存した元の画像の道筋
+	Tool       string           `json:"tool"`                 // Codex CLI の版（`codex --version` の出力）
+	Model      string           `json:"model"`                // Codex の会話のモデル（設定または -model）。画像のモデル名は表示されない
+	ThreadID   string           `json:"thread_id"`            // 生成したスレッドの ID
+	Date       string           `json:"date"`                 // 生成した日（YYYY-MM-DD）
+	Prompt     string           `json:"prompt"`               // 指示文の全文（Codex への依頼の包みは含まない）
+	Source     string           `json:"source"`               // Codex CLI が保存した元の画像の道筋
+	References []referenceImage `json:"references,omitempty"` // 添付した参考の絵（指定順）
 }
 
 // rowInput は台帳の 1 行を組み立てる材料。
@@ -31,6 +34,7 @@ type rowInput struct {
 }
 
 var datePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+var sha256Pattern = regexp.MustCompile(`^[[:xdigit:]]{64}$`)
 
 // oneLine は欄に入れる文を 1 行にする（改行と連続する空白を 1 つの空白に）。
 func oneLine(s string) string {
@@ -53,7 +57,7 @@ func makeDescription(in rowInput) string {
 		"%d×%d の PNG に縮小した（Catmull-Rom）。ほかの加工はしていない", src, spec.W, spec.H, spec.W, spec.H)
 }
 
-// makeRow は台帳 ASSETS.md の 1 行を組み立てる（DES-NG-08 5 章の 7 列）。
+// makeRow は台帳 ASSETS.md の 1 行を組み立てる（DES-NG-08 5 章の 7 列、DES-NG-12）。
 // 欄の中に | は書けない（表が崩れる）ので、含まれていれば誤りにする。必須の欄が空のときも誤り。
 func makeRow(in rowInput) (string, error) {
 	if _, ok := kinds[in.Kind]; !ok {
@@ -72,9 +76,22 @@ func makeRow(in rowInput) (string, error) {
 		tool += "（codex exec の組み込みの image_gen ツール。画像のモデル名は表示されない）"
 	}
 	tool += "、" + in.Meta.Date + "。加工は tools/imagegen"
+	description := makeDescription(in)
+	if len(in.Meta.References) > 0 {
+		names := make([]string, 0, len(in.Meta.References))
+		for _, ref := range in.Meta.References {
+			if !sha256Pattern.MatchString(ref.SHA256) {
+				return "", fmt.Errorf("参考の絵 %q の SHA-256 は 64 桁の 16 進数にしてください", ref.Path)
+			}
+			// ファイル名の縦棒で台帳の列を増やさない。
+			name := strings.ReplaceAll(html.EscapeString(filepath.Base(ref.Path)), "|", "&#124;")
+			names = append(names, fmt.Sprintf("%q（SHA-256: %s）", name, ref.SHA256[:12]))
+		}
+		description += "。参考の絵: " + strings.Join(names, "、")
+	}
 	cells := []string{
 		"`" + in.File + "`",
-		makeDescription(in),
+		description,
 		tool,
 		"「" + oneLine(in.Meta.Prompt) + "」（全文。改行は空白に置き換えた）。Codex の会話のモデルに、wrapPrompt の依頼文で指示を変えずに image_gen へ渡すよう頼んだ。image_gen が実際に受け取った文は確認していない",
 		oneLine(in.Terms),

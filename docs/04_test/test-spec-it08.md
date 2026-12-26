@@ -1,7 +1,7 @@
 # テスト仕様書（反復 8）
 
 - 文書 ID: TST-IT08
-- 版: 0.3
+- 版: 0.4
 - 作成日: 2026-11-15
 - 対象: IT08-PLAN v0.3 9 章 I・J、DES-NG-12、E-132、E-131・E-133、反復 7 測り直し 3 章の案 B、試遊の指摘（#227）
 
@@ -17,13 +17,13 @@
 |---|---|---|---|---|---|
 | TC-FR-MAP-04-35 | FR-MAP-04 / IT08-PLAN 9 章 I、E-132 | 本体 ch09 | ターン増援の ID と時機を調べる | `anti_lure_turn_09_5` は 13T、`anti_lure_turn_09_8` は 14T。3〜14T に各 1〜2 体 | 自動・正常・境界 |
 
-### 2.2 画像生成の道具（#210）
+### 2.2 画像生成の道具（#210・#241）
 
 IT08-PLAN 9 章 J の道具 `tools/imagegen`（Codex CLI の画像生成を呼び、加工して `data/alchemy/media/art` に置き、台帳に行を足す）を確かめる。要求は FR-SYS-08（台帳の記録）。画像生成の道具の設計は DES-NG-12。TST-NG02 は DES-NG-08 のケースで連番が 99 まで埋まっているため、反復 8 の道具として本書に置き、要求の ID で `TC-FR-SYS-08-xx` と採番した。期待値は、README の手順と設計の大きさ（DES-NG-08 3 章）から手で数えた。実際の生成（Codex CLI とサブスクリプションの枠）は自動では行わず、偽の Codex CLI で確かめる。
 
 | ID | 対象（要求・根拠） | 前提 | 入力・操作 | 期待結果 | 種別 |
 |---|---|---|---|---|---|
-| TC-FR-SYS-08-01 | FR-SYS-08 / DES-NG-12 | 複数行で 縦棒（パイプ） を含む指示文 | `wrapPrompt`・`execArgs` | 指示文が前後の空白を除いてそのまま印の間に入る。1 回だけ・ファイルを作らない依頼がある。引数は `exec --skip-git-repo-check --ephemeral -c approval_policy="never" -s read-only -C <dir> --json -`（モデル指定時は `-m` が `-` の前） | 自動・正常 |
+| TC-FR-SYS-08-01 | FR-SYS-08 / DES-NG-12 | 複数行で 縦棒（パイプ） を含む指示文 | `wrapPrompt`・`execArgs` | 参考の絵の指定がないとき、依頼文と引数は従来と同じ。指示文が前後の空白を除いてそのまま印の間に入り、1 回だけ・ファイルを作らない依頼がある。引数は `exec --skip-git-repo-check --ephemeral -c approval_policy="never" -s read-only -C <dir> --json -`（モデル指定時は `-m` が `-` の前） | 自動・正常 |
 | TC-FR-SYS-08-02 | 同上 | `codex exec --json` の JSONL（JSON でない行、reasoning の項目を含む）、`error`・`turn.failed` の出来事、`thread.started` のない出力 | `parseExecEvents` | スレッドの ID と、前後の空白を除いた最後の agent_message を返す。誤りの出来事はその文を含む誤り。`thread.started` がなければ誤り | 自動・正常・異常 |
 | TC-FR-SYS-08-03 | 同上 | `generated_images/<ID>/` に PNG が 0・1・2 個、正しくない ID（空・`..`・区切りを含む）、置き場がない | `findGenerated` | 1 個のときだけその道筋（`.txt` は数えない）。ほかは誤り | 自動・正常・異常 |
 | TC-FR-SYS-08-04 | 同上 | Codex の `config.toml`（最上位の model、表の中の model、model なし） | `configuredModel` | 最上位の model だけを返す。表の中・なしは空 | 自動・正常 |
@@ -35,7 +35,9 @@ IT08-PLAN 9 章 J の道具 `tools/imagegen`（Codex CLI の画像生成を呼�
 | TC-FR-SYS-08-10 | FR-SYS-08 / DES-NG-08 5 章 | 囲み（```）の中の見本の行と、本物の表のある台帳 | `insertRow` | 表の最後の行の次に足す（後ろの節は変えない）。同じファイルの行があれば誤り、置き換えの指定なら 1 行を置き換える。囲みの中の見本は表の行とみなさない。表がなければ誤り | 自動・正常・異常 |
 | TC-FR-SYS-08-11 | FR-SYS-08 / DES-NG-08 3 章の名前の規則 | 種類と ID の組。リポジトリ内・media 内・リンク経由の生の画像の保存 | `artPath`・`run generate` | `art/units/aoi.png`・`art/units/enemy_bandit.png`・`art/portraits/nemu.png`・`art/story/ch01_before.png`・`art/title.png`。大文字・`-`・空・`..`・知らない種類は誤り。リポジトリ内・media 内・リンク経由の保存は終了コード 2 | 自動・正常・異常 |
 | TC-FR-SYS-08-12 | FR-SYS-08 / DES-NG-08 5 章の検査 | 空の台帳の一時の media、背景と units の生の画像と記録 | `run place` を 2 回、同じ名前でもう 1 回、`-replace` で 1 回 | 置いた画像と行で `data.CheckMediaLedger` の問題がない。背景は 832×576。`-replace` なしの再実行は終了コード 1、`-replace` なら行は 1 つのまま検査を通る | 自動・正常・異常 |
-| TC-FR-SYS-08-13 | FR-SYS-08 / DES-NG-12 | 偽の Codex CLI（版を返し、JSONL を出す）と、`CODEX_HOME` の `generated_images/<ID>/` の PNG、`config.toml` | `run generate` | 生の画像を保存し、記録に版・設定のモデル・スレッドの ID・日付・指示文が入る。Codex へ渡した依頼に指示文が印の間で入る。既存の画像または記録があれば変更せず終了コード 1、`-replace` なら置き換える（Windows では飛ばす） | 自動・正常 |
+| TC-FR-SYS-08-13 | FR-SYS-08 / DES-NG-12 | 偽の Codex CLI（版を返し、JSONL を出す）と、`CODEX_HOME` の `generated_images/<ID>/` の PNG、`config.toml` | `run generate` | 生の画像を保存し、記録に版・設定のモデル・スレッドの ID・日付・指示文が入り、参考の絵の項目は出ない。Codex へ渡した依頼に指示文が印の間で入る。既存の画像または記録があれば変更せず終了コード 1、`-replace` なら置き換える（Windows では飛ばす） | 自動・正常 |
+| TC-FR-SYS-08-14 | FR-SYS-08 / DES-NG-12 | 偽の Codex CLI、空白を含む相対パスの PNG と絶対パスの PNG、一時の台帳 | `-ref` を 2 回指定して `generate` し、参考の絵を削除してから `place` する | `-i` に絶対パスを指定順で渡し、末尾は `-- -`。標準入力の依頼文は添付画像を参考として渡すよう頼み、指示文を印の間に保つ。記録は指示文の全文と参考の絵ごとの絶対パス・SHA-256 を含む。台帳の「作り方」にファイル名とハッシュの先頭 12 桁が入り、台帳の検査を通る（Windows では飛ばす） | 自動・正常 |
+| TC-FR-SYS-08-15 | 同上 | 有効な PNG、存在しないファイル、ディレクトリ、PNG ではないファイル、途中で切れた PNG、空のパス | 最初の `-ref` に有効な PNG、次の `-ref` に各異常入力を渡して `generate` する | 異常な入力を示すエラーを出して、Codex CLI を呼ぶ前に終了コード 2 で止まる。生の画像も記録も書かない | 自動・異常 |
 
 ### 2.3 Q（全敵の危険範囲）の計算を覚える（#227）
 
@@ -56,6 +58,8 @@ Windows 向けの試験の実行ファイルを `GOOS=windows go test -c -o ui.e
 
 #210（2026-11-18）: `tools/imagegen` で 1 章の物語の背景 `art/story/ch01_before.png` を作って置き、台帳の検査（TC-DES-NG-08-11）が通ることと、`tools/shot`（`-game alchemy -chapter ch01 -scene story`）で 1・8・9 段落目に背景が出ること（9 段落目は肖像と重なる）を確かめた。生成は 2 回。1 回目は道具を作る前に、手で codex exec を呼んで生成した（引数と依頼文は道具の generate と同じ）。2 回目は道具の generate で、生成から記録までが通ることを確かめた。水路が乾いている 1 回目を採った。画像を置き台帳を place で書き、そのあと 1 回目の経緯を「作り方」・「使ったツールと版・生成した日」の 2 欄に手で書き足した。生の画像と 1 回目の生成の記録は `/home/sakana/renkin_media_raw/2026-11-18-ch01_before/` に保管する。1 回目の生成の記録（.json）は道具で作ったものではなく、手で作った（スレッドの ID と保存先は 1 回目の実際の出力から取った）。
 
+#241（2026-12-26）: TC-FR-SYS-08-14・15 は自動試験で合格。添付の引数と標準入力は偽の Codex CLI で検査した。参考の絵を使った実際の生成は未実施。
+
 ## 4. 変更履歴
 
 | 版 | 日付 | 内容 |
@@ -63,3 +67,4 @@ Windows 向けの試験の実行ファイルを `GOOS=windows go test -c -o ui.e
 | 0.1 | 2026-11-15 | #213。TC-FR-MAP-04-35（9 章の増援の案 B）を足した |
 | 0.2 | 2026-11-18 | #210。2.2 節（画像生成の道具、TC-FR-SYS-08-01〜13）と実施結果を足した |
 | 0.3 | 2026-11-24 | #227。TC-NFR-01-05・06（Q の危険範囲を覚えて、古くならないこと）を足した。手動の測定の手順（2.3 節）を足した |
+| 0.4 | 2026-12-26 | #241。2.2 節に TC-FR-SYS-08-14・15（参考の絵の添付・記録・台帳と入力の検証）を足し、参考の絵を指定しない場合の互換性の検査を充実させた |
