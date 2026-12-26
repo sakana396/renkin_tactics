@@ -1,6 +1,8 @@
 package data
 
 import (
+	"image/png"
+	"io/fs"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -130,6 +132,36 @@ func TestLedgerTerrainNameNG04(t *testing.T) {
 		}
 		if got := CheckMediaLedger(mediaFS(ledger, files...)); got != nil {
 			t.Fatalf("問題なしのはずが %v", got)
+		}
+	})
+}
+
+// 本体に同梱する背景の大きさを確かめる（DES-NG-08）。
+func TestAlchemyBackdropSize(t *testing.T) {
+	t.Run("TC-DES-NG-08-16 同梱の物語とタイトルの背景は 1088×832", func(t *testing.T) {
+		media := AlchemyMedia()
+		story, err := fs.Glob(media, "art/story/*.png")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(story) == 0 {
+			t.Fatal("物語の背景が見つかりません")
+		}
+		for _, name := range append(story, "art/title.png") {
+			t.Run(name, func(t *testing.T) {
+				f, err := media.Open(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer f.Close()
+				cfg, err := png.DecodeConfig(f)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if cfg.Width != 1088 || cfg.Height != 832 {
+					t.Errorf("背景は %d×%d、1088×832 のはず", cfg.Width, cfg.Height)
+				}
+			})
 		}
 	})
 }

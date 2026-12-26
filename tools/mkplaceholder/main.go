@@ -29,8 +29,8 @@ import (
 const (
 	unitSize     = 128
 	portraitSize = 512
-	backdropW    = 832
-	backdropH    = 576
+	backdropW    = 1088
+	backdropH    = 832
 )
 
 func main() {

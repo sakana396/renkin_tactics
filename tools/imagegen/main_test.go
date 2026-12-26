@@ -188,14 +188,14 @@ func TestProcess(t *testing.T) {
 			w, h int
 			want image.Rectangle
 		}{
-			// 1536×1024 → 832:576。幅 round(1024×832/576)=1479、左右に (1536−1479)/2=28。
-			{image.Rect(0, 0, 1536, 1024), 832, 576, image.Rect(28, 0, 1507, 1024)},
-			// 縦長 1024×1536 → 832:576。高さ round(1024×576/832)=709、上下に (1536−709)/2=413。
-			{image.Rect(0, 0, 1024, 1536), 832, 576, image.Rect(0, 413, 1024, 1122)},
+			// 1536×1024 → 1088:832。幅 round(1024×1088/832)=1339、左端 (1536−1339)/2=98。
+			{image.Rect(0, 0, 1536, 1024), 1088, 832, image.Rect(98, 0, 1437, 1024)},
+			// 縦長 1024×1536 → 1088:832。高さ round(1024×832/1088)=783、上端 (1536−783)/2=376。
+			{image.Rect(0, 0, 1024, 1536), 1088, 832, image.Rect(0, 376, 1024, 1159)},
 			// 1254×1254 → 正方形はそのまま。
 			{image.Rect(0, 0, 1254, 1254), 512, 512, image.Rect(0, 0, 1254, 1254)},
-			// 832×576 ちょうど → そのまま。
-			{image.Rect(0, 0, 832, 576), 832, 576, image.Rect(0, 0, 832, 576)},
+			// 1088×832 ちょうど → そのまま。
+			{image.Rect(0, 0, 1088, 832), 1088, 832, image.Rect(0, 0, 1088, 832)},
 		}
 		for _, c := range cases {
 			if got := coverRect(c.b, c.w, c.h); got != c.want {
@@ -206,12 +206,17 @@ func TestProcess(t *testing.T) {
 
 	t.Run("TC-FR-SYS-08-08 種類ごとの加工の大きさと透過", func(t *testing.T) {
 		bg := fill(1536, 1024, color.NRGBA{180, 150, 100, 255})
-		out, err := processImage(bg, kinds["story"], false)
-		if err != nil || out.Rect.Dx() != 832 || out.Rect.Dy() != 576 {
-			t.Fatalf("story = %v, %v、want 832×576", out.Rect, err)
-		}
-		if c := out.NRGBAAt(0, 0); c.A != 255 {
-			t.Errorf("背景の画像が透過になった: %v", c)
+		for _, kind := range []string{"story", "title"} {
+			out, err := processImage(bg, kinds[kind], false)
+			if err != nil {
+				t.Fatalf("%s: %v", kind, err)
+			}
+			if out.Bounds() != image.Rect(0, 0, 1088, 832) {
+				t.Errorf("%s の範囲 = %v、1088×832 のはず", kind, out.Bounds())
+			}
+			if c := out.NRGBAAt(0, 0); c.A != 255 {
+				t.Errorf("%s の背景が透過になった: %v", kind, c)
+			}
 		}
 		dark := fill(100, 100, color.NRGBA{0, 177, 64, 255})
 		rect(dark, image.Rect(30, 20, 70, 80), red)
@@ -269,7 +274,7 @@ func TestLedger(t *testing.T) {
 		}
 		want := []string{
 			"`art/story/ch01_before.png`",
-			"AI 生成（Codex CLI の画像生成）。元の 1536×1024 の画像を、tools/imagegen で、中央を残して 832:576 の比に切り（はみ出しを左右か上下で等しく切る）、832×576 の PNG に縮小した（Catmull-Rom）。ほかの加工はしていない",
+			"AI 生成（Codex CLI の画像生成）。元の 1536×1024 の画像を、tools/imagegen で、中央を残して 1088:832 の比に切り（はみ出しを左右か上下で等しく切る）、1088×832 の PNG に縮小した（Catmull-Rom）。ほかの加工はしていない",
 			"codex-cli 0.169.0（codex exec の組み込みの image_gen ツール。Codex の会話のモデルは gpt-x。画像のモデル名は表示されない）、2026-11-18。加工は tools/imagegen",
 			"「Line one. Line two.」（全文。改行は空白に置き換えた）。Codex の会話のモデルに、wrapPrompt の依頼文で指示を変えずに image_gen へ渡すよう頼んだ。image_gen が実際に受け取った文は確認していない",
 			"規約 A 第 3 条", "2026-11-18", "Claude（エージェント）",
@@ -420,8 +425,8 @@ func TestEndToEnd(t *testing.T) {
 		}
 		cfg, err := png.DecodeConfig(f)
 		f.Close()
-		if err != nil || cfg.Width != 832 || cfg.Height != 576 {
-			t.Fatalf("置いた背景 = %+v, %v、want 832×576", cfg, err)
+		if err != nil || cfg.Width != 1088 || cfg.Height != 832 {
+			t.Fatalf("置いた背景 = %+v, %v、want 1088×832", cfg, err)
 		}
 		// もう一度置くと、-replace なしでは誤り。-replace なら行は 1 つのまま。
 		errb.Reset()

@@ -8,7 +8,7 @@
 | 企画 | 要求抽出記録（ヒアリング） | [01_concept/elicitation-notes.md](01_concept/elicitation-notes.md) | 追記中 |
 | 企画 | 企画書 | [01_concept/concept.md](01_concept/concept.md) | v0.7 承認（E-141、#202）。新作「古代都市の復旧」の企画にする。v0.6 承認（E-94、#119）。錬金術師・魔道士、仲間 9 人、出撃枠 +1 |
 | 企画 | 新作の企画のたたき台（CON-DRAFT-NG01） | [01_concept/new-game-draft.md](01_concept/new-game-draft.md) | v0.1。CON-001 v0.7（承認 E-141）に統合済み。経緯として残す（#202） |
-| 企画 | 新作の見た目と音の方針（CON-DRAFT-NG02） | [01_concept/new-game-visual-draft.md](01_concept/new-game-visual-draft.md) | 新作の見た目の文書として承認（E-141、#202） |
+| 企画 | 新作の見た目と音の方針（CON-DRAFT-NG02） | [01_concept/new-game-visual-draft.md](01_concept/new-game-visual-draft.md) | v0.5（#240。背景の大きさ。E-178 の委任による管理役の決定（反復 9 の終わりに報告））。v0.4 は新作の見た目の文書として承認（E-141、#202） |
 | 企画 | 新作のキャラの画像の指示文（CON-DRAFT-NG03） | [01_concept/new-game-prompts.md](01_concept/new-game-prompts.md) | 新作の見た目の文書として承認（E-141、#202） |
 | 企画 | 技術選定 ADR | [adr/0001-tech-stack.md](adr/0001-tech-stack.md) | 承認済み |
 | 設計 | ふしぎ錬金に戻す形 ADR | [adr/0002-return-to-fushigi.md](adr/0002-return-to-fushigi.md) | 承認済み |
@@ -27,7 +27,7 @@
 | 試験 | テスト仕様書（反復 6） | [04_test/test-spec-it06.md](04_test/test-spec-it06.md) | v2.13（#120・#123・#124・#126・#127・#130・#149・#131・#132・#133・#154・#158）。能力・計算・予測・セーブ、回復と敵のレベル、出来事、再移動、一団の敵の思考の自動ケースを順次実装。旧自動試遊の一部は IT06 で一時停止（#130〜#133 で置き換え）。#154 で初期突撃・待つ守りの一団・一団の近さ・連続増援と 3 種の名簿の 20 seed の自動試遊を足した。#172・#173 の固定 seed を反映。後続の自動ケース・手動・基準の PC での測定は未実施 |
 | 試験 | テスト仕様書（反復 7） | [04_test/test-spec-it07.md](04_test/test-spec-it07.md) | v1.4（#175。人の試遊は行わずに締めた、E-128）。v1.3（#188）。ZOCの経路計測と増援の最終経路・全試行の区別を追加し、新版920試遊を測り直し。v1.2（#189）は射程とフレーム内範囲共有の回帰を追加し、同じ基準PCの合成条件で最低79.808fps |
 | 設計 | 設計書（新作 NG01: 錬金の爆弾と新作の定義データの口） | [03_design/design-ng01.md](03_design/design-ng01.md) | v0.8（2026-12-26。#238、遠投と爆弾後の再移動。E-178 の委任による管理役の決定、REV-140）。v0.7 承認（2026-11-19。#212、E-151、REV-123）。v0.6 承認（2026-11-18、#211 の報酬の注記）。v0.5 承認（E-147、#208、REV-119 F-03）。v0.4 承認（E-145）。DES-NG-01〜06。爆弾の経験は案 A で決定（E-142）。5 章に改める既存の ID（DES-MAP-04・DES-CMP-06・DES-GRW-01） |
-| 設計 | 設計書（新作 NG02: 画像の差し込み） | [03_design/design-ng02-art.md](03_design/design-ng02-art.md) | v0.7（2026-12-26。#241、E-178 の委任による管理役の決定。参考の絵の指定と記録）。v0.6 承認（2026-11-25。#232、E-166、REV-129）。v0.5 承認（E-147、#210）。DES-NG-07・08・12 |
+| 設計 | 設計書（新作 NG02: 画像の差し込み） | [03_design/design-ng02-art.md](03_design/design-ng02-art.md) | v0.8（2026-12-26。#240。背景の大きさと描画。E-178 の委任による管理役の決定（反復 9 の終わりに報告））。v0.7（2026-12-26。#241、E-178 の委任による管理役の決定。参考の絵の指定と記録）。v0.6 承認（2026-11-25。#232、E-166、REV-129）。v0.5 承認（E-147、#210）。DES-NG-07・08・12 |
 | 設計 | 設計書（新作 NG03: 音） | [03_design/design-ng03-audio.md](03_design/design-ng03-audio.md) | v0.5 承認（2026-11-25。#232、E-166、REV-129）。v0.4 承認（2026-11-24、#227。効果音 0.5）。v0.3 承認（E-143、#203）。DES-NG-09。ミュートのキーは N（E-142） |
 | 設計 | 設計書（新作 NG04: 高解像度の表示） | [03_design/design-ng04-display.md](03_design/design-ng04-display.md) | v0.6 承認（2026-11-27。#233、E-170、REV-132）。v0.5 承認（2026-11-25。#232、E-166、REV-129）。DES-NG-10。D-12 の Metrics への移行は #233 で完了（承認待ち） |
 | 設計 | 設計書（新作 NG05: 準備画面の作り直し） | [03_design/design-ng05-prepare.md](03_design/design-ng05-prepare.md) | v0.7 承認（2026-11-27。#233、E-170、REV-132）。v0.6 承認（2026-11-25。#232、E-166、REV-129）。v0.5 承認（E-143、#203）。DES-NG05（準備画面）。モック [03_design/mock/prepare-ng05.png](03_design/mock/prepare-ng05.png) |
@@ -35,12 +35,12 @@
 | 設計 | 新作 NG07 章の間の調合 | [03_design/design-ng07-crafting.md](03_design/design-ng07-crafting.md) | v0.1 承認（2026-11-19。#212、E-151、REV-123） |
 | 試験 | 新作 NG07 試験仕様 | [04_test/test-spec-ng07.md](04_test/test-spec-ng07.md) | v0.1。自動は実装済み（一部を含む）、手動は未実施 |
 | 試験 | テスト仕様書（新作 NG01: 錬金の爆弾と新作の定義データの口） | [04_test/test-spec-ng01.md](04_test/test-spec-ng01.md) | v0.9（#209）。TC-DES-NG-01〜06 は実装済み |
-| 試験 | テスト仕様書（新作 NG02: 画像の差し込み） | [04_test/test-spec-ng02.md](04_test/test-spec-ng02.md) | v0.6（#207）。自動は実装済み（高解像度の配置は #206）、実画面の確認は管理役の撮影で実施（人の目では #214） |
+| 試験 | テスト仕様書（新作 NG02: 画像の差し込み） | [04_test/test-spec-ng02.md](04_test/test-spec-ng02.md) | v0.7（#240。背景の大きさと描画の試験。E-178 の委任による管理役の決定（反復 9 の終わりに報告））。v0.6（#207）。自動は実装済み（高解像度の配置は #206）、実画面の確認は管理役の撮影で実施（人の目では #214） |
 | 試験 | テスト仕様書（新作 NG03: 音） | [04_test/test-spec-ng03.md](04_test/test-spec-ng03.md) | v0.6（#214）。自動は実装済み、耳での確認は手動・実施（E-153・E-159） |
 | 試験 | テスト仕様書（新作 NG04: 高解像度の表示） | [04_test/test-spec-ng04.md](04_test/test-spec-ng04.md) | v0.6（#207）。準備の全面表示に合わせて TC-DES-NG-10-12 を更新。v0.5（#206）、v0.4 承認（E-143、#203） |
 | 試験 | テスト仕様書（新作 NG05: 準備画面の作り直し） | [04_test/test-spec-ng05.md](04_test/test-spec-ng05.md) | v0.4（#207、E-148）。自動は実装済み、現行章の撮影を実施、窓の実操作は #214。v0.3 承認（E-143、#203） |
 | 試験 | 新作 NG06 試験仕様 | [04_test/test-spec-ng06.md](04_test/test-spec-ng06.md) | v0.1、自動・実装済み（Windows で実行）、手動未実施 |
-| 試験 | テスト仕様書（反復 8） | [04_test/test-spec-it08.md](04_test/test-spec-it08.md) | v0.4（#241。2.2 節に参考の絵の試験を追加）。v0.3（#227。2.3 節 Q の危険範囲）。v0.2（#210。画像生成の道具と実施結果、#213。9 章の増援の案 B） |
+| 試験 | テスト仕様書（反復 8） | [04_test/test-spec-it08.md](04_test/test-spec-it08.md) | v0.5（#240。背景の中央切り出しと大きさの試験。E-178 の委任による管理役の決定（反復 9 の終わりに報告））。v0.4（#241。2.2 節に参考の絵の試験を追加）。v0.3（#227。2.3 節 Q の危険範囲）。v0.2（#210。画像生成の道具と実施結果、#213。9 章の増援の案 B） |
 | 試験 | テスト仕様書（開発の道具） | [04_test/test-spec-tools.md](04_test/test-spec-tools.md) | ふしぎ錬金から引き継ぎ |
 | 横断 | トレーサビリティマトリクス | [traceability.md](traceability.md) | 開発の道具と反復 1 の行 |
 | 横断 | レビュー記録 | [reviews/](reviews/) | 記録中 |
@@ -75,7 +75,7 @@
 | 横断 | 仲間の固有スキルの設計レビュー | [REV-140](reviews/REV-140-it09-238-skills-design.md) | #238。指摘への対応と E-178 の委任による管理役の決定 |
 | 試験 | 新作 NG08 の試験仕様 | [04_test/test-spec-ng08.md](04_test/test-spec-ng08.md) | #235 の測定 |
 | 制作 | 反復 9 手直し前の測定 | [iterations/it09/measure-before.md](iterations/it09/measure-before.md) | #235、1〜3章 |
-| 計画 | 反復 9 計画書（IT09-PLAN） | [iterations/it09/plan.md](iterations/it09/plan.md) | v0.2 承認（E-164）。1〜3 章を道具が要る章に手直し、仲間の全員に固有スキル、4 章（軽歩兵、古代の装置で門を開く）、画面と絵の持ち越し（E-161・E-162）。Q-IT09-04 は DES-NG10 v0.2 で決定（E-178 の委任による管理役の決定、REV-140） |
+| 計画 | 反復 9 計画書（IT09-PLAN） | [iterations/it09/plan.md](iterations/it09/plan.md) | v0.3（#240。Q-IT09-07 の決定。E-178 の委任による管理役の決定（反復 9 の終わりに報告））。v0.2 承認（E-164）。1〜3 章を道具が要る章に手直し、仲間の全員に固有スキル、4 章（軽歩兵、古代の装置で門を開く）、画面と絵の持ち越し（E-161・E-162）。Q-IT09-04 は DES-NG10 v0.2 で決定（E-178 の委任による管理役の決定、REV-140） |
 | 試験 | 反復 8 の試遊の記録（IT08-PLAYTEST） | [iterations/it08/playtest.md](iterations/it08/playtest.md) | v0.1 案（開発者の承認待ち）。#214。2026-11-23 の試遊（main 95c3d86）と 11-24 の #227 の版の確認、行動の記録（1〜3 章）、E-153〜E-160、#214 の申し送りの確かめ |
 | 設計 | 設計書（反復 7） | [03_design/design-it07.md](03_design/design-it07.md) | v0.8 承認（2026-11-28。#234、E-171、REV-133）。3.2 節に描く順と配置の Q の再利用を追記）。v0.7（3.4・3.8 節に E-127 を反映）。v0.6（3.1・3.3 節に E-126（番を終える確認の間の M・Z）を反映）。v0.5（3.2・3.5 節に E-124 を反映）。v0.4 承認（E-122）。未決事項は E-120・E-121 で決定。REV-091 を反映。画面・指揮官・重騎士の ZOC |
 | 設計 | ch09「ヴァルトの門」の制作記録（反復 5） | [iterations/it05/map-ch09.md](iterations/it05/map-ch09.md) | v0.2（#102、#104 で E-52 の強化。開発者の試遊は #105 で実施（6 章、TST-IT05 3.10 節）） |

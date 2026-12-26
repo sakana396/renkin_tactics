@@ -5,11 +5,13 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"math"
 	"sort"
 	"strings"
 	"testing"
 	"testing/fstest"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/sakana396/renkin_tactics/data"
 	"github.com/sakana396/renkin_tactics/internal/core/tactics"
 	"github.com/sakana396/renkin_tactics/internal/defload"
@@ -339,28 +341,30 @@ func TestArtLayoutNG02(t *testing.T) {
 			t.Errorf("横長: %v、%v のはず", got, want)
 		}
 	})
-	t.Run("TC-DES-NG-08-72 coverRect は画面を隙間なく覆い、はみ出しは中央で切る", func(t *testing.T) {
-		screen := image.Rect(0, 0, 800, 600)
+	t.Run("TC-DES-NG-08-72 背景は等倍または縦横同じ倍率で画面を隙間なく覆う", func(t *testing.T) {
 		tests := []struct {
-			name string
-			w, h int
-			want image.Rectangle
+			name           string
+			screen, source image.Point
+			scale, x, y    float64
+			filter         ebiten.Filter
 		}{
-			{"同じ比率はそのまま", 400, 300, screen},
-			{"横長の絵は高さに合わせ、左右がはみ出す", 1600, 600, image.Rect(-400, 0, 1200, 600)},
-			{"縦長の絵は幅に合わせ、上下がはみ出す", 800, 1200, image.Rect(0, -300, 800, 900)},
+			{"48 px の窓に同梱の背景", image.Pt(1088, 832), image.Pt(1088, 832), 1, 0, 0, ebiten.FilterNearest},
+			{"32 px の窓に同梱の背景", image.Pt(832, 576), image.Pt(1088, 832), 13.0 / 17, 0, -512.0 / 17, ebiten.FilterLinear},
+			{"48 px の窓に旧サイズの背景", image.Pt(1088, 832), image.Pt(832, 576), 13.0 / 9, -512.0 / 9, 0, ebiten.FilterLinear},
+			{"32 px の窓に旧サイズの背景", image.Pt(832, 576), image.Pt(832, 576), 1, 0, 0, ebiten.FilterNearest},
 		}
 		for _, tt := range tests {
-			got := coverRect(screen, tt.w, tt.h)
-			if got != tt.want {
-				t.Errorf("%s: %v、%v のはず", tt.name, got, tt.want)
-			}
-			if got.Min.X > screen.Min.X || got.Min.Y > screen.Min.Y || got.Max.X < screen.Max.X || got.Max.Y < screen.Max.Y {
-				t.Errorf("%s: 画面を覆っていない %v", tt.name, got)
-			}
-		}
-		if !coverRect(screen, 0, 0).Empty() {
-			t.Error("大きさ 0 は空")
+			t.Run(tt.name, func(t *testing.T) {
+				op := backdropDrawOptions(tt.screen, tt.source)
+				x, y := op.GeoM.Apply(0, 0)
+				right, bottom := op.GeoM.Apply(float64(tt.source.X), float64(tt.source.Y))
+				closeTo := func(got, want float64) bool { return math.Abs(got-want) < 1e-9 }
+				if !closeTo(x, tt.x) || !closeTo(y, tt.y) ||
+					!closeTo(right, tt.x+tt.scale*float64(tt.source.X)) ||
+					!closeTo(bottom, tt.y+tt.scale*float64(tt.source.Y)) || op.Filter != tt.filter {
+					t.Errorf("範囲 = (%g,%g)-(%g,%g)、補間 = %v", x, y, right, bottom, op.Filter)
+				}
+			})
 		}
 	})
 	t.Run("TC-DES-NG-08-73 storyArtLayout は肖像なしなら今の配置、ありなら肖像の右に文を寄せ画面に収める", func(t *testing.T) {

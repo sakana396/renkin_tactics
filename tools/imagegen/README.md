@@ -16,7 +16,7 @@
 
 英語の指示文を 1 つのファイルに書く。先頭に CON-DRAFT-NG02 5.1 節の共通のスタイルブロックを付ける。特定の作品名・作家名は入れない。台帳には、このファイルの全文がそのまま載る（`|` は表が崩れるので使えない）。
 
-- 背景（`story`・`title`）: 横長（例: "wide landscape 3:2"）、人物なし、大事なものは横の中央に。画面（832×576）に合わせて左右が少し切れ、暗い膜が重なる
+- 背景（`story`・`title`）: 横長（例: "wide landscape 3:2"）、人物なし、大事なものは横の中央に。48 px 表示（1088×832）に合わせて元画像の左右が切れ、ゲームでは暗い膜が重なる
 - ユニットの絵（`units`）: "entire body visible with margin on all sides, plain flat solid bright-green background (for cutting out), square 1:1" を含める。背景は純粋な明るい緑（例 #00FF00）にする。人物と背景の緑らしさを分けやすくし、透過の失敗を防ぐため
 - 肖像（`portraits`）: 正方形、"plain flat light-gray background"
 
@@ -59,8 +59,8 @@ go run ./tools/imagegen place -in <生の画像.png> -kind story -id ch01_before
 |---|---|---|---|
 | `units` | `art/units/<ID>.png`（敵は `enemy_<クラスの ID>`） | 128×128 | 緑の背景を透過にし、中身で切り出して足元をそろえた正方形にし、縮める |
 | `portraits` | `art/portraits/<ID>.png` | 512×512 | 中央を正方形に切り、縮める |
-| `story` | `art/story/<物語の ID>.png` | 832×576 | 中央を残して 832:576 に切り、縮める |
-| `title` | `art/title.png`（`-id` は使わない） | 832×576 | 同上 |
+| `story` | `art/story/<物語の ID>.png` | 1088×832 | 中央を残して 1088:832 に切り、縮める |
+| `title` | `art/title.png`（`-id` は使わない） | 1088×832 | 同上 |
 
 - 透過（クロマキー）は画像の外側 5 px の緑らしさ k = G − max(R,B) の下位 1% を透明の境目とし、その半分以下を不透明、間を直線とする。縁の 1% 以上が緑でない（境目が 40 未満になる）場合や、背景と中身を分けられない場合は誤りにする。透明画素から 6 px 以内などの緑かぶりを除き、中身に 6% の余白を足して縮小する。仕上がりでは元の縁の色と緑かぶり除去後の色に近い残存画素を数える（人物の似た色も含みうるため目視で確認する）。
 - `-chroma on|off` で透過の有無を変えられる（既定は `units` だけ透過）

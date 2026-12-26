@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -29,7 +30,7 @@ func TestMkplaceholderNG02(t *testing.T) {
 	for _, f := range files {
 		byPath[f.Path] = f
 	}
-	t.Run("TC-DES-NG-08-90 全キャラの units・portraits、敵のクラスの絵、タイトルの背景を作る", func(t *testing.T) {
+	t.Run("TC-DES-NG-08-90 全キャラの units・portraits、敵のクラスの絵、物語とタイトルの背景を作る", func(t *testing.T) {
 		for _, c := range cat.Characters() {
 			for _, p := range []string{"units/" + c.ID + ".png", "portraits/" + c.ID + ".png"} {
 				if _, ok := byPath[p]; !ok {
@@ -42,11 +43,21 @@ func TestMkplaceholderNG02(t *testing.T) {
 				t.Errorf("敵 %s の絵がない", c.ID)
 			}
 		}
+		for _, ch := range cat.Chapters() {
+			for _, id := range []string{ch.Before, ch.After} {
+				if id == "" {
+					continue
+				}
+				if _, ok := byPath["story/"+id+".png"]; !ok {
+					t.Errorf("物語 %s の背景がない", id)
+				}
+			}
+		}
 		if _, ok := byPath["title.png"]; !ok {
 			t.Error("title.png がない")
 		}
 	})
-	t.Run("TC-DES-NG-08-91 大きさは units 128・portraits 512 の正方形で、背景は透過でなく、四隅は透明", func(t *testing.T) {
+	t.Run("TC-DES-NG-08-91 units は 128 四方・portraits は 512 四方で四隅は透明、背景は 1088×832 で不透明", func(t *testing.T) {
 		u := byPath["units/aoi.png"].Image.Bounds()
 		p := byPath["portraits/aoi.png"].Image.Bounds()
 		if u.Dx() != 128 || u.Dy() != 128 || p.Dx() != 512 || p.Dy() != 512 {
@@ -56,9 +67,17 @@ func TestMkplaceholderNG02(t *testing.T) {
 		if a != 0 {
 			t.Error("人型の外は透明のはず")
 		}
-		_, _, _, a = byPath["title.png"].Image.At(0, 0).RGBA()
-		if a == 0 {
-			t.Error("背景は不透明のはず")
+		for _, f := range files {
+			if f.Path != "title.png" && !strings.HasPrefix(f.Path, "story/") {
+				continue
+			}
+			if b := f.Image.Bounds(); b != image.Rect(0, 0, 1088, 832) {
+				t.Errorf("%s の範囲 = %v、1088×832 のはず", f.Path, b)
+			}
+			_, _, _, a := f.Image.At(0, 0).RGBA()
+			if a != 0xffff {
+				t.Errorf("%s の背景は不透明のはず", f.Path)
+			}
 		}
 	})
 	t.Run("TC-DES-NG-08-92 書き出した絵を、画面側の名前の規則で全部引ける（media の art/ へコピーした状態を模す）", func(t *testing.T) {

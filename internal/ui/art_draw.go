@@ -1,12 +1,12 @@
 package ui
 
 import (
-	"github.com/sakana396/renkin_tactics/internal/ui/assets"
 	"image"
 	"image/color"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/sakana396/renkin_tactics/internal/ui/assets"
 )
 
 // backdropDim は背景の上に重ねる暗い膜の色。文字が読めるよう、半分より濃くする（DES-NG-08）。
@@ -50,6 +50,22 @@ func (g *Game) drawInfoIcon(dst *ebiten.Image, ic InfoIcon) {
 	g.drawTileSize(dst, ic.Tile, ic.X, ic.Y, ic.Size)
 }
 
+// backdropDrawOptions は背景を縦横同じ倍率で拡大縮小し、窓を覆うよう中央に置く（DES-NG-08）。
+// 背景と窓が同じ大きさなら、既定の最近傍で画素を 1 対 1 に描く。
+func backdropDrawOptions(screen, source image.Point) ebiten.DrawImageOptions {
+	var op ebiten.DrawImageOptions
+	if screen == source {
+		return op
+	}
+	w, h := float64(screen.X), float64(screen.Y)
+	sw, sh := float64(source.X), float64(source.Y)
+	scale := max(w/sw, h/sh)
+	op.Filter = ebiten.FilterLinear
+	op.GeoM.Scale(scale, scale)
+	op.GeoM.Translate((w-sw*scale)/2, (h-sh*scale)/2)
+	return op
+}
+
 // drawSceneBackdrop は場面の背景を、画面を覆うように描き、暗い膜を重ねる（DES-NG-08）。
 // 背景がなければ何もしない。ほかの描画より先に呼ぶ。
 func (g *Game) drawSceneBackdrop(dst *ebiten.Image, v SceneView) {
@@ -61,8 +77,8 @@ func (g *Game) drawSceneBackdrop(dst *ebiten.Image, v SceneView) {
 		return
 	}
 	screen := image.Rect(0, 0, g.metrics.ScreenW, g.metrics.ScreenH)
-	b := eb.Bounds()
-	drawArtIn(dst.SubImage(screen).(*ebiten.Image), eb, coverRect(screen, b.Dx(), b.Dy()), 1)
+	op := backdropDrawOptions(screen.Size(), eb.Bounds().Size())
+	dst.SubImage(screen).(*ebiten.Image).DrawImage(eb, &op)
 	vector.DrawFilledRect(dst, 0, 0, float32(g.metrics.ScreenW), float32(g.metrics.ScreenH), backdropDim, false)
 }
 

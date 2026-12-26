@@ -21,8 +21,8 @@ type kindSpec struct {
 var kinds = map[string]kindSpec{
 	"units":     {Dir: "units", W: 128, H: 128, Chroma: true},
 	"portraits": {Dir: "portraits", W: 512, H: 512},
-	"story":     {Dir: "story", W: 832, H: 576},
-	"title":     {W: 832, H: 576},
+	"story":     {Dir: "story", W: 1088, H: 832},
+	"title":     {W: 1088, H: 832},
 }
 
 // クロマキーの決まり。境目は画像の縁の緑らしさから決める（REV-118 R-01）。緑かぶりの帯と余白は試作の台帳 art/units/aoi.png の行の手順に合わせた。
@@ -188,7 +188,7 @@ func scaleTo(src image.Image, sr image.Rectangle, w, h int) *image.NRGBA {
 	return toNRGBA(out)
 }
 
-// coverRect は w×h の比になるよう、画像の中央を残して切る四角（はみ出しは中央で切る。DES-NG-08 4.4 節の coverRect と同じ考え方）。
+// coverRect は w×h の比になるよう、画像の中央を残して切る四角を返す（DES-NG02 6.1 節）。
 func coverRect(b image.Rectangle, w, h int) image.Rectangle {
 	sw, sh := b.Dx(), b.Dy()
 	// sw/sh と w/h を比べ、長すぎる向きを切る。
