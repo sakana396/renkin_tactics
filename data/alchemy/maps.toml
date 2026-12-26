@@ -501,7 +501,8 @@ ai = "charge"
 x = 12
 y = 1
 
-# 2 章: 二つの橋を渡る突撃隊を迎え撃つ（制作記録 map-ng-ch02.md）。
+# 2 章: 二つの橋を渡る突撃隊を迎え撃つ。
+# 反復 9（#236）で西の先遣隊と東の増援を足した。配置の根拠は docs/iterations/it09/map-ng-ch02.md。
 [[maps]]
 id = "ch02"
 name = "北の水路"
@@ -527,6 +528,58 @@ rows = [
 ]
 slots = [{ x = 8, y = 16 }, { x = 7, y = 15 }, { x = 9, y = 15 }, { x = 8, y = 14 }, { x = 7, y = 16 }, { x = 9, y = 16 }]
 
+# 西の先遣隊。耐久を高めた HP12 の 5 体が南岸で寄る。西へ向かう前衛を危険にさらし、2 ターン目ごろに大きな爆弾で一掃できる。
+[[maps.enemies]]
+name = "公国の先遣剣士"
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 6, skl = 3, spd = 3, def = 6, res = 5, mov = -3 }
+ai = "charge"
+x = 3
+y = 11
+
+[[maps.enemies]]
+name = "公国の先遣兵"
+class = "bandit"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 6, skl = 3, spd = 3, def = 6, res = 5, mov = -3 }
+ai = "charge"
+x = 2
+y = 9
+
+[[maps.enemies]]
+name = "公国の先遣兵"
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 6, skl = 3, spd = 3, def = 6, res = 5, mov = -3 }
+ai = "charge"
+x = 2
+y = 10
+
+[[maps.enemies]]
+name = "公国の先遣兵"
+class = "spearman"
+weapon = "armor_breaker"
+level = 2
+bonus = { hp = -4, str = 6, skl = 3, spd = 3, def = 6, res = 5, mov = -3 }
+ai = "charge"
+x = 1
+y = 10
+
+[[maps.enemies]]
+name = "公国の先遣兵"
+class = "swordsman"
+weapon = "iron_sword"
+level = 2
+bonus = { hp = 0, str = 6, skl = 3, spd = 3, def = 6, res = 5, mov = -3 }
+ai = "charge"
+x = 1
+y = 11
+
+# 二つの橋を渡る後続と右から寄る剣士。西橋の魔道士は守備の高い前衛にも通る魔法で攻撃する。
 [[maps.enemies]]
 name = "公国の兵"
 class = "bandit"
@@ -547,10 +600,10 @@ x = 3
 y = 5
 
 [[maps.enemies]]
-class = "bowman"
-weapon = "iron_bow"
+class = "mage"
+weapon = "fire"
 level = 2
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
+bonus = { hp = -4 }
 ai = "charge"
 x = 5
 y = 5
@@ -582,16 +635,6 @@ bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
 ai = "charge"
 x = 14
 y = 5
-
-[[maps.enemies]]
-name = "公国の兵"
-class = "bandit"
-weapon = "iron_sword"
-level = 2
-bonus = { hp = 0, str = 1, skl = 1, spd = 0, def = 0, mov = 0 }
-ai = "charge"
-x = 2
-y = 11
 
 [[maps.enemies]]
 class = "swordsman"
@@ -631,6 +674,152 @@ y = 1
 boss = true
 name = "公国の隊長"
 
+# 水門の両側に HP8 の雑兵。小さな爆弾の範囲で複数を倒せる。
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 6
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 7
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 7
+y = 3
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 6
+y = 4
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 11
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 12
+y = 2
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 12
+y = 3
+
+[[maps.enemies]]
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "hold"
+x = 11
+y = 4
+
+# 南東から 3 ターン目に来る 6 体。HP8 の剣士と雑兵で、橋に向かう後衛に迫る。
+[[maps.reinforcements]]
+turn = 3
+class = "swordsman"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = -4, str = 2 }
+ai = "charge"
+x = 16
+y = 13
+
+[[maps.reinforcements]]
+turn = 3
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "charge"
+x = 16
+y = 14
+
+[[maps.reinforcements]]
+turn = 3
+class = "swordsman"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = -4, str = 2 }
+ai = "charge"
+x = 15
+y = 14
+
+[[maps.reinforcements]]
+turn = 3
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "charge"
+x = 16
+y = 15
+
+[[maps.reinforcements]]
+turn = 3
+class = "swordsman"
+weapon = "iron_sword"
+level = 1
+bonus = { hp = -4, str = 2 }
+ai = "charge"
+x = 15
+y = 15
+
+[[maps.reinforcements]]
+turn = 3
+name = "公国の雑兵"
+class = "rabble"
+weapon = "crude_sword"
+level = 1
+bonus = { hp = -2 }
+ai = "charge"
+x = 16
+y = 16
+
+# 反復 8 からある北岸の増援。4 ターン目に両橋へ向かう。
 [[maps.reinforcements]]
 turn = 4
 name = "公国の兵"

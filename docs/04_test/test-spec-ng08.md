@@ -22,6 +22,7 @@
 | TC-DES-NG-23-17 | DES-NG-23 案 | 1 ターン目に爆弾で敵2体を倒し、3 ターン目に動けない仲間が増援に確実に倒される | smartPlay を 3 ターンまで実行（巻き戻しあり） | 巻き戻し 7 回で最後は 3 ターン目の初めに戻り、使用1・撃破2（ターンの初めに覚えた数） | 自動 |
 | TC-DES-NG-23-09 | DES-NG-23 案 | 03 と同条件で爆弾を有効（2 体以上かボスを倒すときだけ使う） | `RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09Measure$/^TC-DES-NG-23-09$' -v -count=1` | 各章20 seed の勝敗・ターン・爆弾使用数と撃破数を記録 | 測定 |
 | TC-DES-NG-23-18 | DES-NG-23 案、IT09-PLAN 7 章 | 手直し後の 1 章（#236）、新規の名簿から直接開始、離脱、1 章の進路 (8,12)→(8,8)→(8,5)、行動順、最大40ターン、Hold 無効・Bait・HealItems。道具なしは 03、爆弾ありは 09 の条件 | `RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09MeasureCh01$' -v -count=1` | 20 seed の勝ち数。道具なしは 5 以下、爆弾ありは 15 以上（E-173）。勝敗・ターン・爆弾の使用数と撃破数を記録（実測: 道具なし 5・爆弾あり 18。[制作記録](../iterations/it09/map-ng-ch01.md)） | 測定 |
+| TC-DES-NG-23-19 | DES-NG-23、IT09-PLAN 7 章 | 手直し後の 2 章（#236）、直接開始、離脱、進路 (4,10) → (4,7) → (8,3)。道具なしは 03、爆弾ありは 09。初期の名簿・在庫・行動順は共通 | `RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09MeasureCh02$' -v -count=1` | seed 1〜20、最大 40 ターン。道具なし 5 勝以下、爆弾あり 15 勝以上。各 seed の勝敗・ターン・倒れた人数・爆弾の使用数と撃破数を記録。[制作記録](../iterations/it09/map-ng-ch02.md) | 測定 |
 
 TC-DES-NG-23-02 も観測用であり、測定記録と各セルを照合する。3章は時間切れが残る。TC-DES-NG-23-03 も観測用で、各セルを測定記録と照合する。時間切れはどの章も 0 だった。Bait は新作の測定だけで使う（E-171）。
 
