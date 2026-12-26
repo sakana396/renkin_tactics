@@ -49,6 +49,7 @@
 | 横断 | 反復 10 計画書のレビュー | [REV-145](reviews/REV-145-it10-plan.md) | IT10-PLAN と E-179。指摘と対応 |
 | 横断 | 危険範囲の描画の計測のレビュー | [REV-146](reviews/REV-146-it10-256-draw-measure.md) | #256。指摘と対応 |
 | 横断 | 配置・結果の画面の文の重なりと兵種名のレビュー | [REV-147](reviews/REV-147-it10-260-ui-overlap.md) | #260。指摘と対応 |
+| 横断 | 5 章の背景のレビュー | [REV-148](reviews/REV-148-it10-261-ch05-art.md) | #261。指摘と対応 |
 | 計画 | 反復 1 の振り返り | [iterations/it01/retrospective.md](iterations/it01/retrospective.md) | v0.2 承認（E-37） |
 | 計画 | 反復 2 の振り返り | [iterations/it02/retrospective.md](iterations/it02/retrospective.md) | v0.2 承認（E-37） |
 | 計画 | 反復 3 計画書 | [iterations/it03/plan.md](iterations/it03/plan.md) | v0.2 承認（E-37） |
