@@ -7,7 +7,8 @@ var ErrEffectActive = errors.New("tactics: 同じ効果が既にあります")
 
 // moveBudget は一時効果を含む移動予算を返す（DES-NG-14）。
 func (u Unit) moveBudget() int {
-	if u.Snared {
+	// 修理中は装置のマスを離れられない（DES-NG-26）。
+	if u.Snared || u.Repairing {
 		return 0
 	}
 	return u.Stats.Mov
@@ -54,7 +55,8 @@ func (b *Battle) validateEffectItem(cmd Command, it Item) error {
 		return ErrNoTarget
 	}
 	d := distance(cmd.To, *cmd.ItemTarget)
-	if d > it.Range || it.Effect == "snare" && d == 0 {
+	minRange, maxRange := b.EffectItemRange(cmd.Unit, it)
+	if d < minRange || d > maxRange {
 		return ErrOutOfRange
 	}
 	if it.Effect == "power_tonic" && u.PowerTonic != 0 || it.Effect == "snare" && u.Snared {

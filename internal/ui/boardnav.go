@@ -115,15 +115,17 @@ func overviewEquip(u tactics.Unit, cell image.Rectangle) (image.Rectangle, color
 // 盤面と同じ元（地形・ユニット・分かっている予兆・全敵の危険範囲・固定した敵）を使い、ミニマップと同じ順に重ねる。
 // Panel は右上の凡例の欄、Legend と Texts はその中に描く。
 type MapOverviewView struct {
-	Layout MinimapLayout
-	Cells  []OverviewCell
-	Units  []OverviewUnit
-	Hints  []image.Rectangle
-	Danger []image.Rectangle
-	Pins   []image.Rectangle
-	View   image.Rectangle
-	Panel  image.Rectangle
-	Legend []MinimapLegend
+	// Fixtures は仕掛けの札（DES-NG-28）。
+	Fixtures []FixtureMark
+	Layout   MinimapLayout
+	Cells    []OverviewCell
+	Units    []OverviewUnit
+	Hints    []image.Rectangle
+	Danger   []image.Rectangle
+	Pins     []image.Rectangle
+	View     image.Rectangle
+	Panel    image.Rectangle
+	Legend   []MinimapLegend
 	// Weapons は凡例の装備の種類の色（DES-UI-33）。
 	Weapons []OverviewWeaponLegend
 	Texts   []SceneText
@@ -203,6 +205,9 @@ func buildOverview(m Metrics, b terrainSource, units []tactics.Unit, hints []tac
 		r := l.CellRect(u.Pos)
 		eq, clr := overviewEquip(u, r)
 		v.Units = append(v.Units, OverviewUnit{Rect: r, Unit: u, Equip: eq, EquipColor: clr})
+	}
+	if fb, ok := b.(fixtureBoard); ok {
+		v.Fixtures = overviewFixtureMarks(l, fb.Fixtures())
 	}
 	v.Danger = minimapDanger(l, danger)
 	v.Pins = minimapPins(l, pins)
@@ -315,7 +320,7 @@ func (c *Controller) MapOverview() MapOverviewView {
 	if h := c.ReinforcementHintView(); h.Visible {
 		hints = h.Areas
 	}
-	return buildOverview(c.metrics, c.battle, c.Units(), hints, c.Danger(), c.WatchedPins(), c.camera)
+	return buildOverview(c.metrics, c.board(), c.Units(), hints, c.Danger(), c.WatchedPins(), c.camera)
 }
 
 // NavButtons は戦闘で描く「全体図」「次の味方 Z」のボタン（DES-UI-30）。再生中・勝敗の確定後・巻き戻しの一覧と確認の間は
@@ -404,7 +409,9 @@ func (s *SceneController) DeployMapOverview() (MapOverviewView, bool) {
 	if d == nil || len(d.Terrain) == 0 {
 		return MapOverviewView{}, false
 	}
-	return buildOverview(s.metrics, gridTerrain(d.Terrain), d.Units, nil, d.Danger, nil, s.deployCamera), true
+	v := buildOverview(s.metrics, gridTerrain(d.Terrain), d.Units, nil, d.Danger, nil, s.deployCamera)
+	v.Fixtures = overviewFixtureMarks(v.Layout, d.Board.Fixtures())
+	return v, true
 }
 
 // DeployNavButtons は配置で描く「全体図」「次の味方 Z」のボタン（DES-UI-30）。全体図を出している間は次の味方を押せない。

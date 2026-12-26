@@ -5,6 +5,8 @@
 [[classes]]
 id = "alchemist"
 name = "錬金術師"
+# 仕掛けの適性（DES-NG-26）。壊れた装置を直せるのは主人公だけ
+aptitudes = ["repair", "unlock"]
 weapon_types = ["magic", "staff"]
 staff_heal_cap = 8
 base = { hp = 17, str = 2, skl = 5, spd = 6, def = 2, mov = 5, lck = 4, mag = 4, res = 3 }
@@ -72,3 +74,11 @@ id = "mage"
 name = "魔道士"
 weapon_types = ["magic"]
 base = { hp = 16, str = 1, skl = 5, spd = 5, def = 1, mov = 5, lck = 2, mag = 4, res = 3 }
+
+# 軽歩兵（DES-NG-25）。速くて避けやすいが打たれ弱い。封じられた装置と宝箱は隣からも操作できる
+[[classes]]
+id = "scout"
+name = "軽歩兵"
+weapon_type = "sword"
+aptitudes = ["unlock", "unlock_adjacent"]
+base = { hp = 16, str = 3, skl = 7, spd = 10, def = 2, mov = 6, lck = 5, mag = 0, res = 2 }

@@ -35,8 +35,10 @@ const (
 	detailRightX     = 320
 	detailRightWidth = 496
 	detailStatGap    = 18
-	detailWeaponGap  = 18
-	detailHandSlots  = 5
+	// detailMovY は能力の列の「移動」の行の y（能力 9 種の最後）。
+	detailMovY      = 60 + 8*detailStatGap
+	detailWeaponGap = 18
+	detailHandSlots = 5
 )
 
 // OpenDetail は戦闘で I を押したときに詳しい画面を開く（DES-UI-31、DES-IT07 3.1 節の状態の表）。カーソルの下の生きているユニット、
@@ -127,6 +129,10 @@ func (s *SceneController) DeployDetailInput(tab, close bool) bool {
 // 一画面に並べ、能力の欄に武器の種類の絵・名前・装備の E 印を並べる（E-97 の目的を保つ）。section の見出しに ▶ を付ける。
 // 一番下が (0,512) を越えるときは、越える行を出さずに「…」で止める。
 func DetailView(m Metrics, u tactics.Unit, section DetailSection) InfoView {
+	return detailView(m, u, section, func(it tactics.Item) tactics.Item { return heldItemForDisplay(u, it) })
+}
+
+func detailView(m Metrics, u tactics.Unit, section DetailSection, displayItem func(tactics.Item) tactics.Item) InfoView {
 	var v InfoView
 	head := func(x, y int, label string, s DetailSection) {
 		st, mark := StyleLabel, "　"
@@ -175,6 +181,12 @@ func DetailView(m Metrics, u tactics.Unit, section DetailSection) InfoView {
 		y += detailWeaponGap
 	}
 
+	// 仕掛けの適性は、能力と武器の下、スキルの上に 1 行で置く（DES-NG-28）。
+	if line := aptitudeLine(u.Aptitude); line != "" {
+		v.text(detailLeftX+16, y, line, StylePlain)
+		y += lineHeight
+	}
+
 	// 左の列の下: スキル。名前（黄）と効果の文を折り返して並べる。
 	y = max(y+8, 344)
 	head(detailLeftX, y, "スキル", SectionSkills)
@@ -195,7 +207,7 @@ func DetailView(m Metrics, u tactics.Unit, section DetailSection) InfoView {
 	// 右の列: 手持ち 5 枠（武器の列の順に武器、続けて道具を 1 個ずつ、残りは「―」）と全武器の詳しい値。
 	head(detailRightX, 40, "手持ち 5 枠・全武器", SectionWeapons)
 	y = 60
-	for i, label := range handSlotLabels(u) {
+	for i, label := range handSlotLabels(u, displayItem) {
 		v.text(detailRightX+16, y, fmt.Sprintf("%d　%s", i+1, fitRewind(label, detailRightWidth-48)), StylePlain)
 		y += lineHeight
 	}
@@ -232,7 +244,7 @@ func (v *InfoView) addClipped(m Metrics, lines []InfoText, y int) {
 }
 
 // handSlotLabels は手持ちの 5 枠の名前を返す（DES-ITM-02）。武器（装備は E 印）、道具を 1 個ずつ、残りは「―」。
-func handSlotLabels(u tactics.Unit) []string {
+func handSlotLabels(u tactics.Unit, displayItem func(tactics.Item) tactics.Item) []string {
 	var out []string
 	for i, w := range u.Weapons {
 		mark := "　"
@@ -243,7 +255,7 @@ func handSlotLabels(u tactics.Unit) []string {
 	}
 	for _, st := range u.Items {
 		for range st.Count {
-			out = append(out, "　"+st.Item.Name+"（"+itemEffect(st.Item)+"）")
+			out = append(out, "　"+st.Item.Name+"（"+itemEffect(displayItem(st.Item))+"）")
 		}
 	}
 	for len(out) < detailHandSlots {

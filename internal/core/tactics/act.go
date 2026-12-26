@@ -11,7 +11,7 @@ package tactics
 // 行動のあと、戦闘が続いていて、生きている自軍が全員行動済みなら、敵軍の番と次の自軍の番の始めまでを進める（DES-BTL-02）。
 // 返す出来事は、その間に起きたことすべて（DES-EVT-01）。
 //
-// 再移動のスキルを持つユニットが攻撃・回復・道具のあとに残りの移動力を持てば、再移動を待つ（PendingCanto）。
+// 再移動は攻撃・回復・道具、一撃離脱は攻撃のあと、移動力が残っていれば再移動を待つ（DES-NG-30）。
 // 待っている間は敵軍の番へ進まず、CantoMove・CantoEnd と巻き戻しだけを受け付ける（DES-BTL-10）。
 func (b *Battle) Act(cmd Command) ([]Event, error) {
 	if cmd.Action == CantoMove || cmd.Action == CantoEnd {
@@ -35,6 +35,10 @@ func (b *Battle) Act(cmd Command) ([]Event, error) {
 		if weapon, err = b.validateHeal(cmd); err != nil {
 			return nil, err
 		}
+	case Operate:
+		if err := b.validateOperate(cmd); err != nil {
+			return nil, err
+		}
 	}
 
 	// 検証成功後、移動の前に記録する（DES-RWD-01）。
@@ -42,7 +46,12 @@ func (b *Battle) Act(cmd Command) ([]Event, error) {
 	if cmd.Action == Attack || cmd.Action == Heal {
 		target = cmd.Target
 	}
-	record := b.beginHistory(historyEntry{Kind: historyAction, Action: cmd.Action, Unit: cmd.Unit, Target: target, To: cmd.To})
+	entry := historyEntry{Kind: historyAction, Action: cmd.Action, Unit: cmd.Unit, Target: target, To: cmd.To}
+	if cmd.Action == Operate {
+		kind := b.fixtures[cmd.Target].Kind
+		entry.FixtureName, entry.FixtureVerb = kind.Name(), kind.Verb()
+	}
+	record := b.beginHistory(entry)
 	// 残りの移動力は、移動力から行動の前の位置から To までの最小の費用を引いたもの（DES-IT06 8.2 節）。
 	remaining := b.units[cmd.Unit].moveBudget() - b.Reachable(cmd.Unit)[cmd.To]
 	// ここから状態を変える。まず移動する。
@@ -71,6 +80,8 @@ func (b *Battle) Act(cmd Command) ([]Event, error) {
 		}
 	case Heal:
 		events = b.healWithStaff(events, cmd.Unit, cmd.Target, weapon)
+	case Operate:
+		events = b.operate(events, cmd.Unit, cmd.Target)
 	}
 	// 移動・攻撃・戦死・経験・成長・勝敗を済ませたあとで、出来事を評価する（DES-MAP-07）。
 	events = b.evaluateMapEvents(events, events)
@@ -92,8 +103,8 @@ func (b *Battle) Act(cmd Command) ([]Event, error) {
 
 // validateCommand は Act の共通の検証 0〜5 を順に確かめる（DES-BTL-04）。状態は変えない。
 func (b *Battle) validateCommand(cmd Command) error {
-	// 0. Action が 4 つ（Wait・Attack・UseItem・Heal）のどれかである（DES-HEL-01）。
-	if cmd.Action < Wait || cmd.Action > Heal {
+	// 0. Action が Wait・Attack・UseItem・Heal・Operate のどれかである（DES-HEL-01、DES-NG-26）。
+	if (cmd.Action < Wait || cmd.Action > Heal) && cmd.Action != Operate {
 		return ErrInvalidAction
 	}
 	// 武器を選べるのは攻撃と回復だけ（DES-ITM-02）。
@@ -126,6 +137,10 @@ func (b *Battle) validateCommand(cmd Command) error {
 	// 4. Unit がまだ行動していない。
 	if b.units[cmd.Unit].Acted {
 		return ErrAlreadyActed
+	}
+	// 4.5. 修理中のユニットは「直す」だけができる（DES-NG-26）。
+	if err := b.validateRepairing(cmd); err != nil {
+		return err
 	}
 	// 5. To が移動できるマスである。
 	if _, ok := b.Reachable(cmd.Unit)[cmd.To]; !ok {

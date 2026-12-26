@@ -167,7 +167,7 @@ func (c *Controller) infoCell(x, y int) (tactics.Pos, bool) {
 // selectedCell は、選んでいるユニットのマス（移動先を選んだあとは移動先）を返す（DES-UI-27）。選んでいなければ ok が偽。
 func (c *Controller) selectedCell() (tactics.Pos, bool) {
 	switch c.state {
-	case Selected, Moved, Targeting, HealTargeting, ItemMenu, WeaponMenu, StaffMenu, Canto, BombTargeting, ItemTargeting:
+	case Selected, Moved, Targeting, HealTargeting, ItemMenu, WeaponMenu, StaffMenu, Canto, BombTargeting, ItemTargeting, FixtureTargeting:
 		if units := c.Units(); c.unit >= 0 && c.unit < len(units) && units[c.unit].Alive {
 			return units[c.unit].Pos, true
 		}
@@ -554,6 +554,11 @@ func (v *InfoView) addEquip(u tactics.Unit, x, y int) int {
 	}
 
 	// スキルは名前を黄で 1 行に出し、次の行に効果の文を出す。キャラのスキルのあとに兵種のスキルを並べる（DES-IT06 12.2 節）。
+	// 仕掛けの適性（DES-NG-28）。
+	if line := aptitudeLine(u.Aptitude); line != "" {
+		v.text(x, y, line, StylePlain)
+		y += lineHeight
+	}
 	v.text(x, y, "スキル:", StyleLabel)
 	skills := unitSkills(u)
 	if len(skills) == 0 {
@@ -565,10 +570,11 @@ func (v *InfoView) addEquip(u tactics.Unit, x, y int) int {
 		names[i] = sk.Name
 	}
 	v.text(x+skillNameX, y, strings.Join(names, "、"), StyleSkill)
-	// 説明はスキルごとに 1 行にし、情報欄の幅に収める（REV-073 F-01）。
 	for _, sk := range skills {
-		y += lineHeight
-		v.text(x, y, "　"+skillDescription(sk), StylePlain)
+		for _, line := range skillDescriptionLines(sk, "　", InfoWidth-2*infoMargin) {
+			y += lineHeight
+			v.text(x, y, line, StylePlain)
+		}
 	}
 	return y + lineHeight
 }
@@ -834,7 +840,7 @@ func forecastSkills(s tactics.ForecastSide) []string {
 	var out []string
 	for _, sk := range s.Skills {
 		switch {
-		case sk.Effect == tactics.Wrath && s.Count == 0:
+		case (sk.Effect == tactics.Wrath || sk.Effect == tactics.Teamwork) && s.Count == 0:
 			continue
 		case sk.Effect == tactics.Wrath:
 			out = append(out, fmt.Sprintf("HP半分以下必殺+%d", sk.Chance))
@@ -897,7 +903,7 @@ func itemsText(items []tactics.ItemStack) string {
 	return strings.Join(parts, "、")
 }
 
-// skillDescription はスキルの効果の短い説明を返す（DES-SKL-01）。数値はスキルの値から作る。
+// skillDescription はスキルの効果の短い説明を返す（DES-SKL-01、DES-NG-31）。数値はスキルの値から作る。
 func skillDescription(s tactics.Skill) string {
 	switch s.Effect {
 	case tactics.Inspire:
@@ -912,8 +918,25 @@ func skillDescription(s tactics.Skill) string {
 		return "攻撃・回復・道具のあと、残りの移動で動ける"
 	case tactics.ZOC:
 		return "隣のマスに入る相手の移動費 +1"
+	case tactics.LongThrow:
+		return fmt.Sprintf("投げる爆弾の距離 +%d", s.Range)
+	case tactics.Teamwork:
+		return fmt.Sprintf("上下左右の隣に味方がいると、与えるダメージ +%d、受けるダメージ −%d", s.Power, s.Guard)
+	case tactics.ReachOut:
+		return fmt.Sprintf("使う剛力薬・粘着瓶の届く距離 +%d", s.Range)
+	case tactics.HitAndRun:
+		return "攻撃のあと、残りの移動力で動ける"
 	}
 	return ""
+}
+
+// skillDescriptionLines は連携の攻撃・防御補正を欄の幅に収める（DES-NG-31）。
+func skillDescriptionLines(sk tactics.Skill, prefix string, width int) []string {
+	line := prefix + skillDescription(sk)
+	if sk.Effect == tactics.Teamwork {
+		return wrapWidth(line, width)
+	}
+	return []string{line}
 }
 
 // healForecast は回復対象を選んでいるときだけ core の予測を返す（DES-UI-18）。

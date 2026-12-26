@@ -26,6 +26,8 @@ func actionName(a tactics.Action) string {
 		return "回復"
 	case tactics.UseItem:
 		return "アイテム"
+	case tactics.Operate:
+		return "操作"
 	default:
 		return "待機"
 	}
@@ -55,6 +57,28 @@ func itemEffect(it tactics.Item) string {
 		return fmt.Sprintf("爆弾 ダメージ %d　範囲 %d　投げる %d", it.BlastDamage, it.BlastRadius, it.ThrowRange)
 	}
 	return fmt.Sprintf("回復 %d", it.Heal)
+}
+
+// itemForDisplay は戦闘中の手持ちの距離を表示用の写しに入れる（DES-NG-31）。
+func (c *Controller) itemForDisplay(unit int, it tactics.Item) tactics.Item {
+	switch {
+	case it.Bomb:
+		it.ThrowRange = c.battle.BombThrowRange(unit, it)
+	case it.Effect == "power_tonic" || it.Effect == "snare":
+		_, it.Range = c.battle.EffectItemRange(unit, it)
+	}
+	return it
+}
+
+// heldItemForDisplay は盤面がないときに手持ちの距離を表示用の写しに入れる（DES-NG-31）。
+func heldItemForDisplay(u tactics.Unit, it tactics.Item) tactics.Item {
+	switch {
+	case it.Bomb:
+		it.ThrowRange = u.BombThrowRange(it)
+	case it.Effect == "power_tonic" || it.Effect == "snare":
+		_, it.Range = u.EffectItemRange(it)
+	}
+	return it
 }
 
 // itemDescription は道具の説明の 1 行を返す（#227）。効果・射程・持続を、itemEffect と同じ言い方で書く。
@@ -96,7 +120,7 @@ func (c *Controller) itemHelpLine() string {
 	if k < 0 || k >= len(items) {
 		return ""
 	}
-	return itemDescription(items[k].Item)
+	return itemDescription(c.itemForDisplay(c.unit, items[k].Item))
 }
 
 // weaponDetail は武器・杖の詳しい欄の 1 行（DES-UI-26、DES-IT06 12.1 節）。
@@ -286,6 +310,9 @@ func (c *Controller) Guide() []string {
 		lines = append(lines, guideDanger)
 	case ItemTargeting:
 		lines = append(lines, c.itemGuide()...)
+	case FixtureTargeting:
+		lines = append(lines, c.fixtureGuide()...)
+		lines = append(lines, guideDanger)
 	case BombTargeting:
 		lines = append(lines, c.bombGuide()...)
 		if c.message == "" || !c.blastPicked {
@@ -314,7 +341,7 @@ func (c *Controller) Guide() []string {
 	case Playing:
 		// PhaseStart は 1 行目と同じ文になるので出さない。
 		if e, _, ok := c.Event(); ok && e.Kind != tactics.EventPhaseStart {
-			lines = append(lines, EventText(e))
+			lines = append(lines, c.eventText(e))
 		}
 		lines = append(lines, "Space・Enter（押している間）: 早送り")
 		return lines

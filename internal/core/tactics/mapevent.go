@@ -257,7 +257,9 @@ func (b *Battle) spawnEnemy(events []Event, us UnitSetup) []Event {
 	}
 	u := newUnit(us)
 	u.Pos = pos
-	if !u.Commander && b.groupCollapsed[b.groupKey(u.Group, u.Pos)] {
+	// ずれて出た先ではなく、定義のマスの領域に入る（DES-NG-27）。
+	u.region = b.groupRegions[us.Pos]
+	if !u.Commander && b.groupCollapsed[b.unitKey(u)] {
 		u.Collapsed = true
 	}
 	if u.Group != "" && b.mapState.charged[u.Group] {
@@ -278,7 +280,7 @@ func (b *Battle) collapseGroup(key string) {
 	b.groupCollapsed[key] = true
 	for i := range b.units {
 		u := &b.units[i]
-		if u.Alive && u.Side == Enemy && !u.Commander && u.Approach == GroupApproach && b.groupKey(u.Group, u.Pos) == key {
+		if u.Alive && u.Side == Enemy && !u.Commander && u.Approach == GroupApproach && b.unitKey(*u) == key {
 			u.Collapsed = true
 		}
 	}

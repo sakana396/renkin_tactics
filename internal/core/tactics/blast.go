@@ -18,7 +18,7 @@ func (b *Battle) CellsWithin(center Pos, radius int) []Pos {
 }
 
 // validateBomb は爆弾の UseItem の検証を確かめる（DES-NG-02）。状態は変えない。
-// 爆心がある（ErrNoBlastCenter）、マップの中（ErrBlastOutOfMap）、移動後の位置 To から ThrowRange 以内（ErrOutOfThrowRange）。
+// 爆心がある（ErrNoBlastCenter）、マップの中（ErrBlastOutOfMap）、移動後の位置 To から BombThrowRange 以内（ErrOutOfThrowRange）。
 // 爆心の地形は問わない（通れないマスでもよい）。
 func (b *Battle) validateBomb(cmd Command, it Item) error {
 	if cmd.ItemTarget != nil {
@@ -30,7 +30,7 @@ func (b *Battle) validateBomb(cmd Command, it Item) error {
 	if !b.inMap(*cmd.Blast) {
 		return ErrBlastOutOfMap
 	}
-	if distance(cmd.To, *cmd.Blast) > it.ThrowRange {
+	if distance(cmd.To, *cmd.Blast) > b.BombThrowRange(cmd.Unit, it) {
 		return ErrOutOfThrowRange
 	}
 	return nil

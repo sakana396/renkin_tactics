@@ -89,7 +89,7 @@ func minimapTerrain(t tactics.Terrain) MinimapTerrain {
 		return MinimapMountain
 	case assets.Fort:
 		return MinimapFort
-	case assets.Wall:
+	case assets.Wall, assets.GateClosed, assets.DoorClosed:
 		return MinimapWall
 	}
 	return MinimapPlain
@@ -137,8 +137,10 @@ type MinimapView struct {
 	// Danger は全敵の危険範囲のマス（薄い着色）、Pins は固定した敵のマス（金の印）（DES-UI-29）。範囲の線は描かない。
 	Danger []image.Rectangle
 	Pins   []image.Rectangle
-	Legend []MinimapLegend
-	Texts  []SceneText
+	// Fixtures は未操作の仕掛けのマス。1 色の点で出す（DES-NG-28）。
+	Fixtures []image.Rectangle
+	Legend   []MinimapLegend
+	Texts    []SceneText
 }
 
 // minimapTexts は見出しと、左右の余白の凡例・案内（DES-UI-28）。
@@ -243,13 +245,17 @@ func (c *Controller) minimapWithDanger(danger map[tactics.Pos]bool) MinimapView 
 		if v.Hint.Visible {
 			hints = v.Hint.Areas
 		}
-		return buildMinimap(c.metrics, v.Board, v.Units, hints, c.rewind.camera)
+		m := buildMinimap(c.metrics, v.Board, v.Units, hints, c.rewind.camera)
+		m.Fixtures = minimapFixtures(m.Layout, v.Board.Fixtures())
+		return m
 	}
 	var hints []tactics.ReinforcementHint
 	if h := c.ReinforcementHintView(); h.Visible {
 		hints = h.Areas
 	}
-	v := buildMinimap(c.metrics, c.battle, c.Units(), hints, c.camera)
+	board := c.board()
+	v := buildMinimap(c.metrics, board, c.Units(), hints, c.camera)
+	v.Fixtures = minimapFixtures(v.Layout, board.Fixtures())
 	// 盤面と同じ全敵の危険範囲と固定した敵を、マスの色とピンで示す（DES-UI-29）。
 	v.Danger = minimapDanger(v.Layout, danger)
 	v.Pins = minimapPins(v.Layout, c.WatchedPins())
@@ -278,7 +284,7 @@ func (c *Controller) MinimapClick(x, y int) bool {
 		return true
 	}
 	switch c.state {
-	case Idle, Selected, Targeting, HealTargeting, BombTargeting, ItemTargeting:
+	case Idle, Selected, Targeting, HealTargeting, BombTargeting, ItemTargeting, FixtureTargeting:
 		if p, ok := minimapLayout(c.metrics, c.battle.Width(), c.battle.Height()).CellAt(x, y); ok {
 			c.camera.CenterOn(p)
 		}
@@ -295,6 +301,7 @@ func (s *SceneController) deployMinimap(d *DeployView) MinimapView {
 	v := buildMinimap(s.metrics, gridTerrain(d.Terrain), d.Units, nil, s.deployCamera)
 	// 配置の全敵の危険範囲も、戦闘と同じくマスの色で示す（DES-UI-29）。配置では固定を使わない。
 	v.Danger = minimapDanger(v.Layout, d.Danger)
+	v.Fixtures = minimapFixtures(v.Layout, d.Board.Fixtures())
 	return v
 }
 

@@ -32,15 +32,16 @@ func (b *Battle) CantoReachable() map[Pos]int {
 }
 
 // canCanto は、行動 action を済ませたユニット unit が再移動を待てるかを返す（DES-IT06 8.2 節）。
-// 攻撃・回復・道具のあとで、生きていて、再移動のスキルを持ち、残りが 0 より大きいとき。
+// 再移動は攻撃・回復・道具のあと、一撃離脱は攻撃のあとに有効（DES-NG-30）。
 // 勝敗が決まっていないことは、呼ぶ側（Act）が先に確かめる。
 func (b *Battle) canCanto(unit int, action Action, remaining int) bool {
 	if action != Attack && action != Heal && action != UseItem {
 		return false
 	}
 	u := b.units[unit]
-	_, ok := u.skill(Canto)
-	return ok && u.Alive && remaining > 0
+	_, canto := u.skill(Canto)
+	_, hitAndRun := u.skill(HitAndRun)
+	return u.Alive && remaining > 0 && (canto || action == Attack && hitAndRun)
 }
 
 // actCanto は待っている再移動を CantoMove（動く）か CantoEnd（その場で終える）で閉じる（DES-BTL-10）。

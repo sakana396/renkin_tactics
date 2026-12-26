@@ -33,6 +33,15 @@ func terrainTile(t tactics.Terrain) (assets.Tile, bool) {
 		return assets.Canal, true
 	case "浄水施設":
 		return assets.Purifier, true
+	// 仕掛けで開く地形（DES-NG-28）。
+	case "閉じた門":
+		return assets.GateClosed, true
+	case "開いた門":
+		return assets.GateOpen, true
+	case "閉じた扉":
+		return assets.DoorClosed, true
+	case "開いた扉":
+		return assets.DoorOpen, true
 	}
 	switch {
 	case t.Cost == 0:

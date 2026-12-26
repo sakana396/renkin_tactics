@@ -64,13 +64,13 @@ func posLess(a, b Pos) bool {
 // 動かない敵は出来事を出さない。
 func (b *Battle) actEnemy(events []Event, unit int) []Event {
 	reach := b.Reachable(unit)
-	if u := b.units[unit]; u.Approach == GroupApproach && !u.Collapsed && !b.groupEntered[b.groupKey(u.Group, u.Pos)] {
+	if u := b.units[unit]; u.Approach == GroupApproach && !u.Collapsed && !b.groupEntered[b.unitKey(u)] {
 		goal, planned := b.groupPlan[unit]
 		if !planned {
 			danger := b.groupDanger[unit]
-			gathering := b.groupGathering[b.groupKey(u.Group, u.Pos)]
+			gathering := b.groupGathering[b.unitKey(u)]
 			for i, other := range b.units {
-				if other.Alive && other.Side == Enemy && other.Approach == GroupApproach && b.groupKey(other.Group, other.Pos) == b.groupKey(u.Group, u.Pos) {
+				if other.Alive && other.Side == Enemy && other.Approach == GroupApproach && b.unitKey(other) == b.unitKey(u) {
 					if len(b.groupDanger[i]) != 0 {
 						gathering = true
 						break

@@ -240,6 +240,7 @@ func (s *SceneController) deployView() SceneView {
 	if i := s.deployInfoUnit(d.Units, d.Selected); i >= 0 {
 		// 配置でも上段をカーソルの下、下段を選択中にする（DES-UI-31）。まだ出ていない増援は配置の盤面にいない。
 		info := twoTierInfo(s.metrics, d.Units, i, d.Selected, deployTerrain(d, s.deployCursor, i))
+		info.addFixtureLine(s.metrics, fixtureLine(d.Board.Fixtures(), s.deployCursor))
 		v.Info = &info
 		if u := d.Units[i]; u.Side == tactics.Enemy && u.Pos == s.deployCursor && d.Blue != nil {
 			// カーソルの敵の範囲を出しているとき、その敵の名前の横に同じ青白の印を置く（DES-UI-29）。

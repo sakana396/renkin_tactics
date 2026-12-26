@@ -630,12 +630,14 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 	}
 	u := p.b.Units()[i]
 	var best *smartOption
+	bestDist := 0
+	dist := func(a, b tactics.Pos) int { return max(a.X-b.X, b.X-a.X) + max(a.Y-b.Y, b.Y-a.Y) }
 	for k, stack := range u.Items {
 		if !stack.Item.Bomb || stack.Count <= 0 {
 			continue
 		}
 		for _, to := range sortedTiles(p.b.Reachable(i)) {
-			for _, center := range p.b.CellsWithin(to, stack.Item.ThrowRange) {
+			for _, center := range p.b.CellsWithin(to, p.b.BombThrowRange(i, stack.Item)) {
 				c := center
 				cmd := tactics.Command{Unit: i, To: to, Action: tactics.UseItem, Item: k, Blast: &c}
 				f, err := p.b.BlastForecast(cmd)
@@ -670,8 +672,11 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 					score += 1050
 				}
 				decisive := kills >= 2 || boss
-				if best == nil || decisive && !best.decisive || decisive == best.decisive && score > best.score {
+				// 点が同じなら、投げる人に近い爆心を選ぶ。近い敵ほど先に攻めてくる（DES-NG-23）。
+				near := best != nil && decisive == best.decisive && score == best.score && dist(to, center) < bestDist
+				if best == nil || decisive && !best.decisive || decisive == best.decisive && score > best.score || near {
 					best = &smartOption{cmd: cmd, score: score, why: "爆弾", decisive: decisive}
+					bestDist = dist(to, center)
 				}
 			}
 		}
@@ -971,6 +976,17 @@ func (p *smartPlayer) phase() {
 		}
 		return out
 	}
+	// 修理中の自軍は「直す」しかできないので、先に必ず直す（DES-NG-28）。待機が拒まれて番が終わらなくなるのを防ぐ。
+	// 仕掛けへ向かって操作する拡張は #239。
+	for i, u := range p.b.Units() {
+		if !u.Alive || u.Side != tactics.Player || !u.Repairing || u.Acted || !live() {
+			continue
+		}
+		for _, k := range p.b.OperateTargets(tactics.Command{Unit: i, To: u.Pos}) {
+			_ = p.act(&smartOption{cmd: tactics.Command{Unit: i, To: u.Pos, Action: tactics.Operate, Target: k}, why: "直す"})
+			break
+		}
+	}
 	tried := map[int]bool{}
 	for live() {
 		r := rest()
@@ -1113,4 +1129,14 @@ func (p *smartPlayer) banned(i int, at tactics.Pos) bool {
 // cautious は、巻き戻したターンで、自軍 i を用心させるかを返す。
 func (p *smartPlayer) cautious(i int) bool {
 	return p.caution[p.b.Turn][i]
+}
+
+// smartPhaseNG09 は賢い打ち手で自軍の番を 1 回だけ遊ぶ（TC-DES-NG-28-17）。
+func smartPhaseNG09(b *tactics.Battle) {
+	p := &smartPlayer{f: smartAll, bait: -1, baitFailed: map[int]bool{}}
+	p.autoPlayer = &autoPlayer{b: b, ids: []string{"aoi", "dain"}, plan: autoPlan{}, step: map[int]int{}, log: autoLog}
+	p.ban = map[int]map[int]map[tactics.Pos]bool{}
+	p.caution = map[int]map[int]bool{}
+	p.endPos = map[int]tactics.Pos{}
+	p.phase()
 }

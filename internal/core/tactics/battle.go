@@ -23,7 +23,10 @@ type Battle struct {
 	groupGathering map[string]bool
 	groupPlan      map[int]Pos
 	groupDanger    map[int]map[Pos]bool
-	groupRegions   map[Pos]Pos
+	// groupRegions は New が初めの地形から作り、以後は変えない（DES-NG-27）。
+	groupRegions map[Pos]Pos
+	// fixtures は仕掛けと、その状態（DES-NG-27）。
+	fixtures       []Fixture
 	groupCollapsed map[string]bool // 小隊長を失った一団（DES-AI-03）。
 	// canto は待っている再移動（DES-BTL-10）。
 	canto cantoState
@@ -64,6 +67,8 @@ func New(setup Setup, seed uint64) (*Battle, []Event, error) {
 	b.roll = func() int { return b.rng.IntN(100) }
 
 	b.terrain, b.units = view.terrain, view.units
+	b.groupRegions = terrainRegions(b.terrain)
+	b.fixtures = view.fixtures
 	for _, r := range setup.Reinforcements {
 		r.Unit = r.Unit.clone()
 		b.reinforcements = append(b.reinforcements, r)
@@ -104,6 +109,7 @@ func newUnit(us UnitSetup) Unit {
 		Commander:          us.Commander,
 		AI:                 us.AI,
 		Approach:           us.Approach,
+		Aptitude:           us.Aptitude,
 		Alive:              true,
 		ID:                 us.ID,
 		Group:              us.Group,
@@ -234,6 +240,10 @@ func validateSetup(s Setup) error {
 			return bad("%s: %v", where, err)
 		}
 	}
+	// 規則 11: 仕掛け（DES-NG-27）。
+	if err := validateFixtures(s, width, height); err != nil {
+		return err
+	}
 	// 規則 10: 出来事の定義（DES-MAP-07）。
 	return validateMapEvents(s, passable, width, height)
 }
@@ -306,7 +316,7 @@ func validateUnit(u UnitSetup) error {
 	if err := validateTags("兵種の分類", u.Tags); err != nil {
 		return err
 	}
-	if u.Skill.Effect < NoSkill || u.Skill.Effect > ZOC {
+	if u.Skill.Effect < NoSkill || u.Skill.Effect > HitAndRun {
 		return fmt.Errorf("スキルの効果 %d が正しくありません", u.Skill.Effect)
 	}
 	if u.AI < Charge || u.AI > Hold {
@@ -325,7 +335,7 @@ func validateUnit(u UnitSetup) error {
 	// 兵種のスキル: 効果があり、重ならない（DES-IT06 8.1 節）。
 	seen := map[SkillEffect]bool{}
 	for k, sk := range u.ClassSkills {
-		if sk.Effect <= NoSkill || sk.Effect > ZOC {
+		if sk.Effect <= NoSkill || sk.Effect > HitAndRun {
 			return fmt.Errorf("classSkills[%d]: スキルの効果 %d が正しくありません", k, sk.Effect)
 		}
 		if seen[sk.Effect] {
@@ -390,6 +400,29 @@ func validateItemKind(it Item) error {
 
 // validateSkill はスキル 1 つの数値を確かめる（DES-DAT-03 の規則 6 と同じ範囲）。
 func validateSkill(sk Skill) error {
+	if sk.Effect >= LongThrow {
+		if sk.Hit != 0 || sk.Avoid != 0 || sk.Chance != 0 || sk.Multiplier != 0 {
+			return fmt.Errorf("固有スキルに不要な数値が指定されています")
+		}
+		switch sk.Effect {
+		case LongThrow, ReachOut:
+			if sk.Range < 1 || sk.Power != 0 || sk.Guard != 0 {
+				return fmt.Errorf("遠投・届け上手の距離は 1 以上で、攻撃・防御補正は 0 にしてください")
+			}
+		case Teamwork:
+			if sk.Range != 0 || sk.Power < 1 || sk.Guard < 1 {
+				return fmt.Errorf("連携の攻撃・防御補正は 1 以上で、距離は 0 にしてください")
+			}
+		case HitAndRun:
+			if sk.Range != 0 || sk.Power != 0 || sk.Guard != 0 {
+				return fmt.Errorf("一撃離脱には数値を付けられません")
+			}
+		}
+		return nil
+	}
+	if sk.Power != 0 || sk.Guard != 0 {
+		return fmt.Errorf("攻撃・防御補正は連携にのみ指定できます")
+	}
 	if sk.Effect == ZOC && (sk.Range != 0 || sk.Hit != 0 || sk.Avoid != 0 || sk.Chance != 0 || sk.Multiplier != 0) {
 		return fmt.Errorf("通せんぼには数値を付けられません")
 	}

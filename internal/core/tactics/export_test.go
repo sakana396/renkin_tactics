@@ -35,3 +35,12 @@ func (u *Unit) setWeapon(w Weapon) {
 	u.Equipped = 0
 	u.AllowedWeaponTypes = []WeaponType{w.Type}
 }
+
+// SetPhase は番だけを変える（敵軍の番の誤りを手早く確かめるため）。
+func (b *Battle) SetPhase(s Side) { b.Phase = s }
+
+// RNGState は乱数の内部状態の写しを返す（失敗や操作で乱数を引かないことを確かめるため）。
+func (b *Battle) RNGState() []byte {
+	data, _ := b.pcg.MarshalBinary()
+	return data
+}

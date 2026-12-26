@@ -44,6 +44,9 @@ const (
 	EventItemUse
 	EventEffectApply
 	EventEffectExpire
+	// EventOperate は仕掛けを操作したこと。Unit、To（仕掛けのマス）、Item（宝箱の道具の名前）、
+	// Fixture、Progress、Need、Done を持つ（DES-NG-27）。
+	EventOperate
 )
 
 // Event は起きたこと 1 つ（DES-EVT-01）。Kind ごとに決まった項目だけが意味を持つ。
@@ -68,6 +71,11 @@ type Event struct {
 	// MapEvent・Group は EventTrigger・EventGroupCharge の出来事の ID と一団の名前（DES-MAP-07）。
 	MapEvent string
 	Group    string
+	// Fixture は仕掛けの添字、Progress は「直す」の回数、Need は必要な回数（壊れた装置以外は 1）、Done は操作済み（DES-NG-27）。
+	Fixture  int
+	Progress int
+	Need     int
+	Done     bool
 }
 
 // emit は、今の状態の写しを付けて出来事を events に足す（DES-EVT-01）。

@@ -143,6 +143,8 @@ type (
 		Avoid       int    `toml:"avoid"`
 		Def         int    `toml:"def"`
 		HealPercent int    `toml:"heal_percent"`
+		// OpensTo は、省略と空の文字列を見分けるので、ポインタにする（DES-NG-27）。
+		OpensTo *string `toml:"opens_to"`
 	}
 	rawStats struct {
 		HP  int `toml:"hp"`
@@ -162,6 +164,7 @@ type (
 		WeaponTypes []string `toml:"weapon_types"`
 		Tags        []string `toml:"tags"`
 		Skills      []string `toml:"skills"`
+		Aptitudes   []string `toml:"aptitudes"`
 		Base        rawStats `toml:"base"`
 		// StaffHealCap は杖の回復量の上限。省略は 0（上限なし）（DES-IT06 7.1 節）。
 		StaffHealCap int `toml:"staff_heal_cap"`
@@ -199,11 +202,13 @@ type (
 		ID         string `toml:"id"`
 		Name       string `toml:"name"`
 		Effect     string `toml:"effect"`
-		Range      int    `toml:"range"`
-		Hit        int    `toml:"hit"`
-		Avoid      int    `toml:"avoid"`
-		Chance     int    `toml:"chance"`
-		Multiplier int    `toml:"multiplier"`
+		Range      *int   `toml:"range"`
+		Hit        *int   `toml:"hit"`
+		Avoid      *int   `toml:"avoid"`
+		Chance     *int   `toml:"chance"`
+		Multiplier *int   `toml:"multiplier"`
+		Power      *int   `toml:"power"`
+		Guard      *int   `toml:"guard"`
 	}
 	rawItemCount struct {
 		Material string `toml:"material"`
@@ -303,6 +308,17 @@ type (
 		Enemies        []rawEnemy         `toml:"enemies"`
 		Reinforcements []rawReinforcement `toml:"reinforcements"`
 		Events         []rawEvent         `toml:"events"`
+		Fixtures       []rawFixture       `toml:"fixtures"`
+	}
+	// rawFixture は仕掛け 1 つ（DES-NG-27）。Opens・Turns・Item は、書いたかを見分ける。
+	rawFixture struct {
+		ID    string    `toml:"id"`
+		Kind  string    `toml:"kind"`
+		X     int       `toml:"x"`
+		Y     int       `toml:"y"`
+		Opens []rawSlot `toml:"opens"`
+		Turns *int      `toml:"turns"`
+		Item  *string   `toml:"item"`
 	}
 	rawChapter struct {
 		Goal   string         `toml:"goal"`
@@ -585,6 +601,61 @@ func (s *ids) check(path, id string) {
 	s.seen[id] = path
 }
 
+// skill は既存効果の値域と、新作の固有スキルの必須キー・排他を検証する（DES-NG-31）。
+func (v *validator) skill(path string, r rawSkill) defs.SkillDef {
+	v.oneOf(FileSkills, path+".effect", "スキルの効果の種類", r.Effect,
+		defs.EffectInspire, defs.EffectPavise, defs.EffectWrath, defs.EffectSnipe, defs.EffectCanto, defs.EffectZOC,
+		defs.EffectLongThrow, defs.EffectTeamwork, defs.EffectReachOut, defs.EffectHitAndRun)
+	sk := defs.SkillDef{ID: r.ID, Name: r.Name, Effect: r.Effect}
+	rangeSkill := r.Effect == defs.EffectLongThrow || r.Effect == defs.EffectReachOut
+	teamwork := r.Effect == defs.EffectTeamwork
+	newSkill := rangeSkill || teamwork || r.Effect == defs.EffectHitAndRun
+	for _, field := range []struct {
+		key      string
+		value    *int
+		dest     *int
+		required bool
+	}{
+		{"range", r.Range, &sk.Range, rangeSkill},
+		{"hit", r.Hit, &sk.Hit, false},
+		{"avoid", r.Avoid, &sk.Avoid, false},
+		{"chance", r.Chance, &sk.Chance, false},
+		{"multiplier", r.Multiplier, &sk.Multiplier, false},
+		{"power", r.Power, &sk.Power, teamwork},
+		{"guard", r.Guard, &sk.Guard, teamwork},
+	} {
+		key := path + "." + field.key
+		switch {
+		case field.value == nil:
+			if field.required {
+				v.add(FileSkills, key, "必須の数値がありません")
+			}
+		case field.required:
+			*field.dest = *field.value
+			v.atLeast(FileSkills, key, *field.value, 1)
+		case newSkill || field.key == "power" || field.key == "guard":
+			v.add(FileSkills, key, "このスキルには指定できません")
+		default:
+			*field.dest = *field.value
+		}
+	}
+	if !newSkill {
+		if r.Effect == defs.EffectZOC && (sk.Range != 0 || sk.Hit != 0 || sk.Avoid != 0 || sk.Chance != 0 || sk.Multiplier != 0) {
+			v.add(FileSkills, path, "通せんぼには数値を付けられません")
+		}
+		v.atLeast(FileSkills, path+".range", sk.Range, 0)
+		v.atLeast(FileSkills, path+".hit", sk.Hit, 0)
+		v.atLeast(FileSkills, path+".avoid", sk.Avoid, 0)
+		v.between(FileSkills, path+".chance", sk.Chance, 0, 100)
+		if r.Effect == defs.EffectWrath {
+			v.between(FileSkills, path+".multiplier", sk.Multiplier, 0, 0)
+		} else {
+			v.atLeast(FileSkills, path+".multiplier", sk.Multiplier, 0)
+		}
+	}
+	return sk
+}
+
 // classSkills は兵種のスキルの参照と効果の重なりを確かめる（DES-IT06 8.1 節、DES-DAT-04、DES-DAT-05）。
 // スキルの定義を読んだあとに呼ぶ。参照のない ID と、同じ ID の重なりを拒む。
 func (v *validator) classSkills(ref refs, classes []rawClass, skills []rawSkill) {
@@ -718,6 +789,9 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 		v.atLeast(FileTerrains, p+".def", r.Def, 0)
 		v.between(FileTerrains, p+".heal_percent", r.HealPercent, 0, 100)
 		t := defs.TerrainDef{ID: r.ID, Name: r.Name, Symbol: r.Symbol, Cost: r.Cost, Avoid: r.Avoid, Def: r.Def, HealPercent: r.HealPercent}
+		if r.OpensTo != nil {
+			t.OpensTo = *r.OpensTo
+		}
 		terrains[i] = t
 		if n := utf8.RuneCountInString(r.Symbol); n != 1 {
 			v.add(FileTerrains, p+".symbol", "地形の文字 %q は 1 文字にしてください（%d 文字）", r.Symbol, n)
@@ -729,6 +803,30 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 		}
 		symbolAt[r.Symbol] = p
 		ref.bySymbol[r.Symbol] = t
+	}
+
+	// 開いたあとの地形（DES-NG-27）。すべての地形を読んでから参照する。
+	for i, r := range rd.terrains {
+		if r.OpensTo == nil {
+			continue
+		}
+		path := fmt.Sprintf("terrains[%d].opens_to", i)
+		if r.Cost != 0 {
+			v.add(FileTerrains, path, "開いたあとの地形は、cost が 0 の地形にだけ書けます")
+		}
+		found := false
+		for _, o := range rd.terrains {
+			if o.ID == *r.OpensTo {
+				found = true
+				if o.Cost < 1 {
+					v.add(FileTerrains, path, "開いたあとの地形 %q の cost は 1 以上にしてください", o.ID)
+				}
+				break
+			}
+		}
+		if !found {
+			v.add(FileTerrains, path, "地形 %q がありません", *r.OpensTo)
+		}
 	}
 
 	// クラス（規則 2、4。能力の範囲はキャラ・敵でボーナスを足したあとに確かめる）。
@@ -758,6 +856,8 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 			kinds = []string{r.WeaponType}
 		}
 		c := defs.ClassDef{ID: r.ID, Name: r.Name, WeaponTypes: kinds, StaffHealCap: r.StaffHealCap, Base: toStats(r.Base), Tags: append([]string(nil), r.Tags...), Skills: append([]string(nil), r.Skills...)}
+		c.Aptitudes = append([]string(nil), r.Aptitudes...)
+		v.aptitudes(p, c.Aptitudes)
 		v.tags(FileClasses, p+".tags", "兵種の分類", c.Tags)
 		v.atLeast(FileClasses, p+".staff_heal_cap", c.StaffHealCap, 0)
 		classes[i] = c
@@ -825,20 +925,7 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 	for i, r := range rd.skills {
 		p := fmt.Sprintf("skills[%d]", i)
 		sid.check(p, r.ID)
-		v.oneOf(FileSkills, p+".effect", "スキルの効果の種類", r.Effect, defs.EffectInspire, defs.EffectPavise, defs.EffectWrath, defs.EffectSnipe, defs.EffectCanto, defs.EffectZOC)
-		if r.Effect == defs.EffectZOC && (r.Range != 0 || r.Hit != 0 || r.Avoid != 0 || r.Chance != 0 || r.Multiplier != 0) {
-			v.add(FileSkills, p, "通せんぼには数値を付けられません")
-		}
-		v.atLeast(FileSkills, p+".range", r.Range, 0)
-		v.atLeast(FileSkills, p+".hit", r.Hit, 0)
-		v.atLeast(FileSkills, p+".avoid", r.Avoid, 0)
-		v.between(FileSkills, p+".chance", r.Chance, 0, 100)
-		if r.Effect == defs.EffectWrath {
-			v.between(FileSkills, p+".multiplier", r.Multiplier, 0, 0)
-		} else {
-			v.atLeast(FileSkills, p+".multiplier", r.Multiplier, 0)
-		}
-		skills[i] = defs.SkillDef{ID: r.ID, Name: r.Name, Effect: r.Effect, Range: r.Range, Hit: r.Hit, Avoid: r.Avoid, Chance: r.Chance, Multiplier: r.Multiplier}
+		skills[i] = v.skill(p, r)
 		ref.skillIDs[r.ID] = true
 	}
 	v.classSkills(ref, rd.classes, rd.skills)
@@ -1334,6 +1421,7 @@ func (v *validator) noStaff(ref refs, weapons []weaponRef) {
 func (v *validator) mapDef(ref refs, p string, r rawMap) defs.MapDef {
 	const f = FileMaps
 	m := defs.MapDef{ID: r.ID, Name: r.Name, Rows: r.Rows}
+	errorsBefore := len(v.errs)
 
 	// 地形の行（規則 3、8）。
 	if n := len(r.Rows); n < 1 || n > maxMapSize {
@@ -1419,6 +1507,9 @@ func (v *validator) mapDef(ref refs, p string, r rawMap) defs.MapDef {
 		}
 	}
 
+	// 仕掛け（DES-NG-27）。
+	m.Fixtures = v.fixtures(ref, p, r, grid)
+
 	// 出来事（DES-MAP-07）。
 	m.Events = v.mapEvents(ref, p, r.Events, len(grid), width(grid), inMap, enemyIDs)
 	approaches := map[string]string{}
@@ -1497,6 +1588,10 @@ func (v *validator) mapDef(ref refs, p string, r rawMap) defs.MapDef {
 		for k, e := range event.Enemies {
 			checkCommander(fmt.Sprintf("%s.events[%d].enemies[%d]", p, j, k), e)
 		}
+	}
+	// 経路の検証は仕掛けのあるマップだけで行う（DES-NG-27）。
+	if len(m.Fixtures) > 0 && len(v.errs) == errorsBefore {
+		v.fixturePaths(ref, p, m, grid)
 	}
 	return m
 }
