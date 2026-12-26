@@ -165,7 +165,7 @@ func TestSmartFixturePlayer(t *testing.T) {
 		goal := tactics.Pos{X: 8, Y: 0}
 		near := soldier
 		near.Pos = tactics.Pos{X: 6, Y: 0}
-		b := playerFixtureBoard(t, origin, tactics.Pos{X: 7, Y: 2}, 0, near)
+		b := playerFixtureBoard(t, origin, tactics.Pos{X: 7, Y: 1}, 0, near)
 		smartPlay(b, ids, autoPlan{Routes: [][]tactics.Pos{{goal}}, Fixtures: []fixtureStep{{ID: "gate"}}}, features(true), 1)
 		if at := b.Units()[3].Pos; at == goal || dist(at, goal) != 1 {
 			t.Errorf("兵の位置 %v（装置の隣のはず）", at)
