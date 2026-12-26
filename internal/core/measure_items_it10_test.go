@@ -44,9 +44,6 @@ func it10Prepare(t *testing.T, c *core.Campaign, chapter string) {
 	}
 }
 
-// it10OrderOnly は、順番だけを変える対照の条件の名前。
-const it10OrderOnly = "爆弾＋順番だけ"
-
 // TestIT10MeasureItems は、粘着瓶・剛力薬を使う打ち手を 1〜4 章で測る（TC-DES-NG-23-40、DES-NG-23）。合否の基準はない。
 // RENKIN_IT10_SEEDS（例 "1-60"）で seed の範囲、RENKIN_IT10_SCENES で使った場面を出す。
 // RENKIN_IT10_SNARE_GAIN・RENKIN_IT10_TONIC_KILLS で、使う下限（snareGain・tonicKills）を替えて比べる。
@@ -86,13 +83,16 @@ func TestIT10MeasureItems(t *testing.T) {
 			{"爆弾＋粘着瓶", true, true, false},
 			{"爆弾＋剛力薬", true, false, true},
 			{"爆弾＋粘着瓶＋剛力薬", true, true, true},
-			// 道具を持つ仲間を後に動かす（nextMover）だけで、道具は使わない。上の条件との差から、順番の影響を除いて道具の効きを見る。
-			{it10OrderOnly, true, true, true},
+			// 対照: 道具を持つ仲間を後に動かす（nextMover）だけで、道具は使わない。かっこの道具の持ち手を後に動かす。
+			{"爆弾＋順番だけ（粘着瓶）", true, true, false},
+			{"爆弾＋順番だけ（剛力薬）", true, false, true},
+			{"爆弾＋順番だけ（両方）", true, true, true},
+			{"順番だけ（両方）", false, true, true},
 			{"道具なし", false, false, false},
 			{"粘着瓶＋剛力薬", false, true, true},
 		} {
 			t.Run("TC-DES-NG-23-40 "+chapter+" "+mode.name, func(t *testing.T) {
-				if mode.name == it10OrderOnly {
+				if strings.Contains(mode.name, "順番だけ") {
 					cost := itemCost
 					itemCost = math.Inf(1)
 					defer func() { itemCost = cost }()
@@ -121,7 +121,7 @@ func TestIT10MeasureItems(t *testing.T) {
 					}
 				})
 				wins, timeouts, fallen, turns, rewinds, bombs := 0, 0, 0, 0, 0, 0
-				var snares, blocked, tonics, hits, kills int
+				var snares, quiet, blocked, fell, tonics, hits, kills int
 				var won strings.Builder
 				for k, r := range results {
 					mark := "L"
@@ -141,8 +141,14 @@ func TestIT10MeasureItems(t *testing.T) {
 					for _, u := range r.ItemUses {
 						if u.Effect == "snare" {
 							snares++
-							if !u.Attacked {
-								blocked++
+							switch {
+							case u.Fell:
+								fell++
+							case !u.Attacked:
+								quiet++
+								if u.Free && !u.Fixed {
+									blocked++
+								}
 							}
 						} else {
 							tonics++
@@ -154,8 +160,8 @@ func TestIT10MeasureItems(t *testing.T) {
 						}
 					}
 				}
-				t.Logf("SUM %s %s seed%d-%d wins=%d timeouts=%d fallen=%d winturns=%.1f rewinds=%d bombs=%d snares=%d(攻撃されず%d) tonics=%d(命中%d・撃破%d) %s",
-					chapter, mode.name, first, last, wins, timeouts, fallen, float64(turns)/float64(max(1, wins)), rewinds, bombs, snares, blocked, tonics, hits, kills, won.String())
+				t.Logf("SUM %s %s seed%d-%d wins=%d timeouts=%d fallen=%d winturns=%.1f rewinds=%d bombs=%d snares=%d(効果中に撃破%d・攻撃せず%d・防いだ見込み%d) tonics=%d(命中%d・撃破%d) %s",
+					chapter, mode.name, first, last, wins, timeouts, fallen, float64(turns)/float64(max(1, wins)), rewinds, bombs, snares, fell, quiet, blocked, tonics, hits, kills, won.String())
 			})
 		}
 	}

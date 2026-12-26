@@ -426,6 +426,8 @@ type foe struct {
 	unit, weapon int
 	blow         blow
 	count        int
+	// sure は、敵の動き方（DES-AI-01）のとおりでも i を狙うか。偽は、主人公なので狙うとみなした敵。
+	sure bool
 }
 
 // foesOn は incoming の本体で、i を狙う敵を添字の順に返す。
@@ -494,9 +496,9 @@ func (p *smartPlayer) foesOn(i int, at tactics.Pos, uw tactics.Weapon, skip int)
 		hp[bestK] -= bestBlow.dmg * bestCount
 		switch {
 		case bestK == i:
-			foes = append(foes, foe{e, bestWeapon, bestBlow, bestCount})
+			foes = append(foes, foe{e, bestWeapon, bestBlow, bestCount, true})
 		case units[i].Lord && mineCount > 0:
-			foes = append(foes, foe{e, mineWeapon, mineBlow, mineCount})
+			foes = append(foes, foe{e, mineWeapon, mineBlow, mineCount, false})
 		}
 	}
 	return foes
@@ -564,13 +566,15 @@ type smartOption struct {
 	decisive bool
 	// bossKill は、攻撃でボスを倒す見込み（攻撃の候補だけが使う。DES-NG-23）。
 	bossKill float64
-	// killP は、攻撃で相手を倒す見込み（攻撃の候補だけが使う）。
+	// killP は、攻撃で相手を倒す見込み、pre はその攻撃で受ける反撃（攻撃の候補だけが使う）。
 	killP float64
+	pre   []blow
 	// protect・follow・counter は、粘着瓶・剛力薬の得の内訳（道具の候補だけが使う。DES-NG-23）。
 	protect, follow, counter float64
 	// follower は「続く」の得を受ける仲間（いなければ -1）、followScore は道具のあとのその仲間の攻撃の点（道具の候補だけが使う）。
-	follower    int
-	followScore float64
+	// followTarget は、その攻撃の相手。
+	follower, followTarget int
+	followScore            float64
 	// extraKills は、剛力薬で増える撃破の見込みの数（次の攻撃と反撃の合計）、boss は次の攻撃の相手がボスか（道具の候補だけが使う）。
 	extraKills float64
 	boss       bool
@@ -663,7 +667,7 @@ func (p *smartPlayer) attackOption(i int) *smartOption {
 					continue
 				}
 				if best == nil || score > best.score {
-					best = &smartOption{cmd: cmd, score: score, killP: killP, why: fmt.Sprintf("攻撃 倒す%.0f%% 倒れる%.1f%% 受ける%.1f", killP*100, death*100, expected)}
+					best = &smartOption{cmd: cmd, score: score, killP: killP, pre: counter, why: fmt.Sprintf("攻撃 倒す%.0f%% 倒れる%.1f%% 受ける%.1f", killP*100, death*100, expected)}
 					if o.Boss {
 						best.bossKill = killP
 					}
@@ -845,6 +849,7 @@ func (p *smartPlayer) act(o *smartOption) error {
 		}
 	}
 	use := p.itemUseOf(o)
+	p.noteFollow(o)
 	events, err := p.b.Act(o.cmd)
 	if err == nil && use != nil {
 		p.itemUses = append(p.itemUses, *use)

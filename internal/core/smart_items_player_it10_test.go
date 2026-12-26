@@ -1,6 +1,7 @@
 package core_test
 
 import (
+	"math"
 	"reflect"
 	"testing"
 
@@ -115,7 +116,7 @@ func TestSnareOption(t *testing.T) {
 				return
 			}
 			u := p.itemUses[0]
-			if u.Effect != "snare" || u.target != 2 || u.Attacked || !p.b.Units()[1].Alive || p.b.Units()[2].Pos != enemy.Pos {
+			if u.Effect != "snare" || u.target != 2 || u.Attacked || u.snareResult() != "攻撃を防いだ見込み" || !p.b.Units()[1].Alive || p.b.Units()[2].Pos != enemy.Pos {
 				t.Errorf("記録 %+v、主人公の生存 %v、敵の位置 %v", u, p.b.Units()[1].Alive, p.b.Units()[2].Pos)
 			}
 		})
@@ -137,7 +138,7 @@ func TestSnareOption(t *testing.T) {
 			holder.Lord = true
 			ally.Stats.Mov = 1
 			prey := enemy
-			prey.ID, prey.Pos, prey.Stats.HP, prey.Stats.Mov = "prey", tactics.Pos{X: 3, Y: 1}, 10, 0
+			prey.ID, prey.Name, prey.Pos, prey.Stats.HP, prey.Stats.Mov = "prey", "prey", tactics.Pos{X: 3, Y: 1}, 10, 0
 			enemy.Pos, enemy.Stats.Mov, enemy.Stats.Str = tactics.Pos{X: 4, Y: 1}, 2, 60
 			p := itemPlayer(t, setup, tc.f, holder, ally, enemy, prey, farBoss(enemy))
 			p.phase()
@@ -145,7 +146,7 @@ func TestSnareOption(t *testing.T) {
 			if len(p.itemUses) != tc.uses || units[3].Alive != (tc.uses == 0) {
 				t.Fatalf("使用 %v（期待 %d）、獲物の生存 %v", p.itemUses, tc.uses, units[3].Alive)
 			}
-			if tc.uses == 1 && (p.itemUses[0].target != 2 || !units[1].Alive) {
+			if tc.uses == 1 && (p.itemUses[0].target != 2 || p.itemUses[0].Next != "見込んだ相手を攻撃:ally→prey" || !units[1].Alive) {
 				t.Errorf("記録 %+v、仲間の生存 %v", p.itemUses[0], units[1].Alive)
 			}
 		})
@@ -210,13 +211,19 @@ func TestTonicOption(t *testing.T) {
 	for _, tc := range []struct {
 		id    string
 		n     int
-		reach int // 敵の武器の最大射程
+		reach int     // 敵の武器の最大射程
+		str   int     // 敵の 1 撃
+		kills float64 // 反撃で増える撃破の見込み
 		want  int
 	}{
-		{"TC-DES-NG-23-36 3 体への反撃に使う", 3, 1, 1},
-		{"TC-DES-NG-23-36 2 体への反撃に使う", 2, 1, 1},
-		{"TC-DES-NG-23-36 1 体への反撃には使わない", 1, 1, 0},
-		{"TC-DES-NG-23-36 反撃の届かない敵には使わない", 3, 2, 0},
+		{"TC-DES-NG-23-36 3 体への反撃に使う", 3, 1, 1, 3, 1},
+		{"TC-DES-NG-23-36 2 体への反撃に使う", 2, 1, 1, 2, 1},
+		{"TC-DES-NG-23-36 1 体への反撃には使わない", 1, 1, 1, 1, 0},
+		{"TC-DES-NG-23-36 反撃の届かない敵には使わない", 3, 2, 1, 0, 0},
+		// HP20 の仲間は 1 撃目で倒れるので、1 体にも反撃できない。
+		{"TC-DES-NG-23-36 反撃の前に倒れるなら使わない", 3, 1, 60, 0, 0},
+		// 1 撃 10 なので、1 体目には反撃できるが、2 体目の 1 撃で倒れる。増える撃破は 1 体まで。
+		{"TC-DES-NG-23-36 続けて攻められて倒れるなら使わない", 3, 1, 10, 1, 0},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			setup, holder, ally, enemy := itemBoard(t)
@@ -225,12 +232,15 @@ func TestTonicOption(t *testing.T) {
 			units := []tactics.UnitSetup{holder, ally}
 			for y := range tc.n {
 				e := enemy
-				e.ID, e.Pos, e.Stats.HP, e.Stats.Str, e.Stats.Mov = string(rune('a'+y)), tactics.Pos{X: 4, Y: y}, 14, 1, 3
+				e.ID, e.Pos, e.Stats.HP, e.Stats.Str, e.Stats.Mov = string(rune('a'+y)), tactics.Pos{X: 4, Y: y}, 14, tc.str, 3
 				e.Weapons = append([]tactics.Weapon(nil), e.Weapons...)
 				e.Weapons[0].MaxRange = tc.reach
 				units = append(units, e)
 			}
 			p := itemPlayer(t, setup, itemsF, append(units, farBoss(enemy))...)
+			if _, kills := p.counterGain(1, ally.Pos, ally.Weapons[0], -1, 4, nil); math.Abs(kills-tc.kills) > 1e-9 {
+				t.Errorf("反撃で増える撃破の見込み = %v、期待 %v", kills, tc.kills)
+			}
 			p.phase()
 			if got := len(p.itemUses); got != tc.want {
 				t.Fatalf("使った数 = %d、期待 %d: %v", got, tc.want, p.itemUses)
@@ -291,13 +301,11 @@ func TestItemRewind(t *testing.T) {
 
 // TestItemsOffUnchanged は、工夫 Snare・Tonic が偽なら、道具を持たせても 1 手も変わらないことを確かめる（DES-NG-23）。
 func TestItemsOffUnchanged(t *testing.T) {
-	t.Run("TC-DES-NG-23-38 工夫が偽なら持たせても同じ手順", func(t *testing.T) {
+	t.Run("TC-DES-NG-23-38 工夫が偽なら持たせても同じ出来事", func(t *testing.T) {
+		// 出来事（移動・撃ち合いの結果・道具・爆心など）を、手持ちの違うユニットの写しを除いて比べ、装備は別に比べる。
 		type step struct {
-			Turn, Unit int
-			Side       tactics.Side
-			To         tactics.Pos
-			Action     tactics.Action
-			Target     int
+			Event    tactics.Event
+			Equipped []int
 		}
 		play := func(items bool) (out []step, left int) {
 			c, err := core.NewCampaignAt(alchemyCatalog(t), core.Withdraw, "ch03")
@@ -311,12 +319,18 @@ func TestItemsOffUnchanged(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			smartPlay(s.Battle, ids, it09MeasurePlan([]tactics.Pos{{X: 8, Y: 10}, {X: 8, Y: 6}, {X: 8, Y: 3}}), it09MeasureFeatures(true), 12)
-			for _, h := range s.Battle.History() {
-				if h.Kind == tactics.HistoryAction {
-					out = append(out, step{h.Turn, h.Unit, h.Side, h.To, h.Action, h.Target})
+			plan := it09MeasurePlan([]tactics.Pos{{X: 8, Y: 10}, {X: 8, Y: 6}, {X: 8, Y: 3}})
+			plan.Observe = func(events []tactics.Event) {
+				for _, e := range events {
+					st := step{Event: e}
+					for _, u := range e.Units {
+						st.Equipped = append(st.Equipped, u.Equipped)
+					}
+					st.Event.Units = nil
+					out = append(out, st)
 				}
 			}
+			smartPlay(s.Battle, ids, plan, it09MeasureFeatures(true), 12)
 			for _, u := range s.Battle.Units() {
 				for _, it := range u.Items {
 					if it.Item.Effect != "" {
@@ -329,7 +343,7 @@ func TestItemsOffUnchanged(t *testing.T) {
 		without, _ := play(false)
 		with, left := play(true)
 		if len(without) == 0 || !reflect.DeepEqual(without, with) {
-			t.Errorf("手順が変わった（持たせない %d 手、持たせた %d 手）", len(without), len(with))
+			t.Errorf("出来事が変わった（持たせない %d 件、持たせた %d 件）", len(without), len(with))
 		}
 		if left != 4 {
 			t.Errorf("粘着瓶・剛力薬の残り = %d、期待 4", left)
@@ -342,12 +356,15 @@ func TestItemEstimate(t *testing.T) {
 	for _, tc := range []struct {
 		id                    string
 		str, weight, spd, def int
-		foeSpd                int
+		foeHit                int  // 敵の命中（敵の技は 0）
+		team, foeTeam         bool // 連携（隣に味方）を、仲間・敵が持つ
 	}{
-		{"TC-DES-NG-23-39 剛力薬の攻撃の予想", 10, 0, 5, 0, 5},
-		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（守備で 0 に止まる）", 3, 0, 5, 5, 5},
-		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（軽くなって追撃する）", 2, 6, 9, 0, 5},
-		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（軽くなって追撃されない）", 2, 6, 5, 0, 5},
+		{"TC-DES-NG-23-39 剛力薬の攻撃の予想", 10, 0, 5, 0, 100, false, false},
+		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（守備で 0 に止まる）", 3, 0, 5, 5, 100, false, false},
+		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（軽くなって追撃する。反撃の命中は 88 から 80）", 2, 6, 9, 0, 98, false, false},
+		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（軽くなって追撃されない）", 2, 6, 5, 0, 60, false, false},
+		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（連携を足しても 0 に止まる）", 3, 0, 5, 6, 100, true, false},
+		{"TC-DES-NG-23-39 剛力薬の攻撃の予想（敵の連携で 0 に止まる）", 4, 0, 5, 5, 100, false, true},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			setup, holder, ally, enemy := itemBoard(t)
@@ -356,8 +373,19 @@ func TestItemEstimate(t *testing.T) {
 			ally.Stats.Str, ally.Stats.Spd = tc.str, tc.spd
 			ally.Weapons = append([]tactics.Weapon(nil), ally.Weapons...)
 			ally.Weapons[0].Weight = tc.weight
-			enemy.Pos, enemy.Boss, enemy.Stats.Mov, enemy.Stats.Def, enemy.Stats.Spd = tactics.Pos{X: 2, Y: 1}, true, 0, tc.def, tc.foeSpd
-			p := itemPlayer(t, setup, itemsF, holder, ally, enemy)
+			enemy.Pos, enemy.Boss, enemy.Stats.Mov, enemy.Stats.Def, enemy.Stats.Skl = tactics.Pos{X: 2, Y: 1}, true, 0, tc.def, 0
+			enemy.Weapons = append([]tactics.Weapon(nil), enemy.Weapons...)
+			enemy.Weapons[0].Hit = tc.foeHit
+			buddy := enemy
+			buddy.ID, buddy.Pos, buddy.Boss = "buddy", tactics.Pos{X: 3, Y: 1}, false
+			teamwork := tactics.Skill{Name: "連携", Effect: tactics.Teamwork, Power: 2, Guard: 2}
+			if tc.team {
+				ally.Skill = teamwork
+			}
+			if tc.foeTeam {
+				enemy.Skill = teamwork
+			}
+			p := itemPlayer(t, setup, itemsF, holder, ally, enemy, buddy)
 			cmd := tactics.Command{Unit: 1, To: ally.Pos, Action: tactics.Attack, Target: 2}
 			plain, err := p.forecast(cmd)
 			if err != nil {
@@ -379,8 +407,9 @@ func TestItemEstimate(t *testing.T) {
 			if plain.Attacker.Damage == real.Attacker.Damage {
 				t.Fatal("前提: 薬でダメージが変わるはず")
 			}
-			if guess.Attacker.Damage != real.Attacker.Damage || guess.Attacker.Count != real.Attacker.Count || guess.Defender.Count != real.Defender.Count {
-				t.Errorf("見積もり %d×%d・反撃 %d 回、実際 %d×%d・反撃 %d 回", guess.Attacker.Damage, guess.Attacker.Count, guess.Defender.Count, real.Attacker.Damage, real.Attacker.Count, real.Defender.Count)
+			side := func(f tactics.ForecastSide) [4]int { return [4]int{f.Damage, f.HitRate, f.Count, f.CritRate} }
+			if side(guess.Attacker) != side(real.Attacker) || side(guess.Defender) != side(real.Defender) {
+				t.Errorf("ダメージ・命中・回数・必殺の見積もり %v・反撃 %v、実際 %v・反撃 %v", side(guess.Attacker), side(guess.Defender), side(real.Attacker), side(real.Defender))
 			}
 		})
 	}

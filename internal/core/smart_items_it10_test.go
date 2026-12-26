@@ -40,23 +40,84 @@ type itemUse struct {
 	Why          string
 	// Hits・Kills は、剛力薬の対象が効果のある間に当てた回数と倒した敵の数。
 	Hits, Kills int
-	// Attacked は粘着瓶の対象が効果のある間に自分から攻撃した（足止めが効かなかった）か、Fell は効果のある間に倒れたか。
+	// Attacked は粘着瓶の対象が効果のある間に自分から攻撃したか、Fell は効果のある間に倒れたか。
 	Attacked, Fell bool
+	// Free・Fixed は、敵の番の初めに、粘着瓶の対象の攻撃が届く自軍がいたか。Free は瓶がなかったとした移動力、Fixed は今のマスから。
+	// 届いても、待つ敵や集まるのを待つ敵は攻めないことがある。
+	Free, Fixed bool
+	// Next は、「続く」の得を見込んだ仲間が、同じ番に実際にした行動（見込みがなければ空。行動しなければ「なし」）。
+	Next string
+	// follower・plan は、「続く」の得を見込んだ仲間（いなければ -1）と、見込んだ攻撃の相手。
+	follower, plan int
 	done           bool
 }
 
 func (u itemUse) String() string {
-	name := "粘着瓶"
-	result := "足止め"
-	switch {
-	case u.Effect == "power_tonic":
+	name, result := "粘着瓶", u.snareResult()
+	if u.Effect == "power_tonic" {
 		name, result = "剛力薬", fmt.Sprintf("命中 %d・撃破 %d", u.Hits, u.Kills)
-	case u.Fell:
-		result = "効果中に撃破"
-	case u.Attacked:
-		result = "その場から攻撃された"
+	}
+	if u.follower >= 0 {
+		result += " 実際の次=" + u.Next
 	}
 	return fmt.Sprintf("T%d %s→%s%v %s（%s）: %s", u.Turn, u.User, u.Target, u.TargetPos, name, u.Why, result)
+}
+
+// snareResult は、粘着瓶の対象に起きたこと。「攻撃を防いだ見込み」は、瓶がなければ攻撃の届く自軍がいて、今のマスからは届かず、実際に攻撃しなかった場合。
+func (u itemUse) snareResult() string {
+	switch {
+	case u.Fell:
+		return "効果中に撃破"
+	case u.Attacked:
+		return "その場から攻撃した"
+	case u.Free && !u.Fixed:
+		return "攻撃を防いだ見込み"
+	}
+	return "瓶がなくても攻撃は届かない"
+}
+
+// noteFollow は、道具の「続く」の得を見込んだ仲間の実際の行動を記録する（行動の前に呼ぶ）。
+func (p *smartPlayer) noteFollow(o *smartOption) {
+	units := p.b.Units()
+	for n := range p.itemUses {
+		u := &p.itemUses[n]
+		if u.done && !u.Fell || u.Turn != p.b.Turn || u.follower != o.cmd.Unit || u.Next != "なし" {
+			continue
+		}
+		switch {
+		case o.cmd.Action == tactics.Attack && o.cmd.Target == u.plan:
+			u.Next = "見込んだ相手を攻撃:" + units[o.cmd.Unit].Name + "→" + units[o.cmd.Target].Name
+		case o.cmd.Action == tactics.Attack:
+			u.Next = "ほかの相手を攻撃:" + units[o.cmd.Unit].Name + "→" + units[o.cmd.Target].Name
+		default:
+			u.Next = "攻撃しない"
+		}
+	}
+}
+
+// noteSnareReach は、敵の番の初めの盤 units で、粘着瓶の対象の攻撃が届く自軍がいたかを記録する。
+func (p *smartPlayer) noteSnareReach(u *itemUse, units []tactics.Unit) {
+	free := append([]tactics.Unit(nil), units...)
+	for k := range free {
+		free[k].Snared = false
+		free[k].Acted = true // 敵の番なので、自軍はもう動かず、通り道をふさぐ。
+	}
+	o := free[u.target]
+	if !o.Alive {
+		return
+	}
+	hits := func(tiles map[tactics.Pos]int) bool {
+		for _, z := range p.zoneFrom(o, tiles) {
+			for _, a := range free {
+				if a.Alive && a.Side == tactics.Player && z[a.Pos] {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	u.Free = hits(p.enemyReachOf(free)[u.target])
+	u.Fixed = hits(map[tactics.Pos]int{o.Pos: 0})
 }
 
 // itemUseOf は、行動 o が粘着瓶・剛力薬の使用なら、その記録を作る（行動の前に呼ぶ）。
@@ -68,7 +129,11 @@ func (p *smartPlayer) itemUseOf(o *smartOption) *itemUse {
 	if err != nil {
 		return nil
 	}
-	return &itemUse{Turn: p.b.Turn, Effect: f.Effect, User: p.b.Units()[o.cmd.Unit].Name, Target: f.Name, target: f.Unit, TargetPos: *o.cmd.ItemTarget, Why: o.why}
+	next, plan := "", -1
+	if o.follower >= 0 {
+		next, plan = "なし", o.followTarget
+	}
+	return &itemUse{follower: o.follower, plan: plan, Next: next, Turn: p.b.Turn, Effect: f.Effect, User: p.b.Units()[o.cmd.Unit].Name, Target: f.Name, target: f.Unit, TargetPos: *o.cmd.ItemTarget, Why: o.why}
 }
 
 // note は、autoPlayer.note に加えて、効果のある間に起きたことを使用の記録へ書く。
@@ -89,6 +154,10 @@ func (p *smartPlayer) note(events []tactics.Event) {
 				continue
 			}
 			switch e.Kind {
+			case tactics.EventPhaseStart:
+				if e.Side == tactics.Enemy && u.Effect == "snare" {
+					p.noteSnareReach(u, e.Units)
+				}
 			case tactics.EventStrike:
 				if e.Unit == u.target && e.Hit {
 					u.Hits++
@@ -164,7 +233,8 @@ func (p *smartPlayer) contact() bool {
 	return false
 }
 
-// forecast は攻撃の予想。boost があれば、剛力薬を使ったと仮定して直す（DES-NG-14。ダメージと、重い武器の攻撃の速さ）。
+// forecast は攻撃の予想。boost があれば、剛力薬を使ったあとの値に直す（DES-NG-14）。
+// 薬で変わるのは、こちらのダメージと、重い武器の攻撃の速さ（追撃の有無と、反撃の命中率）。
 func (p *smartPlayer) forecast(cmd tactics.Command) (tactics.Forecast, error) {
 	f, err := p.b.Forecast(cmd)
 	add := p.boost[cmd.Unit]
@@ -173,31 +243,55 @@ func (p *smartPlayer) forecast(cmd tactics.Command) (tactics.Forecast, error) {
 	}
 	units := p.units()
 	u, o := units[cmd.Unit], units[cmd.Target]
-	w := u.EquippedWeapon()
+	w, ow := u.EquippedWeapon(), o.EquippedWeapon()
 	if cmd.Weapon != nil {
 		w = u.Weapons[*cmd.Weapon]
-	}
-	if f.Attacker.Damage > 0 {
-		f.Attacker.Damage += add
-	} else {
-		// 予想は 0 で止まっているので、式から求め直す（連携の分は数えず、少なめに見積もる）。
-		raw := rawDamage(u, w, o, o.EquippedWeapon()) - p.b.TerrainAt(o.Pos).Def
-		f.Attacker.Damage = max(0, raw+add)
 	}
 	before := speedWith(u, w)
 	u.PowerTonic += add
 	after := speedWith(u, w)
+	// 予想のダメージは 0 で止まっているので、止める前の値から求め直す。
+	f.Attacker.Damage = max(0, rawDamage(u, w, o, ow)-p.b.TerrainAt(o.Pos).Def+p.teamworkAt(cmd.Unit, cmd.To).Power-p.teamworkAt(cmd.Target, o.Pos).Guard)
 	if after == before {
 		return f, nil
 	}
-	enemy := speedWith(o, o.EquippedWeapon())
+	enemy := speedWith(o, ow)
 	if before-enemy < 4 && after-enemy >= 4 {
 		f.Attacker.Count += max(1, w.Strikes)
 	}
 	if enemy-before >= 4 && enemy-after < 4 && f.Defender.Count > 1 {
 		f.Defender.Count--
 	}
+	hit := o.Stats.Skl*2 + ow.Hit + 15*tri(ow.Type, w.Type) + p.inspireAt(cmd.Target, o.Pos).Hit
+	f.Defender.HitRate = min(100, max(0, hit-after*2-p.b.TerrainAt(cmd.To).Avoid-p.inspireAt(cmd.Unit, cmd.To).Avoid))
 	return f, nil
+}
+
+// teamworkAt は、ユニット i が at に立つときに効く連携（DES-NG-30）。効かなければゼロ値。
+func (p *smartPlayer) teamworkAt(i int, at tactics.Pos) tactics.Skill {
+	units := p.units()
+	sk, ok := hasSkill(units[i], tactics.Teamwork)
+	if !ok {
+		return tactics.Skill{}
+	}
+	for j, o := range units {
+		if j != i && o.Alive && o.Side == units[i].Side && dist(o.Pos, at) == 1 {
+			return sk
+		}
+	}
+	return tactics.Skill{}
+}
+
+// inspireAt は、ユニット i が at に立つときに受ける鼓舞の命中・回避の合計（DES-SKL-01）。
+func (p *smartPlayer) inspireAt(i int, at tactics.Pos) (sum tactics.Skill) {
+	units := p.units()
+	for j, o := range units {
+		if sk, ok := hasSkill(o, tactics.Inspire); ok && j != i && o.Alive && o.Side == units[i].Side && dist(o.Pos, at) <= sk.Range {
+			sum.Hit += sk.Hit
+			sum.Avoid += sk.Avoid
+		}
+	}
+	return sum
 }
 
 // rawDamage は、u が武器 w で、dw を装備した d を撃つときの、地形と連携を除いたダメージ（負にもなる。DES-BTL-05）。
@@ -241,45 +335,129 @@ func (p *smartPlayer) actedPeril() float64 {
 	return total
 }
 
-// counterGain は、自軍 j が武器 w で at に立つとき、力・魔力が add 増えると、次の敵の番の反撃の点（攻撃の候補と同じ数え方）がどれだけ上がるか。
-// 敵が反撃の届かない距離から攻撃できる武器なら、反撃できないとみなす。敵の立つマスの地形は数えない。skip の敵は数えない。
-func (p *smartPlayer) counterGain(j int, at tactics.Pos, w tactics.Weapon, skip, add int) (gain, kills float64) {
+// counterGain は、自軍 j が武器 w で at に立つとき、力・魔力が add 増えると、次の敵の番の反撃の点（攻撃の候補と同じ数え方）と
+// 撃破の見込みがどれだけ増えるか。敵が順に攻めてきて、j の HP が減っていくとして数え、倒れたあとは反撃しない。
+// skip の敵は数えない。pre は、敵の番の前に j が受ける反撃（次の攻撃のあとの HP を見積もる）。
+//
+// 簡略化していること: 敵が反撃の届かない距離から攻撃できる武器なら反撃できない、敵の立つマスの地形は平地、鼓舞は敵の攻撃の命中だけ、
+// 敵の攻める順は添字の順とみなす。主人公なので狙うとみなした敵（foe.sure が偽）は、受けるダメージだけを数え、反撃の得は数えない。
+func (p *smartPlayer) counterGain(j int, at tactics.Pos, w tactics.Weapon, skip, add int, pre []blow) (gain, kills float64) {
 	if w.Type == tactics.Staff {
 		return 0, 0
 	}
-	units := p.units()
-	u := units[j]
+	u := p.units()[j]
 	strong := u
 	strong.PowerTonic += add
-	for _, f := range p.foesOn(j, at, w, skip) {
+	foes := p.foesOn(j, at, w, skip)
+	v1, k1 := p.counterValue(j, strong, at, w, foes, pre)
+	v0, k0 := p.counterValue(j, u, at, w, foes, pre)
+	return v1 - v0, k1 - k0
+}
+
+// counterValue は、u（自軍 j）が foes に順に攻められるときの、反撃の点と撃破の見込みの合計。
+func (p *smartPlayer) counterValue(j int, u tactics.Unit, at tactics.Pos, w tactics.Weapon, foes []foe, pre []blow) (value, kills float64) {
+	units := p.units()
+	team := p.teamworkAt(j, at)
+	// alive[h] は、残りの HP が h（1 以上）である確率。
+	alive := make([]float64, u.HP+1)
+	for taken, pr := range lossDist(u.HP, pre) {
+		alive[u.HP-taken] = pr
+	}
+	alive[0] = 0
+	for _, f := range foes {
 		o := units[f.unit]
 		ew := o.Weapons[f.weapon]
-		if ew.MinRange < w.MinRange || ew.MaxRange > w.MaxRange {
-			continue
+		theirs, _, _ := p.enemyBlows(f.unit, ew, u, at, w)
+		theirs.dmg = max(0, theirs.dmg-team.Guard)
+		diff := speedWith(u, w) - speedWith(o, ew)
+		can := ew.MinRange >= w.MinRange && ew.MaxRange <= w.MaxRange
+		mine := blow{multiplier: 3}
+		if can {
+			crit := u.Stats.Skl/2 + w.Crit - o.Stats.Lck
+			if sk, ok := hasSkill(u, tactics.Wrath); ok && u.HP <= u.Stats.HP/2 {
+				crit += sk.Chance
+			}
+			mine.dmg = max(0, rawDamage(u, w, o, ew)+team.Power)
+			mine.hit = hit2[min(100, max(0, u.Stats.Skl*2+w.Hit+15*tri(w.Type, ew.Type)-2*speedWith(o, ew)))]
+			mine.crit = float64(min(100, max(0, crit))) / 100
+			if sk, ok := hasSkill(o, tactics.Pavise); ok {
+				mine.pavise = float64(sk.Chance) / 100
+			}
 		}
-		value := func(u tactics.Unit) (float64, float64) {
-			hit := min(100, max(0, u.Stats.Skl*2+w.Hit+15*tri(w.Type, ew.Type)-2*speedWith(o, ew)))
-			n := 1
-			if speedWith(u, w)-speedWith(o, ew) >= 4 {
-				n = 2
-			}
-			blows := make([]blow, n)
-			for k := range blows {
-				blows[k] = blow{dmg: max(0, rawDamage(u, w, o, ew)), hit: hit2[hit], multiplier: 3}
-			}
-			kill, dealt := risk(o.HP, blows)
-			v := 100*kill + 40*dealt/float64(o.Stats.HP)
-			if o.Boss {
-				v += 1000 * kill
-			}
-			return v, kill
+		// 撃ち合いの順は DES-BTL-06: 敵の攻撃 → 反撃 → 速い側の追撃。真は敵の 1 撃。
+		var order []bool
+		for range max(1, ew.Strikes) {
+			order = append(order, true)
 		}
-		v1, k1 := value(strong)
-		v0, k0 := value(u)
-		gain += v1 - v0
-		kills += k1 - k0
+		if can {
+			order = append(order, false)
+		}
+		if diff <= -4 {
+			for range max(1, ew.Strikes) {
+				order = append(order, true)
+			}
+		} else if diff >= 4 && can {
+			order = append(order, false)
+		}
+		// state[h][e] は、こちらの HP が h、敵の HP が e の確率。どちらかが 0 なら撃ち合いは終わる。
+		state := make([][]float64, len(alive))
+		for h := range state {
+			state[h] = make([]float64, o.HP+1)
+			state[h][o.HP] = alive[h]
+		}
+		for _, theirTurn := range order {
+			bl := mine
+			if theirTurn {
+				bl = theirs
+			}
+			next := make([][]float64, len(state))
+			for h := range next {
+				next[h] = make([]float64, o.HP+1)
+			}
+			for h := range state {
+				for e, pr := range state[h] {
+					if pr == 0 {
+						continue
+					}
+					if h == 0 || e == 0 {
+						next[h][e] += pr
+						continue
+					}
+					hp := e
+					if theirTurn {
+						hp = h
+					}
+					for taken, q := range lossDist(hp, []blow{bl}) {
+						if theirTurn {
+							next[h-taken][e] += pr * q
+						} else {
+							next[h][e-taken] += pr * q
+						}
+					}
+				}
+			}
+			state = next
+		}
+		for h := range state {
+			alive[h] = 0
+			for e, pr := range state[h] {
+				alive[h] += pr
+				if !f.sure {
+					continue
+				}
+				value += pr * 40 * float64(o.HP-e) / float64(o.Stats.HP)
+				if e == 0 {
+					kills += pr
+					value += pr * 100
+					if o.Boss {
+						value += pr * 1000
+					}
+				}
+			}
+		}
+		alive[0] = 0 // 倒れたら、あとの敵には反撃しない。
 	}
-	return gain, kills
+	return value, kills
 }
 
 // itemOption は、粘着瓶・剛力薬の候補のうち、得がいちばん大きいものを返す（工夫 Snare・Tonic）。得にならなければ nil。
@@ -366,12 +544,12 @@ func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, ow
 						w = target.Weapons[*a.cmd.Weapon]
 					}
 					o.follow, o.follower, o.followScore, follow = a.score-own[e], e, a.score, a
-					o.counter, o.extraKills = p.counterGain(e, a.cmd.To, w, skip, item.Amount)
+					o.counter, o.extraKills = p.counterGain(e, a.cmd.To, w, skip, item.Amount, a.pre)
 					o.extraKills += a.killP - ownKill[e]
 					o.boss = units[a.cmd.Target].Boss
 				}
 			} else if e != i {
-				o.counter, o.extraKills = p.counterGain(e, target.Pos, target.EquippedWeapon(), -1, item.Amount)
+				o.counter, o.extraKills = p.counterGain(e, target.Pos, target.EquippedWeapon(), -1, item.Amount, nil)
 			}
 			found, best := false, math.Inf(-1)
 			var at tactics.Pos
@@ -391,7 +569,7 @@ func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, ow
 				}
 				gain := 0.0
 				if item.Effect == "power_tonic" && e == i {
-					gain, o.extraKills = p.counterGain(i, to, u.EquippedWeapon(), -1, item.Amount)
+					gain, o.extraKills = p.counterGain(i, to, u.EquippedWeapon(), -1, item.Amount, nil)
 				}
 				if v := gain - peril(u, death, expected, attackers); v > best {
 					found, best, at, self = true, v, to, gain
@@ -422,12 +600,13 @@ func (p *smartPlayer) itemCandidates(i, k int, item tactics.Item, rest []int, ow
 		if math.IsInf(o.score, -1) {
 			continue
 		}
-		if item.Effect == "snare" && o.protect+o.follow < snareGain || item.Effect == "power_tonic" && !o.boss && o.extraKills < tonicKills {
+		if item.Effect == "snare" && o.protect+o.follow < snareGain || item.Effect == "power_tonic" && !o.boss && o.extraKills < tonicKills-1e-9 {
 			continue // 小さな得では使わない。
 		}
 		o.why = fmt.Sprintf("得%.0f 守る%.0f 続く%.0f 反撃%.0f", o.score, o.protect, o.follow, o.counter)
 		if follow != nil {
-			o.why += fmt.Sprintf(" 次は%s→%s", units[o.follower].Name, units[follow.cmd.Target].Name)
+			o.followTarget = follow.cmd.Target
+			o.why += fmt.Sprintf(" 予想の次=%s→%s", units[o.follower].Name, units[follow.cmd.Target].Name)
 		}
 		out = append(out, o)
 	}

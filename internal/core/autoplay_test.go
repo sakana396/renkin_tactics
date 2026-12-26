@@ -330,7 +330,11 @@ func tri(a, d tactics.WeaponType) int {
 // enemyReach は敵ごとの移動できるマス。行動済みの自軍（この番はもう動かない）だけを壁とみなし、
 // まだ動く自軍は通り道をふさがないものとする（ふさいでいた仲間が動くと、道が開くため）。
 func (p *autoPlayer) enemyReach() map[int]map[tactics.Pos]int {
-	units := p.b.Units()
+	return p.enemyReachOf(p.b.Units())
+}
+
+// enemyReachOf は、盤のユニットが units のときの enemyReach。
+func (p *autoPlayer) enemyReachOf(units []tactics.Unit) map[int]map[tactics.Pos]int {
 	blocked := map[tactics.Pos]bool{}
 	for _, o := range units {
 		if o.Alive && o.Side == tactics.Player && o.Acted {
