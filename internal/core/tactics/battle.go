@@ -23,7 +23,10 @@ type Battle struct {
 	groupGathering map[string]bool
 	groupPlan      map[int]Pos
 	groupDanger    map[int]map[Pos]bool
-	groupRegions   map[Pos]Pos
+	// groupRegions は New が初めの地形から作り、以後は変えない（DES-NG-27）。
+	groupRegions map[Pos]Pos
+	// fixtures は仕掛けと、その状態（DES-NG-27）。
+	fixtures       []Fixture
 	groupCollapsed map[string]bool // 小隊長を失った一団（DES-AI-03）。
 	// canto は待っている再移動（DES-BTL-10）。
 	canto cantoState
@@ -64,6 +67,8 @@ func New(setup Setup, seed uint64) (*Battle, []Event, error) {
 	b.roll = func() int { return b.rng.IntN(100) }
 
 	b.terrain, b.units = view.terrain, view.units
+	b.groupRegions = terrainRegions(b.terrain)
+	b.fixtures = view.fixtures
 	for _, r := range setup.Reinforcements {
 		r.Unit = r.Unit.clone()
 		b.reinforcements = append(b.reinforcements, r)
@@ -104,6 +109,7 @@ func newUnit(us UnitSetup) Unit {
 		Commander:          us.Commander,
 		AI:                 us.AI,
 		Approach:           us.Approach,
+		Aptitude:           us.Aptitude,
 		Alive:              true,
 		ID:                 us.ID,
 		Group:              us.Group,
@@ -233,6 +239,10 @@ func validateSetup(s Setup) error {
 		if err := validateUnit(u); err != nil {
 			return bad("%s: %v", where, err)
 		}
+	}
+	// 規則 11: 仕掛け（DES-NG-27）。
+	if err := validateFixtures(s, width, height); err != nil {
+		return err
 	}
 	// 規則 10: 出来事の定義（DES-MAP-07）。
 	return validateMapEvents(s, passable, width, height)

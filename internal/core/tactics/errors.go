@@ -55,6 +55,17 @@ var (
 	ErrCantoPending = errors.New("tactics: 再移動を待っています（再移動するか、その場で終えてください）")
 	// ErrNoCantoPending は、待っている再移動がないのに CantoMove・CantoEnd を求めたことを表す（DES-BTL-10）。
 	ErrNoCantoPending = errors.New("tactics: 待っている再移動がありません")
+	// 仕掛けの誤り（DES-NG-26）。
+	// ErrRepairing は、修理中のユニットが「直す」以外をしようとしたことを表す。
+	ErrRepairing = errors.New("装置を直しています（『直す』だけができます）")
+	// ErrNoFixture は、指定した仕掛けがないことを表す。
+	ErrNoFixture = errors.New("その仕掛けはありません")
+	// ErrFixtureDone は、仕掛けがもう操作済みであることを表す。
+	ErrFixtureDone = errors.New("その仕掛けはもう動かしました")
+	// ErrCannotOperate は、適性がないことを表す。
+	ErrCannotOperate = errors.New("そのユニットはこの仕掛けを動かせません")
+	// ErrFixtureOutOfRange は、操作できる位置でないことを表す。
+	ErrFixtureOutOfRange = errors.New("仕掛けに手が届きません")
 	// ErrInvalidSetup は、Setup が正しくないことを表す（New だけ）。
 	ErrInvalidSetup = errors.New("tactics: 戦闘の入力が正しくありません")
 )
