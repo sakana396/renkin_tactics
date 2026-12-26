@@ -36,13 +36,15 @@ func (c *Controller) board() fixtureBoard {
 	return c.battle
 }
 
-// FixtureMark は盤面に描く仕掛けの札（DES-NG-28）。
+// FixtureMark は盤面に描く仕掛けの印（DES-NG-28）。Art が真なら絵、偽なら字の札。
 type FixtureMark struct {
 	Pos   tactics.Pos
 	Rect  image.Rectangle
 	Kind  tactics.FixtureKind
 	Label string
 	Done  bool
+	Stage fixtureStage
+	Art   bool
 }
 
 // fixtureLabel は仕掛けの札の字（DES-NG-28）。
@@ -70,7 +72,8 @@ func fixtureMarkRect(cell image.Rectangle) image.Rectangle {
 	return image.Rect(x, y, x+n, y+n)
 }
 
-// fixtureMarks は、カメラの中に見える仕掛けの札を返す（DES-NG-28）。
+// fixtureMarks は、カメラの中に見える仕掛けの印を返す（DES-NG-28）。
+// マスが 48 px 以上なら、マスいっぱいの絵にする。それ未満は字の札。
 func fixtureMarks(m Metrics, fixtures []tactics.Fixture, cam Camera) []FixtureMark {
 	var out []FixtureMark
 	for _, f := range fixtures {
@@ -78,7 +81,11 @@ func fixtureMarks(m Metrics, fixtures []tactics.Fixture, cam Camera) []FixtureMa
 			continue
 		}
 		p := cam.Screen(m, f.Pos)
-		out = append(out, FixtureMark{Pos: f.Pos, Rect: fixtureMarkRect(image.Rect(p.X, p.Y, p.X+m.Cell, p.Y+m.Cell)), Kind: f.Kind, Label: fixtureLabel(f.Kind), Done: f.Done})
+		r, art := image.Rect(p.X, p.Y, p.X+m.Cell, p.Y+m.Cell), m.Cell >= terrainSide
+		if !art {
+			r = fixtureMarkRect(r)
+		}
+		out = append(out, FixtureMark{Pos: f.Pos, Rect: r, Kind: f.Kind, Label: fixtureLabel(f.Kind), Done: f.Done, Stage: fixtureStageOf(f), Art: art})
 	}
 	return out
 }

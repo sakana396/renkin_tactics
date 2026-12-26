@@ -100,7 +100,7 @@
 | DES-NG-25 | #237 | DES-NG-25 | TC-DES-NG-25-01〜06 | `data/alchemy`（`classes.toml`）、`internal/defs`、`internal/defload`、`internal/core` | 設計は E-178 の委任による管理役の決定（REV-136）。実装済み。自動の試験は合格（2026-12-26） |
 | DES-NG-26 | #237 | DES-NG-26 | TC-DES-NG-26-01〜14 | `internal/core/tactics`（`fixture.go`、`act.go`） | 同上 |
 | DES-NG-27 | #237 | DES-NG-27、DES-IT06 10.2 節 | TC-DES-NG-27-01〜17 | `internal/defs`、`internal/defload`（`fixtures.go`）、`internal/core/tactics`、`internal/core` | 同上 |
-| DES-NG-28 | #237 | DES-NG-28 | TC-DES-NG-28-01〜19 | `internal/ui`（`fixture_ng09.go`、`fixture_draw_ng09.go`）、`internal/core` | 同上。TC-DES-NG-28-19 はエージェントが撮影で確かめた。4 章の配置・絵・測定の打ち手の拡張は #239 |
+| DES-NG-28 | #237、#239 | DES-NG-28 | TC-DES-NG-28-01〜22 | `internal/ui`（`fixture_ng09.go`、`fixture_draw_ng09.go`、`fixture_art_ng09.go`）、`internal/core` | 同上。TC-DES-NG-28-19 はエージェントが撮影で確かめた。4 章の配置・門と扉と軽歩兵の絵・測定の打ち手の拡張は #239 |
 
 ### #238 仲間の固有スキル
 
