@@ -323,9 +323,11 @@ func (c *Controller) BattleInfoView(x, y int) InfoView {
 	if terrain != nil {
 		v.addFixtureLine(c.metrics, fixtureLine(fixtures, cell))
 	}
-	if terrain != nil && hasZOCAt(c.battle.BoardView(), cell) {
-		// 上段の要約の下に置き、下段の地形と操作行を避ける（DES-UI-29、DES-UI-31）。
-		v.text(c.metrics.summaryX, infoLowerTop-lineHeight-8, zocNote, StyleLabel)
+	if terrain != nil {
+		if note := zocNoteAt(c.battle.BoardView(), cell); note != "" {
+			// 上段の要約の下に置き、下段の地形と操作行を避ける（DES-UI-29、DES-UI-31）。
+			v.text(c.metrics.summaryX, infoLowerTop-lineHeight-8, note, StyleLabel)
+		}
 	}
 	return v
 }

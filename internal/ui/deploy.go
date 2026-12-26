@@ -256,8 +256,11 @@ func (s *SceneController) deployView() SceneView {
 	v.Texts = append(v.Texts, SceneText{Text: cameraGuide, X: s.metrics.Map + 16, Y: s.metrics.Map + 8, Style: StyleLabel})
 	v.Texts = append(v.Texts, SceneText{Text: "Q: 敵の危険範囲 " + state, X: 16, Y: s.metrics.Map + 40, Style: StyleLabel})
 	// 配置の情報欄には地形の行がないので、カーソルの下の移動費の説明は案内欄の Q の右に出す（DES-UI-29、DES-IT07 3.8 節）。
-	if err == nil && hasZOCAt(board, s.deployCursor) {
-		v.Texts = append(v.Texts, SceneText{Text: zocNote, X: deployZOCNoteX, Y: s.metrics.Map + 40, Style: StyleLabel})
+	// 注意文は同じ行に重なるので、出ている間は説明を出さない。
+	if err == nil && s.message == "" {
+		if note := zocNoteAt(board, s.deployCursor); note != "" {
+			v.Texts = append(v.Texts, SceneText{Text: note, X: deployZOCNoteX, Y: s.metrics.Map + 40, Style: StyleLabel})
+		}
 	}
 	return v
 }
