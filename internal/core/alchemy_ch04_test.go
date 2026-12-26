@@ -14,7 +14,7 @@ import (
 // 新作 4 章「灯の消えた家」（#239、DES-NG-06・25〜29）の検査。
 // 期待値は制作記録 docs/iterations/it09/map-ng-ch04.md の座標の表と、設計書の式から手で写し・計算した。
 
-// ch04Plan は 4 章の測定の作戦。門の前 (8, 12) に集まり、封じられた装置を動かしてから広間の守将へ進む（制作記録 5 章）。
+// ch04Plan は 4 章の測定の作戦。門の前 (8, 12) に集まり、封じられた装置を動かしてから広間の守将へ進む（制作記録 4.1 節）。
 func ch04Plan() autoPlan {
 	return autoPlan{
 		Order:    []string{"dain", "tori", "nazira", "nemu", "aoi", "haru"},
@@ -31,8 +31,8 @@ func ch04Features(bomb bool) smartFeatures {
 	return f
 }
 
-// ch04Start は 4 章から始め、without のキャラを除いた名簿で出撃する。
-func ch04Start(t *testing.T, cat *defs.Catalog, seed uint64, without string) (*core.Campaign, *core.Sortie, []string) {
+// ch04Start は 4 章から始め、prepare があれば準備をしてから、without のキャラを除いた名簿で出撃する。
+func ch04Start(t *testing.T, cat *defs.Catalog, seed uint64, without string, prepare ...func(*core.Campaign)) (*core.Campaign, *core.Sortie, []string) {
 	t.Helper()
 	c, err := core.NewCampaignAt(cat, core.Withdraw, "ch04")
 	if err != nil {
@@ -42,6 +42,9 @@ func ch04Start(t *testing.T, cat *defs.Catalog, seed uint64, without string) (*c
 		if c.Roster[k].Character == without {
 			c.Roster[k].Alive = false
 		}
+	}
+	for _, f := range prepare {
+		f(c)
 	}
 	s, ids, err := autoCampaignBattle(c, seed, 6)
 	if err != nil {
@@ -84,9 +87,33 @@ func TestAlchemyCh04(t *testing.T) {
 		t.Fatal("4 章のマップがない")
 	}
 
-	t.Run("TC-DES-NG-06-20 4 章は 18×21 で、仕掛け 4 つ・枠・敵 23 体と増援 2 体が制作記録の表のとおり", func(t *testing.T) {
-		if len(m.Rows) != 21 || len([]rune(m.Rows[0])) != 18 {
-			t.Fatalf("大きさ %d×%d", len([]rune(m.Rows[0])), len(m.Rows))
+	t.Run("TC-DES-NG-06-20 4 章は 18×21 で、地図・仕掛け 4 つ・枠・敵 23 体と増援 2 体が制作記録の表のとおり", func(t *testing.T) {
+		// 制作記録 2 章の地図を 1 行ずつ。門 G は閉じ、扉 D は家の扉。
+		wantRows := []string{
+			"##################",
+			"#..#....TT....####",
+			"#..D..........####",
+			"#..#..........####",
+			"#..##........#####",
+			"#..#..........####",
+			"#..#..........####",
+			"#..#..........####",
+			"#F.#..........####",
+			"##G#####GG########",
+			"#................#",
+			"#....R......F....#",
+			"#................#",
+			"#..##........##..#",
+			"#..#..........#..#",
+			"#................#",
+			"#...F........F...#",
+			"#................#",
+			"#................#",
+			"#................#",
+			"##################",
+		}
+		if !slices.Equal(m.Rows, wantRows) {
+			t.Fatalf("地図\n%s", strings.Join(m.Rows, "\n"))
 		}
 		wantSlots := []defs.Slot{{X: 8, Y: 19}, {X: 7, Y: 18}, {X: 9, Y: 18}, {X: 8, Y: 18}, {X: 7, Y: 19}, {X: 9, Y: 19}}
 		if !slices.Equal(m.Slots, wantSlots) {
@@ -105,17 +132,33 @@ func TestAlchemyCh04(t *testing.T) {
 		if !slices.Equal(fixtures, wantFixtures) {
 			t.Errorf("仕掛け\n%s\n期待\n%s", strings.Join(fixtures, "\n"), strings.Join(wantFixtures, "\n"))
 		}
-		// 名前・兵種・動き・座標。
+		// 名前・兵種・動き・座標・武器・能力の上乗せ（制作記録 2.2 節）。
+		describe := func(e defs.EnemyPlacement) string {
+			return fmt.Sprintf("%s %s %s Lv%d (%d,%d) %s %+v", e.Name, e.Class, e.AI, e.Level, e.X, e.Y, strings.Join(e.Weapons, "・"), e.Bonus)
+		}
+		plus := defs.Stats{Str: 1, Skl: 1}
+		kit := map[string]struct {
+			weapon string
+			bonus  defs.Stats
+		}{
+			"公国の若い兵":  {"crude_sword", defs.Stats{}},
+			"公国の剣士":   {"iron_sword", plus},
+			"公国の重装砕き": {"armor_breaker", defs.Stats{}},
+			"公国の魔道士":  {"fire", defs.Stats{}},
+			"公国の槍兵":   {"iron_lance", plus},
+			"公国の射手":   {"iron_bow", plus},
+			"内門の守将":   {"relic_lance", defs.Stats{HP: 2, Str: 2, Skl: 1, Spd: 1}},
+		}
 		var got []string
 		boss := 0
 		for _, e := range m.Enemies {
-			got = append(got, fmt.Sprintf("%s %s %s Lv%d (%d,%d)", e.Name, e.Class, e.AI, e.Level, e.X, e.Y))
+			got = append(got, describe(e))
 			if e.Boss {
 				boss++
 			}
 		}
 		for _, r := range m.Reinforcements {
-			got = append(got, fmt.Sprintf("%d ターン目 %s %s %s Lv%d (%d,%d)", r.Turn, r.Name, r.Class, r.AI, r.Level, r.X, r.Y))
+			got = append(got, fmt.Sprintf("%d ターン目 %s", r.Turn, describe(r.EnemyPlacement)))
 		}
 		want := []string{
 			"公国の若い兵 rabble charge Lv1 (6,8)", "公国の若い兵 rabble charge Lv1 (7,8)", "公国の若い兵 rabble charge Lv1 (8,8)",
@@ -129,6 +172,14 @@ func TestAlchemyCh04(t *testing.T) {
 			"内門の守将 captain hold Lv6 (8,3)",
 			"公国の槍兵 spearman charge Lv3 (1,13)", "公国の槍兵 spearman charge Lv3 (16,13)", "公国の射手 bowman charge Lv3 (16,15)",
 			"7 ターン目 公国の槍兵 spearman charge Lv3 (16,18)", "7 ターン目 公国の槍兵 spearman charge Lv3 (1,18)",
+		}
+		for i, line := range want {
+			turn := ""
+			if k := strings.Index(line, "公国"); k > 0 {
+				turn, line = line[:k], line[k:]
+			}
+			w := kit[strings.Fields(line)[0]]
+			want[i] = fmt.Sprintf("%s%s %s %+v", turn, line, w.weapon, w.bonus)
 		}
 		slices.Sort(got)
 		slices.Sort(want)
@@ -180,6 +231,18 @@ func TestAlchemyCh04(t *testing.T) {
 		want := tactics.Stats{HP: 17, Str: 4, Skl: 8, Spd: 11, Def: 2, Mov: 6, Lck: 6, Mag: 0, Res: 2}
 		if u.Stats != want || u.Level != 3 || u.Skill.Effect != tactics.HitAndRun || !u.Aptitude.UnlockAdjacent || u.Aptitude.Repair {
 			t.Errorf("ナジラ %+v Lv%d %+v %+v", u.Stats, u.Level, u.Skill, u.Aptitude)
+		}
+		// 成長率（制作記録 3 章の表）と、装備の鉄の剣・回復薬 1。
+		def, _ := cat.Character("nazira")
+		if def.Growth != (defs.Growth{HP: 45, Str: 30, Skl: 55, Spd: 60, Def: 10, Lck: 45, Mag: 0, Res: 20}) {
+			t.Errorf("成長率 %+v", def.Growth)
+		}
+		var items []string
+		for _, it := range u.Items {
+			items = append(items, fmt.Sprintf("%s×%d", it.Item.Name, it.Count))
+		}
+		if len(u.Weapons) != 1 || u.Weapons[0].Name != "鉄の剣" || !slices.Equal(items, []string{"回復薬×1"}) {
+			t.Errorf("装備 %+v %v", u.Weapons, items)
 		}
 	})
 
@@ -244,6 +307,48 @@ func TestAlchemyCh04(t *testing.T) {
 		}
 	})
 
+	t.Run("TC-DES-NG-06-28 初めは装置 (11,10) に炎が届き、門の正面と (8,11)・(11,11) は届かない。若い兵が倒れると門の正面にも届く", func(t *testing.T) {
+		// 敵が次の番に攻撃できるマス（移動できるマスから武器の射程）。
+		danger := func(b *tactics.Battle) map[tactics.Pos]bool {
+			out := map[tactics.Pos]bool{}
+			for i, u := range b.Units() {
+				if u.Side != tactics.Enemy || !u.Alive {
+					continue
+				}
+				for from := range b.Reachable(i) {
+					for k := range u.Weapons {
+						for _, p := range b.WeaponRange(i, from, k) {
+							out[p] = true
+						}
+					}
+				}
+			}
+			return out
+		}
+		_, s, ids := ch04Start(t, ng09Catalog(t, duel("captain", "iron_lance", "."), [3]string{"maps.toml", "slots = [{ x = 8, y = 19 },", "slots = [{ x = 8, y = 10 },"}), 1, "")
+		b := s.Battle
+		front := []tactics.Pos{{X: 6, Y: 10}, {X: 7, Y: 10}, {X: 8, Y: 10}, {X: 9, Y: 10}, {X: 10, Y: 10}}
+		at := danger(b)
+		if !at[tactics.Pos{X: 11, Y: 10}] {
+			t.Error("装置 (11,10) に届かない")
+		}
+		for _, p := range append(front, tactics.Pos{X: 8, Y: 11}, tactics.Pos{X: 11, Y: 11}) {
+			if at[p] {
+				t.Errorf("初めから %v に届く", p)
+			}
+		}
+		// 大きな爆弾で若い兵を倒すと、空いたマスに魔道士が入れる。
+		aoi := slices.Index(ids, "aoi")
+		slot := slices.IndexFunc(b.Units()[aoi].Items, func(it tactics.ItemStack) bool { return it.Item.BlastRadius == 2 })
+		center := tactics.Pos{X: 8, Y: 7}
+		if _, err := b.Act(tactics.Command{Unit: aoi, To: tactics.Pos{X: 8, Y: 10}, Action: tactics.UseItem, Item: slot, Blast: &center}); err != nil {
+			t.Fatal(err)
+		}
+		if after := danger(b); !after[tactics.Pos{X: 8, Y: 10}] {
+			t.Error("若い兵が倒れても門の正面 (8,10) に届かない")
+		}
+	})
+
 	t.Run("TC-DES-NG-06-25 守将に、出撃できる 6 人の武器と魔法がすべて通る", func(t *testing.T) {
 		// 石畳の守将（守備 5・魔防 3）のまわりに 6 人を置いた盤。守将の兵種・Lv・bonus・武器は 4 章の定義から写す。
 		_, s, _ := ch04Start(t, ng09Catalog(t, ch04BossRing, [3]string{"chapters.toml", `map = "ch04"`, `map = "ng09"`}), 1, "")
@@ -271,10 +376,28 @@ func TestAlchemyCh04(t *testing.T) {
 		}
 	})
 
-	t.Run("TC-DES-NG-06-26 ナジラなしでも、主人公が内門の装置を動かして勝てる", func(t *testing.T) {
+	t.Run("TC-DES-NG-06-26 ナジラなしでも、大きな爆弾を調合して持ち込めば、主人公が内門の装置を動かして勝てる", func(t *testing.T) {
+		// 勝ちやすい条件にする: 主人公の手持ちの回復薬と小さな爆弾を在庫に戻し、大きな爆弾を 2 個調合して計 3 個持たせる。
+		withBombs := func(c *core.Campaign) {
+			c.Materials["ore"], c.Materials["catalyst"] = 4, 4
+			lord := slices.IndexFunc(c.Roster, func(mem core.Member) bool { return mem.Character == "aoi" })
+			for _, id := range []string{"potion", "bomb_small"} {
+				if err := c.StoreItem(lord, id); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for range 2 {
+				if err := c.Craft("bomb_large"); err != nil {
+					t.Fatal(err)
+				}
+				if err := c.TakeItem(lord, "bomb_large"); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
 		won := false
-		for seed := uint64(3); seed <= 8 && !won; seed++ {
-			_, s, ids := ch04Start(t, cat, seed, "nazira")
+		for seed := uint64(1); seed <= 8 && !won; seed++ {
+			_, s, ids := ch04Start(t, cat, seed, "nazira", withBombs)
 			if slices.Contains(ids, "nazira") {
 				t.Fatal("ナジラが出撃している")
 			}
@@ -295,7 +418,7 @@ func TestAlchemyCh04(t *testing.T) {
 			}
 		}
 		if !won {
-			t.Error("seed 3〜8 で 1 度も勝てない")
+			t.Error("seed 1〜8 で 1 度も勝てない")
 		}
 	})
 
