@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -39,6 +40,12 @@ func copyBase(t *testing.T) fstest.MapFS {
 
 func fixedNow() time.Time { return time.Unix(0, 12345) }
 
+// TestMain は、試験の間ずっと誤りの窓を出さないようにする。Windows では閉じられるまで試験が止まるため（#266）。
+func TestMain(m *testing.M) {
+	showDataError = func(string) {}
+	os.Exit(m.Run())
+}
+
 // 起動の流れを画面を開かずに確かめる（DES-CMD-02）。
 func TestRun(t *testing.T) {
 	t.Run("TC-FR-SYS-04-22 定義の誤りはすべて表示し画面を動かさない", func(t *testing.T) {
@@ -47,6 +54,10 @@ func TestRun(t *testing.T) {
 		fsys["items.toml"] = &fstest.MapFile{Data: []byte("[[items]]\nid = \"potion\"\nname = \"回復薬\"\nheal = 0\n")}
 		var stderr bytes.Buffer
 		started := false
+		var shown []string
+		old := showDataError
+		showDataError = func(message string) { shown = append(shown, message) }
+		t.Cleanup(func() { showDataError = old })
 		code := run([]string{"-game", "base"}, &stderr, fsys, fixedNow, func(ui.Config) error { started = true; return nil })
 		if code != 1 || started {
 			t.Fatal(code, started)
@@ -54,6 +65,9 @@ func TestRun(t *testing.T) {
 		for _, want := range []string{"定義データに誤りがあります", "chapters.toml: chapters[0].map", "ch99", "items.toml: items[0].heal"} {
 			if !strings.Contains(stderr.String(), want) {
 				t.Error(stderr.String())
+			}
+			if len(shown) != 1 || !strings.Contains(shown[0], want) {
+				t.Errorf("窓に出す文に %q がない、または 1 回でない: %q", want, shown)
 			}
 		}
 	})

@@ -30,6 +30,9 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stderr, data.Base(), time.Now, ui.Run))
 }
 
+// showDataError は、定義データの誤りを窓で知らせる口（DES-CMD-01）。試験では、窓を出さない記録用の関数に替える（#266）。
+var showDataError = reportDataError
+
 // run は定義データ・種・保存先を画面へ渡し、終了コードを返す（DES-CMD-02・03）。
 func run(args []string, stderr io.Writer, fsys fs.FS, now func() time.Time, start func(ui.Config) error) int {
 	return runWithDirEnv(args, stderr, fsys, now, start, savefile.DirEnv{OS: runtime.GOOS, XDGDataHome: os.Getenv("XDG_DATA_HOME"), UserConfigDir: os.UserConfigDir, UserHomeDir: os.UserHomeDir})
@@ -74,7 +77,7 @@ func runWithDirEnv(args []string, stderr io.Writer, fsys fs.FS, now func() time.
 	if err != nil {
 		message := fmt.Sprintf("定義データに誤りがあります:\n%v", err)
 		fmt.Fprintln(stderr, message)
-		reportDataError(message)
+		showDataError(message)
 		return 1
 	}
 
