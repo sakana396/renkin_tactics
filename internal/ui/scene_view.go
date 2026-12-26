@@ -79,6 +79,8 @@ func wrapSceneTextWidth(s string, width int) []string {
 // View は描画とボタン判定に使う文と配置を組み立てる（DES-UI-09〜12、15、9 章 Issue 6）。
 func (s *SceneController) View() SceneView {
 	var v SceneView
+	// warningY は、結果の画面でセーブ失敗の警告を置く y。
+	warningY := 476
 	add := func(str string, x, y int, big bool, style InfoStyle) {
 		v.Texts = append(v.Texts, SceneText{str, x, y, big, style})
 	}
@@ -216,7 +218,10 @@ func (s *SceneController) View() SceneView {
 			chests = append(chests, fmt.Sprintf("%s ×%d", item.Name, r.Count))
 		}
 		if len(chests) > 0 {
-			lines("宝箱: "+strings.Join(chests, "　")+" を在庫に入れた", 468, StylePlain)
+			chestText := "宝箱: " + strings.Join(chests, "　") + " を在庫に入れた"
+			lines(chestText, 468, StylePlain)
+			// セーブ失敗の警告は、宝箱の行の下へ下げる。
+			warningY = max(warningY, 468+len(wrapSceneText(chestText))*20+4)
 		}
 		lines("左クリック: 章のあとの物語へ", 548, StyleLabel)
 	case GameOver:
@@ -256,7 +261,7 @@ func (s *SceneController) View() SceneView {
 	if s.saveWarning != "" {
 		y := 88
 		if s.scene == Result {
-			y = 476
+			y = warningY
 		}
 		lines(s.saveWarning, y, StyleBad)
 	}
