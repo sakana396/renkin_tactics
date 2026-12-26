@@ -85,6 +85,7 @@ func TestIT09MeasureCh04(t *testing.T) {
 			{"西の路地から入る", side, "", 1, 20},
 			{"隊がそろう前に開ける", early, "", 1, 20},
 			{"ナジラなし", ch04Plan(), "nazira", 1, 20},
+			{"ナジラなしで西の路地から入る", side, "nazira", 1, 20},
 		} {
 			t.Run(tc.name, func(t *testing.T) { measureCh04(t, cat, tc.plan, tc.without, tc.first, tc.last) })
 		}
