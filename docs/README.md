@@ -71,7 +71,7 @@
 | 設計 | 設計書（新作 NG09: 軽歩兵と古代の装置） | [03_design/design-ng09-scout-device.md](03_design/design-ng09-scout-device.md) | v0.4（2026-12-26。#237、E-178 の委任による管理役の決定、REV-136）。DES-NG-25〜28、E-174〜E-177。軽歩兵、壊れた装置・封じられた装置・扉・宝箱、複数ターンの修理、一団の領域、画面。4 章の配置と打ち手の拡張は #239 |
 | 試験 | 新作 NG09 の試験仕様 | [04_test/test-spec-ng09.md](04_test/test-spec-ng09.md) | v0.1（#237。TC-DES-NG-25〜28。未実装・未実施） |
 | 設計 | 設計書（新作 NG10: 仲間の固有スキル） | [03_design/design-ng10-skills.md](03_design/design-ng10-skills.md) | v0.2（#238、E-178 の委任による管理役の決定、REV-140）。DES-NG-29〜31。遠投・連携・届け上手・一撃離脱。大盾・狙撃は維持 |
-| 試験 | 新作 NG10 の試験仕様 | [04_test/test-spec-ng10.md](04_test/test-spec-ng10.md) | v0.1（#238。TC-DES-NG-29〜31。未実装・未実施） |
+| 試験 | 新作 NG10 の試験仕様 | [04_test/test-spec-ng10.md](04_test/test-spec-ng10.md) | v0.2（#238。TC-DES-NG-29〜31、試験コードとの対応。Windows 実行・測定・試遊は別途） |
 | 横断 | 仲間の固有スキルの設計レビュー | [REV-140](reviews/REV-140-it09-238-skills-design.md) | #238。指摘への対応と E-178 の委任による管理役の決定 |
 | 試験 | 新作 NG08 の試験仕様 | [04_test/test-spec-ng08.md](04_test/test-spec-ng08.md) | #235 の測定 |
 | 制作 | 反復 9 手直し前の測定 | [iterations/it09/measure-before.md](iterations/it09/measure-before.md) | #235、1〜3章 |

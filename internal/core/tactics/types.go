@@ -75,6 +75,14 @@ const (
 	Canto
 	// ZOC は相手軍の隣接マスへの進入費を増やす（DES-BTL-11）。
 	ZOC
+	// LongThrow は爆弾の投げられる距離を伸ばす（DES-NG-30）。
+	LongThrow
+	// Teamwork は隣の味方と連携し、武器の与ダメージと被ダメージを補正する（DES-NG-30）。
+	Teamwork
+	// ReachOut は剛力薬と粘着瓶の届く距離を伸ばす（DES-NG-30）。
+	ReachOut
+	// HitAndRun は攻撃のあとだけ再移動できる（DES-NG-30）。
+	HitAndRun
 )
 
 // AI は敵の動き方（DES-BTL-01、DES-AI-01）。
@@ -195,6 +203,8 @@ type Skill struct {
 	Avoid      int
 	Chance     int
 	Multiplier int
+	Power      int
+	Guard      int
 }
 
 // Growth は成長率（%）。レベルが上がったとき、能力ごとにこの値より小さい乱数を引けば 1 上がる（DES-GRW-02、DES-GRW-03）。

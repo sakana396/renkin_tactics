@@ -117,7 +117,7 @@ func TestPrepareHiResReview(t *testing.T) {
 		s.prepareMember = 0
 		v = s.prepareHiResView()
 		s.prepareCursor = v.Hand[3].Rect.Min.Add(image.Pt(5, 5)) // アオイの小さな爆弾（枠の下の名前は「小さな爆…」に切れる）
-		if got := texts(); len(got) < 2 || got[0] != "小さな爆弾" || got[1] != "道具　爆弾 ダメージ 8　範囲 1　投げる 4" {
+		if got := texts(); len(got) < 2 || got[0] != "小さな爆弾" || got[1] != "道具　爆弾 ダメージ 8　範囲 1　投げる 5" {
 			t.Fatal(got)
 		}
 		s.prepareCursor = v.Hand[0].Rect.Min.Add(image.Pt(5, 5)) // アオイのファイア（武器の枠）

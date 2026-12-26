@@ -58,7 +58,7 @@ func TestClassSkills(t *testing.T) {
 			[]string{`classes.toml: classes[6].skills[1]: 兵種のスキル "canto" が重なっています`}},
 		{"TC-FR-UNT-07-08 再移動の効果の種類が決まった値でない",
 			[]edit{replace("skills.toml", `effect = "canto"`, `effect = "gallop"`)},
-			[]string{`skills.toml: skills[4].effect: スキルの効果の種類 "gallop" は使えません（inspire・pavise・wrath・snipe・canto・zoc のどれか）`}},
+			[]string{`skills.toml: skills[4].effect: スキルの効果の種類 "gallop" は使えません（inspire・pavise・wrath・snipe・canto・zoc・long_throw・teamwork・reach_out・hit_and_run のどれか）`}},
 		{"TC-FR-UNT-07-08 兵種のスキルの型が文字列の列でない",
 			[]edit{replace("classes.toml", `skills = ["canto"]`, `skills = "canto"`)},
 			[]string{`classes.toml`}},

@@ -635,7 +635,7 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 			continue
 		}
 		for _, to := range sortedTiles(p.b.Reachable(i)) {
-			for _, center := range p.b.CellsWithin(to, stack.Item.ThrowRange) {
+			for _, center := range p.b.CellsWithin(to, p.b.BombThrowRange(i, stack.Item)) {
 				c := center
 				cmd := tactics.Command{Unit: i, To: to, Action: tactics.UseItem, Item: k, Blast: &c}
 				f, err := p.b.BlastForecast(cmd)

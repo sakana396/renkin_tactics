@@ -421,7 +421,7 @@ func TestFixtureUING09(t *testing.T) {
 			if l := infoTexts(c.Panel(pos(2, 1), true).View(c.metrics)); !slices.Contains(l, want) {
 				t.Errorf("情報欄に %q がない: %q", want, l)
 			}
-			if l := infoTexts(c.DetailView(c.Units()[0], SectionStats)); !slices.Contains(l, want) {
+			if l := infoTexts(c.DetailView(0, SectionStats)); !slices.Contains(l, want) {
 				t.Errorf("詳しい画面に %q がない: %q", want, l)
 			}
 		}

@@ -11,7 +11,7 @@ package tactics
 // 行動のあと、戦闘が続いていて、生きている自軍が全員行動済みなら、敵軍の番と次の自軍の番の始めまでを進める（DES-BTL-02）。
 // 返す出来事は、その間に起きたことすべて（DES-EVT-01）。
 //
-// 再移動のスキルを持つユニットが攻撃・回復・道具のあとに残りの移動力を持てば、再移動を待つ（PendingCanto）。
+// 再移動は攻撃・回復・道具、一撃離脱は攻撃のあと、移動力が残っていれば再移動を待つ（DES-NG-30）。
 // 待っている間は敵軍の番へ進まず、CantoMove・CantoEnd と巻き戻しだけを受け付ける（DES-BTL-10）。
 func (b *Battle) Act(cmd Command) ([]Event, error) {
 	if cmd.Action == CantoMove || cmd.Action == CantoEnd {

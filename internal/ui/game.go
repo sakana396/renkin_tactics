@@ -414,7 +414,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.ctrl.detailOpen {
 		units := g.ctrl.Units()
 		if g.ctrl.detailUnit >= 0 && g.ctrl.detailUnit < len(units) {
-			g.drawUnitDetailView(screen, g.ctrl.DetailView(units[g.ctrl.detailUnit], g.ctrl.detailSection))
+			g.drawUnitDetailView(screen, g.ctrl.DetailView(g.ctrl.detailUnit, g.ctrl.detailSection))
 		}
 	}
 }

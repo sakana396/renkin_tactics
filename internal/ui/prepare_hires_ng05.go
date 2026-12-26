@@ -486,7 +486,7 @@ func (s *SceneController) hrCenter(v *PrepareHiResView, box hrBoxFn, txt hrTxtFn
 		txt(g.value, hrRight(g.value, 1, x+100), y, 1, hrText)
 		v.Bars = append(v.Bars, hrBar{Frame: image.Rect(x, y+22, x+100, y+30), Fill: g.fill, Color: g.color})
 	}
-	// スキル: 名前の行と、説明（1 つ 1 行、3 行まで）。
+	// スキル: 名前の行と、説明（3 行まで）。
 	skills := unitSkills(u)
 	txt("スキル", 380, 618, 1, hrDim)
 	if len(skills) == 0 {
@@ -497,11 +497,14 @@ func (s *SceneController) hrCenter(v *PrepareHiResView, box hrBoxFn, txt hrTxtFn
 			names[i] = sk.Name
 		}
 		txt(fitText(strings.Join(names, "、"), 704-440), 440, 618, 1, skillColorNRGBA)
-		for i, sk := range skills {
-			if i >= 3 {
-				break
+		row := 0
+		for _, sk := range skills {
+			for _, line := range skillDescriptionLines(sk, "", 324) {
+				if row < 3 {
+					txt(fitText(line, 324), 380, 636+row*16, 1, hrText)
+					row++
+				}
 			}
-			txt(fitText(skillDescription(sk), 324), 380, 636+i*16, 1, hrText)
 		}
 	}
 	// 仕掛けの適性があるときは、武器の 2 行を少し詰めて下に 1 行足す（DES-NG-28）。
@@ -584,7 +587,7 @@ func (s *SceneController) hrDetailItem(v *PrepareHiResView) (it prepareItem, sel
 		if h.Weapon >= 0 {
 			return prepareItem{ok: true, weapon: true, id: m.Weapons[h.Weapon]}, false, true
 		}
-		return prepareItem{ok: true, id: h.Item}, false, true
+		return prepareItem{ok: true, id: h.Item, held: true}, false, true
 	}
 	for _, r := range v.Stock {
 		if pt.In(r.Rect) {
@@ -613,7 +616,7 @@ func (s *SceneController) hrItemDetail(it prepareItem, selected bool, txt hrTxtF
 		stats = strings.TrimPrefix(weaponDetail(w), w.Name+"　")
 	} else {
 		d, _ := s.cfg.Catalog.Item(it.id)
-		name, stats = d.Name, itemDetailText(d)
+		name, stats = d.Name, s.prepareItemEffect(it, d)
 	}
 	head, c := name, hrText
 	if selected {

@@ -353,9 +353,13 @@ func twoTierInfo(m Metrics, units []tactics.Unit, upper, selected int, terrain *
 		if len(skills) == 0 {
 			v.text(m.summaryX, y+lineHeight, "スキル なし", StylePlain)
 		}
-		for i, sk := range skills {
-			if row := y + (i+1)*lineHeight; row+lineHeight <= summaryTerrainY {
-				v.text(m.summaryX, row, fitRewind(sk.Name+"　"+skillDescription(sk), summaryWide), StyleSkill)
+		row := y + lineHeight
+		for _, sk := range skills {
+			for _, line := range skillDescriptionLines(sk, sk.Name+"　", summaryWide) {
+				if row+lineHeight <= summaryTerrainY {
+					v.text(m.summaryX, row, fitRewind(line, summaryWide), StyleSkill)
+					row += lineHeight
+				}
 			}
 		}
 	}
