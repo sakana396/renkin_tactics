@@ -139,6 +139,9 @@ func smartPlay(b *tactics.Battle, ids []string, plan autoPlan, f smartFeatures, 
 		}
 	}
 	res := autoResult{Result: b.Result, Turns: b.Turn, Deaths: p.deaths, Rewinds: p.rewinds, BombUses: p.bombUses, BombKills: p.bombKills}
+	for _, n := range p.lordFell {
+		res.LordFell += n
+	}
 	for _, u := range b.Units() {
 		if !u.Alive {
 			if u.Side == tactics.Player {

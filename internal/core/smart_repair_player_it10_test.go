@@ -236,4 +236,70 @@ func TestSmartRepairPlayer(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("TC-DES-NG-23-54 攻撃のマスも、直している主人公を守るマスから選ぶ", func(t *testing.T) {
+		// 装置 (9,0) に隣り合うのは (8,0) だけ。兵（守備 99 で傷付かない）は的 (7,0) を (6,0)・(7,1)・(8,0) から同じ得で攻撃できる。
+		// 左の強い敵は、(8,0) が空いていれば下の道を通って主人公を狙える。
+		floor, wall := tactics.Terrain{Name: "石畳", Cost: 1}, tactics.Terrain{Name: "壁"}
+		post := tactics.Pos{X: 9}
+		board := func() *tactics.Battle {
+			m := [][]tactics.Terrain{make([]tactics.Terrain, 11), make([]tactics.Terrain, 11)}
+			for x := range m[0] {
+				m[0][x], m[1][x] = floor, floor
+			}
+			m[0][10], m[1][9], m[1][10] = wall, wall, wall
+			sword := tactics.Weapon{Type: tactics.Sword, Might: 10, Hit: 200, MinRange: 1, MaxRange: 1}
+			target := repairEnemy(7, 60, 1, 1, tactics.Hold)
+			target.Stats.Mov = 0
+			strong := repairEnemy(2, 60, 40, 1, tactics.Charge)
+			strong.Stats.Mov = 9
+			boss := repairEnemy(0, 99, 1, 1, tactics.Hold)
+			boss.Boss, boss.Stats.Mov, boss.Pos = true, 0, tactics.Pos{X: 0, Y: 1}
+			b, _, err := tactics.New(tactics.Setup{
+				Terrain: m, Units: []tactics.UnitSetup{
+					{Name: "主人公", Side: tactics.Player, Lord: true, Stats: tactics.Stats{HP: 30, Spd: 5}, Weapon: sword, Pos: post, Aptitude: tactics.Aptitude{Repair: true}},
+					{Name: "兵", Side: tactics.Player, Stats: tactics.Stats{HP: 60, Mov: 2, Spd: 5, Def: 99}, Weapon: sword, Pos: tactics.Pos{X: 7, Y: 1}},
+					target, strong, boss},
+				Fixtures: []tactics.FixtureSetup{{ID: "gate", Kind: tactics.BrokenDevice, Turns: 2, Pos: post, Opens: []tactics.FixtureOpen{{Pos: tactics.Pos{X: 10}, Terrain: floor}}}},
+			}, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := b.Act(tactics.Command{Unit: 0, To: post, Action: tactics.Operate}); err != nil {
+				t.Fatal(err)
+			}
+			return b
+		}
+		for _, guard := range []bool{true, false} {
+			p := direct(board(), autoPlan{Order: ids})
+			p.f.Guard = guard
+			o := p.attackOption(1)
+			if o == nil || o.cmd.Target != 2 {
+				t.Fatalf("工夫 %v: 的への攻撃がない: %+v", guard, o)
+			}
+			if block := (tactics.Pos{X: 8}); (o.cmd.To == block) != guard {
+				t.Errorf("工夫 %v: 攻撃のマス %v", guard, o.cmd.To)
+			}
+		}
+	})
+
+	t.Run("TC-DES-NG-23-55 直している主人公が倒れて巻き戻すたびに、その番の守りを重く見る", func(t *testing.T) {
+		b := repairBoard(t, 6, repairEnemy(6, 20, 5, 1, tactics.Charge))
+		p := direct(b, plan(fixtureStep{}))
+		// 兵が (0) に残ると、剣 1 体の 5 ダメージを受ける見込み。倒れる確率は 0 なので、重みは 3×5＝15 に、1 回ごとに 2 倍ぶんを足す。
+		for _, tc := range []struct {
+			fell int
+			want float64
+		}{{0, 15}, {1, 45}, {2, 75}} {
+			p.lordFell[b.Turn], p.lordFell[b.Turn+1] = tc.fell, 9
+			if got := p.guardCost(1, tactics.Pos{X: 0}, -1); math.Abs(got-tc.want) > 1e-9 {
+				t.Errorf("%d 回倒れたあとの重み %.1f（%.1f のはず）", tc.fell, got, tc.want)
+			}
+		}
+		// 5 回かかる装置。兵は動けず、毎番 12 を受ける。次の番の危険は上限内（12）なので直し始めるが、HP30 は 3 回目で尽きる。
+		b = repairBoardTurns(t, 5, 0, repairEnemy(8, 60, 12, 1, tactics.Charge))
+		if r := smartPlay(b, ids, plan(fixtureStep{}), features(true), 10); r.Rewinds == 0 || r.LordFell == 0 {
+			t.Errorf("巻き戻し %d 回、直している主人公が倒れて巻き戻した回数 %d", r.Rewinds, r.LordFell)
+		}
+	})
 }

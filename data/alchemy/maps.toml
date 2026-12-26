@@ -1549,15 +1549,14 @@ group = "hill_east"
 x = 18
 y = 6
 
-# 西の本隊（12 体）。自軍が装置の前の広場で動くと動き出す。西の坂道を下り、南の荷道を 2 列で上ってくる。大きな爆弾の 1 発で大きく減らせる
+# 西の本隊（12 体）。初めから向かう。西の坂道を下り、南の荷道を 2 列で上ってくるので、着くのは 5〜6 ターン目。大きな爆弾の 1 発で大きく減らせる
 [[maps.enemies]]
 name = "公国の剣士"
 class = "swordsman"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 1
 y = 1
 
@@ -1567,8 +1566,7 @@ class = "swordsman"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 2
 y = 1
 
@@ -1577,8 +1575,7 @@ name = "公国の若い兵"
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 1
 y = 2
 
@@ -1588,8 +1585,7 @@ class = "swordsman"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 2
 y = 2
 
@@ -1599,8 +1595,7 @@ class = "bandit"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 1
 y = 3
 
@@ -1610,8 +1605,7 @@ class = "bandit"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 2
 y = 3
 
@@ -1620,8 +1614,7 @@ name = "公国の魔道士"
 class = "mage"
 weapon = "fire"
 level = 3
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 1
 y = 4
 
@@ -1630,8 +1623,7 @@ name = "公国の重装砕き"
 class = "spearman"
 weapon = "armor_breaker"
 level = 3
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 2
 y = 4
 
@@ -1641,8 +1633,7 @@ class = "bandit"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 1
 y = 5
 
@@ -1652,8 +1643,7 @@ class = "swordsman"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 2
 y = 5
 
@@ -1663,8 +1653,7 @@ class = "bandit"
 weapon = "iron_sword"
 level = 3
 bonus = { str = 1, skl = 1 }
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 1
 y = 6
 
@@ -1673,8 +1662,7 @@ name = "公国の若い兵"
 class = "rabble"
 weapon = "crude_sword"
 level = 1
-ai = "hold"
-group = "hill_west"
+ai = "charge"
 x = 2
 y = 6
 
@@ -1793,14 +1781,6 @@ level = 3
 ai = "charge"
 x = 18
 y = 1
-
-# 自軍が装置の前の広場（枠を含む）に移動して着くと、西の本隊が動き出す
-[[maps.events]]
-id = "plaza_entered"
-trigger = "player_entered"
-area = { min_x = 8, min_y = 9, max_x = 11, max_y = 13 }
-effect = "charge_group"
-group = "hill_west"
 
 # 自軍が装置のマスに立つと（主人公でなくても）、東の隊が動き出す
 [[maps.events]]

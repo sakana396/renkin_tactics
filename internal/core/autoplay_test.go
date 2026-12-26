@@ -47,6 +47,8 @@ type autoResult struct {
 	// Rewinds は巻き戻した回数（賢い打ち手だけが使う。#158）。
 	Rewinds             int
 	BombUses, BombKills int
+	// LordFell は、装置を直している主人公が倒れて巻き戻した回数（賢い打ち手の工夫 Guard。#255）。
+	LordFell int
 }
 
 // autoLog は試し遊びの記録の出し先（調べるときだけ設定する）。

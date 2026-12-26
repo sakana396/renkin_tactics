@@ -14,7 +14,7 @@ import (
 // 配置と章の定義の照合は TC-DES-NG-06-29（alchemy_placement_test.go）にある。
 
 // ch05Plan は 5 章の測定の作戦。装置の前の広場 (10, 11) に集まり、守りを置けた番に直し始め、
-// 門が開いても向かってくる敵を迎え撃ってから、(9, 7) → 隊長の (9, 2) へ進む（制作記録 4.1 節）。
+// 門が開いても向かってくる敵を迎え撃ってから、(9, 7) → 隊長の (9, 2) へ進む（制作記録 3.1 節）。
 func ch05Plan() autoPlan {
 	return autoPlan{
 		Order:    []string{"dain", "tori", "nazira", "nemu", "aoi", "haru"},
@@ -78,7 +78,7 @@ func TestAlchemyCh05(t *testing.T) {
 		t.Fatal("5 章のマップがない")
 	}
 	device := tactics.Pos{X: 8, Y: 9}
-	west := func(u tactics.Unit) bool { return u.Side == tactics.Enemy && u.Group == "hill_west" }
+	west := func(u tactics.Unit) bool { return u.Side == tactics.Enemy && u.Pos.X <= 2 }
 	east := func(u tactics.Unit) bool { return u.Side == tactics.Enemy && u.Group == "hill_east" }
 	count := func(b *tactics.Battle, group func(tactics.Unit) bool, ai tactics.AI) (n int) {
 		for _, u := range b.Units() {
@@ -204,11 +204,35 @@ func TestAlchemyCh05(t *testing.T) {
 		}
 	})
 
-	t.Run("TC-DES-NG-06-33 広場で動くと西の本隊だけ、装置のマスに立つと東の隊も動き出す。主人公でなくても働く", func(t *testing.T) {
+	t.Run("TC-DES-NG-06-33 西の本隊と東の先頭は初めから向かい、装置のマスに立つと東の隊も動き出す。主人公でなくても働く", func(t *testing.T) {
 		s, ids := ch05Start(t, cat, 1, "")
 		b := s.Battle
-		if count(b, west, tactics.Hold) != 12 || count(b, east, tactics.Hold) != 4 {
-			t.Fatalf("初めに待つ西 %d・東 %d", count(b, west, tactics.Hold), count(b, east, tactics.Hold))
+		if len(m.Events) != 1 {
+			t.Errorf("きっかけは装置の 1 つだけのはず: %d", len(m.Events))
+		}
+		if count(b, west, tactics.Charge) != 12 || count(b, east, tactics.Hold) != 4 {
+			t.Fatalf("初めに向かう西 %d・待つ東 %d", count(b, west, tactics.Charge), count(b, east, tactics.Hold))
+		}
+		// 自軍がだれも動かずに番を終えても、西の本隊 12 体は坂道を下り始める。
+		var from []tactics.Pos
+		for _, u := range b.Units() {
+			from = append(from, u.Pos)
+		}
+		if _, err := b.EndPhase(); err != nil {
+			t.Fatal(err)
+		}
+		moved, down := 0, 0
+		for i, p := range from {
+			if u := b.Units()[i]; u.Side == tactics.Enemy && p.X <= 2 {
+				if u.Pos != p {
+					moved++
+				}
+				down += u.Pos.Y - p.Y
+			}
+		}
+		// 移動 5 で、最後尾の 2 体 (1,1)・(2,1) だけは、先に並ぶ兵で行ける先がすべて埋まっていて動けない。
+		if moved != 10 || down <= 0 {
+			t.Errorf("動いた西の本隊 %d 体、南へ計 %d マス", moved, down)
 		}
 		move := func(id string, x, y int) {
 			t.Helper()
@@ -216,14 +240,10 @@ func TestAlchemyCh05(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		// 広場の外（東の道）へ動いても、どちらも動き出さない。
-		move("tori", 13, 11)
-		if count(b, west, tactics.Charge) != 0 || count(b, east, tactics.Charge) != 0 {
-			t.Error("広場の外へ動いただけで動き出した")
-		}
+		// 装置のほかのマスへ動いても、東の隊は待ったまま。
 		move("dain", 9, 10)
-		if count(b, west, tactics.Charge) != 12 || count(b, east, tactics.Charge) != 0 {
-			t.Errorf("広場で動いたあと、西 %d・東 %d", count(b, west, tactics.Charge), count(b, east, tactics.Charge))
+		if count(b, east, tactics.Hold) != 4 {
+			t.Error("装置に立つ前に東の隊が動き出した")
 		}
 		move("nazira", device.X, device.Y)
 		if count(b, east, tactics.Charge) != 4 {
