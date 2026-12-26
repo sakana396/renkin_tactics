@@ -80,31 +80,39 @@ func TestIT09Measure(t *testing.T) {
 	}
 }
 
-// TestIT09MeasureCh01 は手直し後の 1 章を、道具なし（TC-DES-NG-23-03 の条件）と爆弾あり（TC-DES-NG-23-09 の条件）で 20 seed ずつ測る（TC-DES-NG-23-18、DES-NG-23）。
-// seed ごとのサブテストは並列に流す。RENKIN_IT09_SCENES を指定すると、爆弾の場面を順に出す（並列にしない）。
+// TestIT09MeasureCh01 は手直し後の 1 章を測る（TC-DES-NG-23-18、DES-NG-23）。
 func TestIT09MeasureCh01(t *testing.T) {
-	if os.Getenv("RENKIN_IT09_MEASURE") == "" {
-		t.Skip("RENKIN_IT09_MEASURE を指定して実行")
-	}
-	measureIT09Chapter(t, "TC-DES-NG-23-18", "ch01", it09MeasurePlan([]tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}), 1, 20)
+	judgeIT09Chapter(t, "TC-DES-NG-23-18", "ch01", it09MeasurePlan([]tactics.Pos{{X: 8, Y: 12}, {X: 8, Y: 8}, {X: 8, Y: 5}}))
 }
 
-// TestIT09MeasureCh02 は手直し後の 2 章で seed 1〜20 の基準を判定し、指定があれば seed 21〜60 も測る（TC-DES-NG-23-19、DES-NG-23）。
+// TestIT09MeasureCh02 は手直し後の 2 章を測る（TC-DES-NG-23-19、DES-NG-23）。
 func TestIT09MeasureCh02(t *testing.T) {
+	judgeIT09Chapter(t, "TC-DES-NG-23-19", "ch02", it09ChapterTwoPlan())
+}
+
+// TestIT09MeasureCh03 は手直し後の 3 章を測る（TC-DES-NG-23-20、DES-NG-23）。
+func TestIT09MeasureCh03(t *testing.T) {
+	judgeIT09Chapter(t, "TC-DES-NG-23-20", "ch03", it09MeasurePlan([]tactics.Pos{{X: 8, Y: 10}, {X: 8, Y: 6}, {X: 8, Y: 3}}))
+}
+
+// judgeIT09Chapter は seed 1〜20 を測り、道具なし 5 勝以下・爆弾あり 15 勝以上を外れたら失敗させる（DES-NG-23）。
+// RENKIN_IT09_SEEDS（例 "21-60"）で seed の範囲を替えたときは参考の測定で、合否を判定しない。
+func judgeIT09Chapter(t *testing.T, id, chapter string, plan autoPlan) {
+	t.Helper()
 	if os.Getenv("RENKIN_IT09_MEASURE") != "1" {
 		t.Skip("RENKIN_IT09_MEASURE=1 を指定して実行")
 	}
-	plan := it09ChapterTwoPlan()
-	t.Run("基準", func(t *testing.T) {
-		wins := measureIT09Chapter(t, "TC-DES-NG-23-19", "ch02", plan, 1, 20)
-		if wins[0] > 5 || wins[1] < 15 {
-			t.Errorf("道具なし %d/20、爆弾あり %d/20（基準は 5 以下・15 以上）", wins[0], wins[1])
+	if v := os.Getenv("RENKIN_IT09_SEEDS"); v != "" {
+		var first, last uint64
+		if _, err := fmt.Sscanf(v, "%d-%d", &first, &last); err != nil || first < 1 || last < first {
+			t.Fatalf("RENKIN_IT09_SEEDS=%q", v)
 		}
-	})
-	if os.Getenv("RENKIN_IT09_REFERENCE") == "1" {
-		t.Run("参考値", func(t *testing.T) {
-			measureIT09Chapter(t, "TC-DES-NG-23-19", "ch02", plan, 21, 60)
-		})
+		measureIT09Chapter(t, id, chapter, plan, first, last)
+		return
+	}
+	wins := measureIT09Chapter(t, id, chapter, plan, 1, 20)
+	if wins[0] > 5 || wins[1] < 15 {
+		t.Errorf("道具なし %d/20、爆弾あり %d/20（基準は 5 以下・15 以上）", wins[0], wins[1])
 	}
 }
 
@@ -127,6 +135,8 @@ func it09MeasureFeatures(bomb bool) smartFeatures {
 	return f
 }
 
+// measureIT09Chapter は手直し後の章を、道具なし（TC-DES-NG-23-03 の条件）と爆弾あり（TC-DES-NG-23-09 の条件）で firstSeed〜lastSeed まで測り、勝ち数を返す（DES-NG-23）。
+// seed ごとのサブテストは並列に流す。RENKIN_IT09_SCENES を指定すると、爆弾の場面を順に出す（並列にしない）。
 func measureIT09Chapter(t *testing.T, id, chapter string, plan autoPlan, firstSeed, lastSeed uint64) [2]int {
 	t.Helper()
 	scenes := os.Getenv("RENKIN_IT09_SCENES") != ""
