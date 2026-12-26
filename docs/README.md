@@ -82,7 +82,7 @@
 | 横断 | 新作 1 章の手直しのレビュー | [REV-137](reviews/REV-137-it09-236-ch01.md) | #236 |
 | 横断 | 新作 2 章の手直しのレビュー | [REV-138](reviews/REV-138-it09-236-ch02.md) | #236 |
 | 横断 | 新作 3 章と 1〜3 章の統合のレビュー | [REV-142](reviews/REV-142-it09-236-ch03-integration.md) | #236。指摘への対応と、写しで試した測定 |
-| 試験 | 新作 NG08 の試験仕様 | [04_test/test-spec-ng08.md](04_test/test-spec-ng08.md) | #235 の測定、#239 の 4 章の測定と打ち手（REV-144 の指摘の試験を含む） |
+| 試験 | 新作 NG08 の試験仕様 | [04_test/test-spec-ng08.md](04_test/test-spec-ng08.md) | #235 の測定、#239 の 4 章の測定と打ち手（REV-144 の指摘の試験を含む）、#257 の粘着瓶・剛力薬を使う打ち手 |
 | 制作 | 反復 9 手直し前の測定 | [iterations/it09/measure-before.md](iterations/it09/measure-before.md) | #235、1〜3章 |
 | 制作 | 反復 9 ch01「水の止まった都」の手直しの制作記録 | [iterations/it09/map-ng-ch01.md](iterations/it09/map-ng-ch01.md) | v0.2（#236、1 章、REV-137。20 seed で道具なし 0 勝・爆弾あり 17 勝） |
 | 制作 | 反復 9 ch02「水路を守る者」の手直しの制作記録 | [iterations/it09/map-ng-ch02.md](iterations/it09/map-ng-ch02.md) | v0.3（#236、2 章、REV-138・142。20 seed で道具なし 5 勝・爆弾あり 15 勝、60 seed で 13・45） |
@@ -90,6 +90,7 @@
 | 制作 | 反復 9 ch03「水のゆく先」の手直しの制作記録 | [iterations/it09/map-ng-ch03.md](iterations/it09/map-ng-ch03.md) | v0.3（#236、3 章。seed 1〜60 で道具なし 6 勝・爆弾あり 50 勝） |
 | 制作 | 新作 4 章の制作記録 | [iterations/it09/map-ng-ch04.md](iterations/it09/map-ng-ch04.md) | v0.3（#239、測り直し）。v0.2（#239、REV-144）。v0.1（#239）。「灯の消えた家」の地図・仕掛け・敵・ナジラ・測定・物語 |
 | 計画 | 反復 10 計画書（IT10-PLAN） | [iterations/it10/plan.md](iterations/it10/plan.md) | v0.2（2026-12-26。REV-145。E-179 の委任による管理役の決定。反復 10 の終わりに報告）。新作の 5 章（壊れた装置を何ターンもかけて直し、その間を守る章） |
+| 制作 | 反復 10 粘着瓶・剛力薬を使う測定 | [iterations/it10/measure-items.md](iterations/it10/measure-items.md) | v0.1（案。#257。1〜4 章、seed 1〜60。爆弾に足しても勝ち数はほぼ変わらない） |
 | 試験 | 反復 8 の試遊の記録（IT08-PLAYTEST） | [iterations/it08/playtest.md](iterations/it08/playtest.md) | v0.1 案（開発者の承認待ち）。#214。2026-11-23 の試遊（main 95c3d86）と 11-24 の #227 の版の確認、行動の記録（1〜3 章）、E-153〜E-160、#214 の申し送りの確かめ |
 | 設計 | 設計書（反復 7） | [03_design/design-it07.md](03_design/design-it07.md) | v0.9（2026-12-27。#260、移動費の説明の兵種名と注意文。E-179 の委任による管理役の決定）。v0.8 承認（2026-11-28。#234、E-171、REV-133）。3.2 節に描く順と配置の Q の再利用を追記）。v0.7（3.4・3.8 節に E-127 を反映）。v0.6（3.1・3.3 節に E-126（番を終える確認の間の M・Z）を反映）。v0.5（3.2・3.5 節に E-124 を反映）。v0.4 承認（E-122）。未決事項は E-120・E-121 で決定。REV-091 を反映。画面・指揮官・重騎士の ZOC |
 | 設計 | ch09「ヴァルトの門」の制作記録（反復 5） | [iterations/it05/map-ch09.md](iterations/it05/map-ch09.md) | v0.2（#102、#104 で E-52 の強化。開発者の試遊は #105 で実施（6 章、TST-IT05 3.10 節）） |
