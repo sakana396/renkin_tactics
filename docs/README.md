@@ -34,11 +34,11 @@
 | 設計 | 新作 NG06 錬金アイテムの種類 | [03_design/design-ng06-items.md](03_design/design-ng06-items.md) | v0.3 承認（2026-11-24、#227。道具の説明欄）。v0.2 承認（2026-11-19。#212、E-151、REV-123）。v0.1 承認（2026-11-18、E-149・E-150、#211） |
 | 設計 | 新作 NG07 章の間の調合 | [03_design/design-ng07-crafting.md](03_design/design-ng07-crafting.md) | v0.1 承認（2026-11-19。#212、E-151、REV-123） |
 | 試験 | 新作 NG07 試験仕様 | [04_test/test-spec-ng07.md](04_test/test-spec-ng07.md) | v0.1。自動は実装済み（一部を含む）、手動は未実施 |
-| 試験 | テスト仕様書（新作 NG01: 錬金の爆弾と新作の定義データの口） | [04_test/test-spec-ng01.md](04_test/test-spec-ng01.md) | v0.9（#209）。TC-DES-NG-01〜06 は実装済み |
+| 試験 | テスト仕様書（新作 NG01: 錬金の爆弾と新作の定義データの口） | [04_test/test-spec-ng01.md](04_test/test-spec-ng01.md) | v0.11（#236、2 章、REV-138）。v0.9（#209）。TC-DES-NG-01〜06 は実装済み |
 | 試験 | テスト仕様書（新作 NG02: 画像の差し込み） | [04_test/test-spec-ng02.md](04_test/test-spec-ng02.md) | v0.6（#207）。自動は実装済み（高解像度の配置は #206）、実画面の確認は管理役の撮影で実施（人の目では #214） |
 | 試験 | テスト仕様書（新作 NG03: 音） | [04_test/test-spec-ng03.md](04_test/test-spec-ng03.md) | v0.6（#214）。自動は実装済み、耳での確認は手動・実施（E-153・E-159） |
 | 試験 | テスト仕様書（新作 NG04: 高解像度の表示） | [04_test/test-spec-ng04.md](04_test/test-spec-ng04.md) | v0.6（#207）。準備の全面表示に合わせて TC-DES-NG-10-12 を更新。v0.5（#206）、v0.4 承認（E-143、#203） |
-| 試験 | テスト仕様書（新作 NG05: 準備画面の作り直し） | [04_test/test-spec-ng05.md](04_test/test-spec-ng05.md) | v0.4（#207、E-148）。自動は実装済み、現行章の撮影を実施、窓の実操作は #214。v0.3 承認（E-143、#203） |
+| 試験 | テスト仕様書（新作 NG05: 準備画面の作り直し） | [04_test/test-spec-ng05.md](04_test/test-spec-ng05.md) | v0.5（#236、REV-138。敵の集計とボス行の表示）。v0.4（#207、E-148）。自動は実装済み、現行章の撮影を実施、窓の実操作は #214。v0.3 承認（E-143、#203） |
 | 試験 | 新作 NG06 試験仕様 | [04_test/test-spec-ng06.md](04_test/test-spec-ng06.md) | v0.1、自動・実装済み（Windows で実行）、手動未実施 |
 | 試験 | テスト仕様書（反復 8） | [04_test/test-spec-it08.md](04_test/test-spec-it08.md) | v0.3（#227。2.3 節 Q の危険範囲）。v0.2（#210。画像生成の道具と実施結果、#213。9 章の増援の案 B） |
 | 試験 | テスト仕様書（開発の道具） | [04_test/test-spec-tools.md](04_test/test-spec-tools.md) | ふしぎ錬金から引き継ぎ |
@@ -72,6 +72,8 @@
 | 試験 | 新作 NG09 の試験仕様 | [04_test/test-spec-ng09.md](04_test/test-spec-ng09.md) | v0.1（#237。TC-DES-NG-25〜28。実装・実施済み。28-19 はエージェントが撮影で確認し、開発者の目視はまだ） |
 | 試験 | 新作 NG08 の試験仕様 | [04_test/test-spec-ng08.md](04_test/test-spec-ng08.md) | #235 の測定 |
 | 制作 | 反復 9 手直し前の測定 | [iterations/it09/measure-before.md](iterations/it09/measure-before.md) | #235、1〜3章 |
+| 制作 | 反復 9 ch01「水の止まった都」の手直しの制作記録 | [iterations/it09/map-ng-ch01.md](iterations/it09/map-ng-ch01.md) | v0.1（#236、1 章。20 seed で道具なし 5 勝・爆弾あり 18 勝） |
+| 制作 | 反復 9 ch02「水路を守る者」の手直しの制作記録 | [iterations/it09/map-ng-ch02.md](iterations/it09/map-ng-ch02.md) | v0.2（#236、2 章、REV-138。20 seed で道具なし 5 勝・爆弾あり 15 勝） |
 | 計画 | 反復 9 計画書（IT09-PLAN） | [iterations/it09/plan.md](iterations/it09/plan.md) | v0.2 承認（E-164）。1〜3 章を道具が要る章に手直し、仲間の全員に固有スキル、4 章（軽歩兵、古代の装置で門を開く）、画面と絵の持ち越し（E-161・E-162） |
 | 試験 | 反復 8 の試遊の記録（IT08-PLAYTEST） | [iterations/it08/playtest.md](iterations/it08/playtest.md) | v0.1 案（開発者の承認待ち）。#214。2026-11-23 の試遊（main 95c3d86）と 11-24 の #227 の版の確認、行動の記録（1〜3 章）、E-153〜E-160、#214 の申し送りの確かめ |
 | 設計 | 設計書（反復 7） | [03_design/design-it07.md](03_design/design-it07.md) | v0.8 承認（2026-11-28。#234、E-171、REV-133）。3.2 節に描く順と配置の Q の再利用を追記）。v0.7（3.4・3.8 節に E-127 を反映）。v0.6（3.1・3.3 節に E-126（番を終える確認の間の M・Z）を反映）。v0.5（3.2・3.5 節に E-124 を反映）。v0.4 承認（E-122）。未決事項は E-120・E-121 で決定。REV-091 を反映。画面・指揮官・重騎士の ZOC |

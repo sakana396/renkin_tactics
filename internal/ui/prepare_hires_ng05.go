@@ -43,7 +43,7 @@ const (
 	hrStockTop  = 342
 	hrStockStep = 30
 	// hrEnemyRows は章の情報に出す敵の行の最大。
-	hrEnemyRows = 6
+	hrEnemyRows = 7
 )
 
 // 色（DES-NG05 2 章。方針書の暖色と水の色）。
@@ -718,21 +718,26 @@ func (s *SceneController) hrChapter(v *PrepareHiResView, info ChapterInfo, box h
 	if info.Reinforce {
 		txt("増援あり", hrRight("増援あり", 1, 1052), 484, 1, hrBad)
 	}
-	rows := append(append([]EnemyGroup{}, info.Groups...), info.Bosses...)
-	if len(rows) > hrEnemyRows {
-		more := len(rows) - (hrEnemyRows - 1)
-		rows = append(rows[:hrEnemyRows-1], EnemyGroup{Name: fmt.Sprintf("ほか %d 種", more)})
+	// ボスの行を確保し、収まらない通常の兵種だけをまとめる（DES-NG-11）。
+	visibleGroups := len(info.Groups)
+	if visibleGroups+len(info.Bosses) > hrEnemyRows {
+		visibleGroups = hrEnemyRows - len(info.Bosses) - 1
+	}
+	rows := append([]EnemyGroup{}, info.Groups[:visibleGroups]...)
+	rows = append(rows, info.Bosses...)
+	if more := len(info.Groups) - visibleGroups; more > 0 {
+		rows = append(rows, EnemyGroup{Name: fmt.Sprintf("ほか %d 種", more)})
 	}
 	for k, g := range rows {
-		y := 506 + k*26
-		chip := image.Rect(756, y, 788, y+22)
+		y := 506 + k*23
+		chip := image.Rect(756, y, 788, y+20)
 		if g.Count > 0 {
 			box(chip, hrBoxChip)
 			c := "―"
 			if g.Weapon >= 0 {
 				c = weaponTypeName(g.Weapon)
 			}
-			txt(c, chip.Min.X+(chip.Dx()-textWidth(c))/2, y+3, 1, hrAmber)
+			txt(c, chip.Min.X+(chip.Dx()-textWidth(c))/2, y+2, 1, hrAmber)
 		}
 		name := g.Name
 		cnt := fmt.Sprintf("× %d", g.Count)
@@ -742,9 +747,9 @@ func (s *SceneController) hrChapter(v *PrepareHiResView, info ChapterInfo, box h
 		if g.Count == 0 {
 			cnt = ""
 		}
-		txt(fitText(name, 190), 800, y+3, 1, hrText)
+		txt(fitText(name, 190), 800, y+2, 1, hrText)
 		if cnt != "" {
-			txt(cnt, hrRight(cnt, 1, 1052), y+3, 1, hrText)
+			txt(cnt, hrRight(cnt, 1, 1052), y+2, 1, hrText)
 		}
 	}
 	txt("武器の相性（矢印の向きが有利）", 756, 668, 1, hrDim)

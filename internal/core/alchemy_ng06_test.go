@@ -130,8 +130,8 @@ func TestAlchemyData(t *testing.T) {
 		}
 	})
 
-	t.Run("TC-DES-NG-06-03 1 章は 18×18・ボス 1 体で、爆弾を試せる 3 か所（詰所・内門・小隊長の一団）がある", func(t *testing.T) {
-		// 期待値は制作記録 docs/iterations/it08/map-ng-ch01.md（#208）の 2〜4 章から手で数えた。
+	t.Run("TC-DES-NG-06-03 1 章は 18×18・ボス 1 体で、爆弾が効く 3 か所（西の一団・内門・小隊長の一団）がある", func(t *testing.T) {
+		// 期待値は制作記録 docs/iterations/it09/map-ng-ch01.md（#236）の 2 章から手で数えた（反復 8 の記録の詰所は、1 章の手直しでなくなった）。
 		m, ok := cat.Map("ch01")
 		if !ok || len(m.Rows) != 18 || len([]rune(m.Rows[0])) != 18 {
 			t.Fatal("マップの大きさ")
@@ -175,22 +175,15 @@ func TestAlchemyData(t *testing.T) {
 			}
 			return inside, killed, boss
 		}
-		// 西の詰所: 南岸 (3, 11) から、壁 (3, 9) と水路 (3, 10) の向こうへ投げる。
-		if terrain(tactics.Pos{X: 3, Y: 9}) != '#' || terrain(tactics.Pos{X: 3, Y: 10}) != '~' {
-			t.Fatal("詰所と南岸の間が壁と水路でない")
+		// 西の一団: 初めから寄ってくる 4 体（HP 12）。(4, 13) から (1, 13) へ大きな爆弾を投げると 4 体とも入って倒れる。
+		if in, k, _ := blast("bomb_large", tactics.Pos{X: 4, Y: 13}, tactics.Pos{X: 1, Y: 13}, 3); in != 4 || k != 4 {
+			t.Fatalf("西の一団へ大きな爆弾: 範囲 %d 体、倒れる %d 体（4 体・4 体のはず）", in, k)
 		}
-		shore := tactics.Pos{X: 3, Y: 11}
-		if in, k, _ := blast("bomb_large", shore, tactics.Pos{X: 3, Y: 8}, 3); in != 4 || k != 3 {
-			t.Fatalf("詰所へ大きな爆弾: 範囲 %d 体、倒れる %d 体（4 体・3 体のはず）", in, k)
-		}
-		if in, k, _ := blast("bomb_small", shore, tactics.Pos{X: 3, Y: 7}, 4); in != 4 || k != 0 {
-			t.Fatalf("詰所へ小さな爆弾: 範囲 %d 体、倒れる %d 体（4 体・0 体のはず）", in, k)
-		}
-		// 内門: (9, 5) から (9, 2) へ大きな爆弾を投げると、頭目と守りの 4 体が入る。頭目は 1 発では倒れない。
+		// 内門: (9, 5) から (9, 2) へ大きな爆弾を投げると、頭目と守りの 4 体、隅の弱い兵 (10, 1) の 6 体が入り、守りの 3 体と弱い兵が倒れる（#236 で弱い兵が入った）。頭目は 1 発では倒れない。
 		// 門のマス (9, 4) は爆心から 2 で範囲の中、(8, 4) は 3 で範囲の外（門に立つ味方を巻き込むかの判断）。
 		in, k, boss := blast("bomb_large", tactics.Pos{X: 9, Y: 5}, tactics.Pos{X: 9, Y: 2}, 3)
-		if in != 5 || k != 3 || !boss {
-			t.Fatalf("内門へ大きな爆弾: 範囲 %d 体、倒れる %d 体、ボス %v（5 体・3 体・ボスあり のはず）", in, k, boss)
+		if in != 6 || k != 4 || !boss {
+			t.Fatalf("内門へ大きな爆弾: 範囲 %d 体、倒れる %d 体、ボス %v（6 体・4 体・ボスあり のはず）", in, k, boss)
 		}
 		if terrain(tactics.Pos{X: 8, Y: 4}) != '.' || terrain(tactics.Pos{X: 9, Y: 4}) != '.' || terrain(tactics.Pos{X: 7, Y: 4}) != '#' || terrain(tactics.Pos{X: 10, Y: 4}) != '#' {
 			t.Fatal("内門が 2 マス幅（x = 8〜9）でない")
@@ -216,14 +209,18 @@ func TestAlchemyData(t *testing.T) {
 		if commanders != 1 || len(members) != 0 {
 			t.Fatalf("小隊長 %d 体、出来事のない一員 %v", commanders, members)
 		}
-		// 増援: 3 ターン目に出撃の枠の後ろから 3 体、内門の手前に入ると元栓の間から 3 体。
+		// 小隊長の一団へ: (11, 7) から (14, 7) へ大きな爆弾を投げる。小隊長と配下の 8 体、隣の魔道士（HP 12）の 10 体が入り、小隊長以外の 9 体が倒れる。
+		if in, k, _ := blast("bomb_large", tactics.Pos{X: 11, Y: 7}, tactics.Pos{X: 14, Y: 7}, 3); in != 10 || k != 9 {
+			t.Fatalf("小隊長の一団へ大きな爆弾: 範囲 %d 体、倒れる %d 体（10 体・9 体のはず）", in, k)
+		}
+		// 増援: 3 ターン目に出撃の枠の後ろから 4 体、内門の手前に入ると元栓の間から 3 体。
 		alarm := 0
 		for _, ev := range m.Events {
 			if ev.Effect == defs.EventReinforce {
 				alarm += len(ev.Enemies)
 			}
 		}
-		if len(m.Reinforcements) != 3 || m.Reinforcements[0].Turn != 3 || alarm != 3 {
+		if len(m.Reinforcements) != 4 || m.Reinforcements[0].Turn != 3 || alarm != 3 {
 			t.Fatalf("ターンの増援 %d 体、出来事の増援 %d 体", len(m.Reinforcements), alarm)
 		}
 	})
@@ -319,15 +316,33 @@ func TestAlchemyAutoplay(t *testing.T) {
 		}
 	}
 	t.Logf("1 章の勝利: %d/%d", wins["ch01"], reached["ch01"])
-	// 基準は 20 seed で 8 以上（#208 の実測 10 / 20）。仮の 1 章の基準 15 から下げた理由は制作記録 6.2 節。
-	t.Run("TC-DES-NG-06-05 1 章が、爆弾を使わない自動の試遊で勝てる（20 seed で 8 以上）", func(t *testing.T) {
-		if cleared < 8 {
-			t.Fatalf("1 章に勝った seed は %d / %d", cleared, seeds)
+	// 1 章は道具が要る章になった（#236）。爆弾を使わない既存の打ち手では 5 勝以下、爆弾を使う打ち手では勝てる seed がある。
+	t.Run("TC-DES-NG-06-05 1 章が、爆弾を使わない自動の試遊では 5 勝以下で、爆弾を使う試遊では勝てる（20 seed）", func(t *testing.T) {
+		if cleared > 5 {
+			t.Fatalf("1 章に爆弾なしで勝った seed は %d / %d（5 以下のはず）", cleared, seeds)
 		}
-		for _, id := range chapters {
-			if wins[id] == 0 {
-				t.Fatalf("%s で勝てる seed がない", id)
+		f := smartAll
+		f.Hold = false
+		f.Bait = true
+		f.HealItems = true
+		f.Bomb = true
+		bombWins := 0
+		for seed := uint64(1); seed <= seeds; seed++ {
+			c, err := core.NewCampaign(cat, core.Withdraw)
+			if err != nil {
+				t.Fatal(err)
 			}
+			s, ids, err := autoCampaignBattle(c, seed, 6)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := smartPlay(s.Battle, ids, autoPlan{Order: order, Routes: [][]tactics.Pos{routes["ch01"]}}, f, 40); r.Result == tactics.Won {
+				bombWins++
+				break
+			}
+		}
+		if bombWins == 0 {
+			t.Fatal("爆弾を使う試遊で勝てる seed がない")
 		}
 	})
 }

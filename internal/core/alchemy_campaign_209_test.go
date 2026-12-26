@@ -31,11 +31,27 @@ func TestAlchemyCampaign209(t *testing.T) {
 			if foundHaru != (i >= 1) {
 				t.Fatalf("%s のハル加入=%v", chapter, foundHaru)
 			}
+			if i == 1 {
+				// 1 章で使った大きな爆弾を、章の報酬で調合して持たせる。
+				if err := c.Craft("bomb_large"); err != nil {
+					t.Fatalf("2 章に向けた大きな爆弾の調合: %v", err)
+				}
+				if err := c.TakeItem(0, "bomb_large"); err != nil {
+					t.Fatalf("2 章に向けたアオイへの補充: %v", err)
+				}
+			}
 			s, ids, err := autoCampaignBattle(c, 2, 6)
 			if err != nil {
 				t.Fatal(err)
 			}
-			result := autoPlay(s.Battle, ids, autoPlan{Order: order, Routes: [][]tactics.Pos{routes[i]}}, 40)
+			plan := autoPlan{Order: order, Routes: [][]tactics.Pos{routes[i]}}
+			var result autoResult
+			if i == 2 {
+				result = autoPlay(s.Battle, ids, plan, 40)
+			} else {
+				// 1・2 章は道具が要る章（#236）。爆弾を使う打ち手（TC-DES-NG-23-09 の条件）で通す。
+				result = smartPlay(s.Battle, ids, plan, it09MeasureFeatures(true), 40)
+			}
 			if result.Result != tactics.Won {
 				t.Fatalf("%s: %v", chapter, result)
 			}
