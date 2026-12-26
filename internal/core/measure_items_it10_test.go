@@ -121,7 +121,8 @@ func TestIT10MeasureItems(t *testing.T) {
 					}
 				})
 				wins, timeouts, fallen, turns, rewinds, bombs := 0, 0, 0, 0, 0, 0
-				var snares, quiet, blocked, fell, tonics, hits, kills int
+				var snares, tonics, hits, kills int
+				ends := map[string]int{} // 粘着瓶の結果（snareResult）ごとの数。
 				var won strings.Builder
 				for k, r := range results {
 					mark := "L"
@@ -141,15 +142,7 @@ func TestIT10MeasureItems(t *testing.T) {
 					for _, u := range r.ItemUses {
 						if u.Effect == "snare" {
 							snares++
-							switch {
-							case u.Fell:
-								fell++
-							case !u.Attacked:
-								quiet++
-								if u.Free && !u.Fixed {
-									blocked++
-								}
-							}
+							ends[u.snareResult()]++
 						} else {
 							tonics++
 							hits += u.Hits
@@ -160,8 +153,8 @@ func TestIT10MeasureItems(t *testing.T) {
 						}
 					}
 				}
-				t.Logf("SUM %s %s seed%d-%d wins=%d timeouts=%d fallen=%d winturns=%.1f rewinds=%d bombs=%d snares=%d(効果中に撃破%d・攻撃せず%d・防いだ見込み%d) tonics=%d(命中%d・撃破%d) %s",
-					chapter, mode.name, first, last, wins, timeouts, fallen, float64(turns)/float64(max(1, wins)), rewinds, bombs, snares, fell, quiet, blocked, tonics, hits, kills, won.String())
+				t.Logf("SUM %s %s seed%d-%d wins=%d timeouts=%d fallen=%d winturns=%.1f rewinds=%d bombs=%d snares=%d(撃破%d・その場から攻撃%d・攻撃せず: 今のマスから届く%d／動ければ届く見積もり%d／届かない見積もり%d) tonics=%d(命中%d・撃破%d) %s",
+					chapter, mode.name, first, last, wins, timeouts, fallen, float64(turns)/float64(max(1, wins)), rewinds, bombs, snares, ends[snareFell], ends[snareHit], ends[snareIdle], ends[snareNear], ends[snareFar], tonics, hits, kills, won.String())
 			})
 		}
 	}

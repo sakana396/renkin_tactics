@@ -43,6 +43,7 @@ type itemUse struct {
 	// Attacked は粘着瓶の対象が効果のある間に自分から攻撃したか、Fell は効果のある間に倒れたか。
 	Attacked, Fell bool
 	// Free・Fixed は、敵の番の初めに、粘着瓶の対象の攻撃が届く自軍がいたか。Free は瓶がなかったとした移動力、Fixed は今のマスから。
+	// Free は近似（enemyReachOf）で、ほかの敵のいるマスにも止まれるとし、ZOC の追加の費用を数えないので、本体より広い。
 	// 届いても、待つ敵や集まるのを待つ敵は攻めないことがある。
 	Free, Fixed bool
 	// Next は、「続く」の得を見込んだ仲間が、同じ番に実際にした行動（見込みがなければ空。行動しなければ「なし」）。
@@ -63,17 +64,28 @@ func (u itemUse) String() string {
 	return fmt.Sprintf("T%d %s→%s%v %s（%s）: %s", u.Turn, u.User, u.Target, u.TargetPos, name, u.Why, result)
 }
 
-// snareResult は、粘着瓶の対象に起きたこと。「攻撃を防いだ見込み」は、瓶がなければ攻撃の届く自軍がいて、今のマスからは届かず、実際に攻撃しなかった場合。
+// 粘着瓶の対象に起きたことの分類（snareResult）。「見積もり」は近似の範囲（Free）で分けたもので、瓶が攻撃を防いだことまでは示さない。
+const (
+	snareFell = "効果中に撃破"
+	snareHit  = "その場から攻撃した"
+	snareIdle = "今のマスから届くが攻撃しなかった"
+	snareNear = "動ければ届く見積もりで、攻撃しなかった"
+	snareFar  = "動けても届かない見積もりで、攻撃しなかった"
+)
+
+// snareResult は、粘着瓶の対象に起きたことの分類。
 func (u itemUse) snareResult() string {
 	switch {
 	case u.Fell:
-		return "効果中に撃破"
+		return snareFell
 	case u.Attacked:
-		return "その場から攻撃した"
-	case u.Free && !u.Fixed:
-		return "攻撃を防いだ見込み"
+		return snareHit
+	case u.Fixed:
+		return snareIdle
+	case u.Free:
+		return snareNear
 	}
-	return "瓶がなくても攻撃は届かない"
+	return snareFar
 }
 
 // noteFollow は、道具の「続く」の得を見込んだ仲間の実際の行動を記録する（行動の前に呼ぶ）。

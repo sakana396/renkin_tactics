@@ -116,11 +116,28 @@ func TestSnareOption(t *testing.T) {
 				return
 			}
 			u := p.itemUses[0]
-			if u.Effect != "snare" || u.target != 2 || u.Attacked || u.snareResult() != "攻撃を防いだ見込み" || !p.b.Units()[1].Alive || p.b.Units()[2].Pos != enemy.Pos {
+			if u.Effect != "snare" || u.target != 2 || u.Attacked || u.snareResult() != snareNear || !p.b.Units()[1].Alive || p.b.Units()[2].Pos != enemy.Pos {
 				t.Errorf("記録 %+v、主人公の生存 %v、敵の位置 %v", u, p.b.Units()[1].Alive, p.b.Units()[2].Pos)
 			}
 		})
 	}
+
+	t.Run("TC-DES-NG-23-33 結果の分類", func(t *testing.T) {
+		for _, tc := range []struct {
+			u    itemUse
+			want string
+		}{
+			{itemUse{Fell: true, Attacked: true, Free: true}, snareFell},
+			{itemUse{Attacked: true, Free: true, Fixed: true}, snareHit},
+			{itemUse{Free: true, Fixed: true}, snareIdle},
+			{itemUse{Free: true}, snareNear},
+			{itemUse{}, snareFar},
+		} {
+			if got := tc.u.snareResult(); got != tc.want {
+				t.Errorf("%+v = %q、期待 %q", tc.u, got, tc.want)
+			}
+		}
+	})
 
 	// 続く: 仲間 (1,1)（移動 1）は、(2,1) へ出れば HP10 の獲物 (3,1) を 1 撃で倒せるが、そこは後ろの敵 (4,1)（移動 2・力 60）に
 	// 襲われるので、そのままでは攻撃しない。後ろの敵を止めれば出て倒せるので、使う人が先に止め、仲間が続いて倒す。
