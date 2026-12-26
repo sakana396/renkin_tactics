@@ -1,6 +1,10 @@
 package tactics
 
-import "testing"
+import (
+	"reflect"
+	"slices"
+	"testing"
+)
 
 var (
 	ngFloor  = Terrain{Name: "平地", Cost: 1}
@@ -261,8 +265,22 @@ func TestFixtureEnemyPathNG09(t *testing.T) {
 		if len(b.units) != 9 {
 			t.Fatalf("2 ターン目に増援が出た（%d）", len(b.units))
 		}
+		// 閉じたまま 3 ターン目まで進めた戦闘の予兆と、門を開いた戦闘の 3 ターン目の予兆は同じ。
+		closed := ngNew(t, s)
+		for range 2 {
+			if _, err := closed.EndPhase(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		hints := closed.BoardView().ReinforcementHints()
+		if closed.Turn != 3 || len(hints) == 0 {
+			t.Fatalf("増援のターンの予兆がない（%d ターン %v）", closed.Turn, hints)
+		}
 		ngOpen(t, b)
 		end()
+		if got := b.BoardView().ReinforcementHints(); b.Turn != 3 || !reflect.DeepEqual(got, hints) {
+			t.Errorf("門が開くと予兆が変わった %v → %v（%d ターン）", hints, got, b.Turn)
+		}
 		end()
 		if b.units[7].Pos.X >= 6 {
 			t.Errorf("開いた門を通らない %v", b.units[7].Pos)
@@ -272,6 +290,77 @@ func TestFixtureEnemyPathNG09(t *testing.T) {
 		}
 		if len(b.units) != 10 {
 			t.Errorf("3 ターン目の増援（%d）", len(b.units))
+		}
+	})
+	t.Run("TC-DES-NG-28-16 開いた門を一団が通る", func(t *testing.T) {
+		// 東の一団が、西にいる味方を追って門のマス（x = 6）に入るかを、閉じたままと開いたあとで比べる。
+		crossed := func(open bool) bool {
+			s := ngGroupSetup()
+			s.Units[0].Stats.HP, s.Units[6].Stats.HP = 999, 999
+			s.Units[6].Pos = Pos{5, 2}
+			// 門の先の味方に届く移動力にして、一団が動き出すようにする。
+			s.Units[4].Stats.Mov, s.Units[5].Stats.Mov = 6, 6
+			b := ngNew(t, s)
+			if open {
+				ngOpen(t, b)
+			}
+			for range 8 {
+				if b.Phase == Player && b.Result == Ongoing {
+					if _, err := b.EndPhase(); err != nil {
+						t.Fatal(err)
+					}
+				}
+				for _, i := range []int{4, 5} {
+					if u := b.units[i]; u.Alive && u.Pos.X <= 6 {
+						return true
+					}
+				}
+			}
+			return false
+		}
+		if crossed(false) {
+			t.Error("閉じた門を一団が通った")
+		}
+		if !crossed(true) {
+			t.Error("開いた門を一団が通らない")
+		}
+	})
+	t.Run("TC-DES-NG-28-16 門が開いても敵の上限は 39 体のまま", func(t *testing.T) {
+		s := ngGroupSetup()
+		for y := 0; y < 5; y++ {
+			for x := 7; x < 13; x++ {
+				p := Pos{x, y}
+				if len(s.Units)-2 < maxLiveEnemies && !slices.ContainsFunc(s.Units, func(u UnitSetup) bool { return u.Pos == p }) {
+					s.Units = append(s.Units, ngMelee("敵", Enemy, x, y, 0))
+				}
+			}
+		}
+		for x := 0; x < 6; x++ {
+			for _, y := range []int{0, 4} {
+				p := Pos{x, y}
+				enemies := 0
+				for _, u := range s.Units {
+					if u.Side == Enemy {
+						enemies++
+					}
+				}
+				if enemies < maxLiveEnemies && !slices.ContainsFunc(s.Units, func(u UnitSetup) bool { return u.Pos == p }) {
+					s.Units = append(s.Units, ngMelee("敵", Enemy, x, y, 0))
+				}
+			}
+		}
+		s.Reinforcements = []ReinforcementSetup{{Turn: 2, Unit: ngMelee("増援", Enemy, 8, 0, 0)}}
+		b := ngNew(t, s)
+		if n := b.liveEnemies(); n != maxLiveEnemies {
+			t.Fatalf("敵 %d 体", n)
+		}
+		n := len(b.units)
+		ngOpen(t, b)
+		if _, err := b.EndPhase(); err != nil {
+			t.Fatal(err)
+		}
+		if b.Turn != 2 || len(b.units) != n || b.liveEnemies() > maxLiveEnemies {
+			t.Errorf("ターン %d ユニット %d → %d 敵 %d", b.Turn, n, len(b.units), b.liveEnemies())
 		}
 	})
 }

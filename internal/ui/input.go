@@ -838,9 +838,19 @@ func (c *Controller) hoveredItem() int {
 // Selected では選んだ自軍の範囲を返す。赤は、移動できるマスから武器が届くマスのうち、移動できないマス。
 // Moved・Targeting・HealTargeting では、移動先から武器が届くマスを第二戻り値で返す。
 func (c *Controller) Overlay() (blue, red map[tactics.Pos]bool) {
+	// 修理中のユニットは「直す」しかできないので、攻撃の範囲を出さない（DES-NG-26、DES-NG-28）。
+	repairing := false
+	switch c.state {
+	case Selected, Moved:
+		repairing = c.battle.Units()[c.unit].Repairing
+	}
 	switch c.state {
 	case Selected:
-		return c.ranges(c.unit)
+		blue, red = c.ranges(c.unit)
+		if repairing {
+			red = nil
+		}
+		return blue, red
 	case Canto:
 		// 再移動で行けるマスだけを青で出す（DES-IT06 12.3 節）。
 		blue = map[tactics.Pos]bool{}
@@ -862,6 +872,9 @@ func (c *Controller) Overlay() (blue, red map[tactics.Pos]bool) {
 		}
 		return nil, red
 	case Moved, Targeting, HealTargeting, WeaponMenu, StaffMenu:
+		if repairing {
+			return nil, nil
+		}
 		// 相手を選んでいる間と一覧の上の行は、選んだ武器 1 本の射程、ほかは攻撃の武器を合わせた射程（DES-ITM-02）。
 		cells := c.battle.AttackRange(c.unit, c.dest)
 		w := c.weapon

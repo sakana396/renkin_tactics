@@ -71,6 +71,32 @@ func uiFixtureSetup(apt tactics.Aptitude, pos tactics.Pos, fixtures ...tactics.F
 
 func pos(x, y int) tactics.Pos { return tactics.Pos{X: x, Y: y} }
 
+// leftCell はマス p の中心を左クリックする（Game.leftClick の経路）。
+func leftCell(t *testing.T, c *Controller, p tactics.Pos) {
+	t.Helper()
+	sp := c.Camera().Screen(c.metrics, p)
+	navGame(c).leftClick(sp.X+c.metrics.Cell/2, sp.Y+c.metrics.Cell/2)
+}
+
+// leftMenu は行動の一覧の label のボタンの中心を左クリックする（Game.leftClick の経路）。
+func leftMenu(t *testing.T, c *Controller, label string) {
+	t.Helper()
+	labels := c.MenuLabels()
+	i := slices.Index(labels, label)
+	if i < 0 {
+		t.Fatalf("一覧 %v に %q がない", labels, label)
+	}
+	_, dest, _ := c.Selection()
+	r := c.Camera().MenuRectsFor(c.metrics, dest, labels)[i]
+	navGame(c).leftClick((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+}
+
+// battleInfo は、マス p にカーソルを置いたときの戦闘の右欄を返す。
+func battleInfo(c *Controller, p tactics.Pos) InfoView {
+	sp := c.Camera().Screen(c.metrics, p)
+	return c.BattleInfoView(sp.X+c.metrics.Cell/2, sp.Y+c.metrics.Cell/2)
+}
+
 // moveTo は主人公を選んで移動先 p を選ぶ。
 func moveTo(t *testing.T, c *Controller, p tactics.Pos) {
 	t.Helper()
@@ -129,17 +155,26 @@ func TestFixtureUING09(t *testing.T) {
 	// (1,1) に立つと、(1,0) の扉、(2,1) の宝箱、(1,2) の封じられた装置に届く。
 	three := []tactics.FixtureSetup{uiDoorFixture(1, 0), uiChestFixture(2, 1), uiDeviceFixture("dev", tactics.SealedDevice, 1, 2, 2, 0)}
 
-	t.Run("TC-DES-NG-28-01 一覧は攻撃・アイテム・起動・開ける・待機の順。開けるは 1 行", func(t *testing.T) {
+	t.Run("TC-DES-NG-28-01 一覧は攻撃・回復・アイテム・起動・開ける・待機の順。開けるは 1 行", func(t *testing.T) {
+		staff := tactics.Weapon{Name: "杖", Type: tactics.Staff, Heal: 10, Uses: 5, MaxUses: 5, MinRange: 1, MaxRange: 2}
 		setup := func() tactics.Setup {
 			s := uiFixtureSetup(uiScoutApt, pos(2, 0), three...)()
+			s.Units[0].Weapon, s.Units[0].Weapons = tactics.Weapon{}, []tactics.Weapon{testSword, staff}
+			s.Units[0].AllowedWeaponTypes = []tactics.WeaponType{tactics.Sword, tactics.Staff}
 			s.Units[0].Items = []tactics.ItemStack{{Item: testBomb, Count: 1}}
-			s.Units = append(s.Units, tactics.UnitSetup{Name: "敵", Side: tactics.Enemy, Level: 1, Stats: tactics.Stats{HP: 30}, Pos: pos(0, 1), Weapon: testAxe, AI: tactics.Hold})
+			s.Units[1].Pos = pos(0, 0)
+			s.Units = append(s.Units, tactics.UnitSetup{Name: "敵", Side: tactics.Enemy, Level: 1, Stats: tactics.Stats{HP: 30, Str: 8}, Pos: pos(0, 1), Weapon: testAxe, AI: tactics.Hold})
 			return s
 		}
 		c := newIdleWith(t, setup)
-		c.Click(pos(2, 0))
-		c.Click(pos(1, 1))
-		want := []string{"攻撃", "アイテム", "起動", "開ける", "待機"}
+		// 敵の番で味方が傷つく。
+		ng09EndTurn(t, c)
+		if u := c.battle.Units()[1]; u.HP >= u.Stats.HP {
+			t.Fatalf("味方が傷ついていない %d", u.HP)
+		}
+		leftCell(t, c, pos(2, 0))
+		leftCell(t, c, pos(1, 1))
+		want := []string{"攻撃", "回復", "アイテム", "起動", "開ける", "待機"}
 		if got := c.MenuLabels(); !slices.Equal(got, want) {
 			t.Fatalf("一覧 %v、%v のはず", got, want)
 		}
@@ -155,19 +190,20 @@ func TestFixtureUING09(t *testing.T) {
 		for _, n := range []int{2, 1} {
 			fs := []tactics.FixtureSetup{uiDoorFixture(1, 0), uiChestFixture(2, 1)}[:n]
 			c := newIdleWith(t, uiFixtureSetup(uiScoutApt, pos(0, 1), fs...))
-			moveTo(t, c, pos(1, 1))
-			menuClick(t, c, "開ける")
+			leftCell(t, c, pos(0, 1))
+			leftCell(t, c, pos(1, 1))
+			leftMenu(t, c, "開ける")
 			if c.State() != FixtureTargeting || len(c.FixtureFrames()) != n {
 				t.Fatalf("状態 %v 枠 %v", c.State(), c.FixtureFrames())
 			}
-			c.Click(pos(1, 0))
+			leftCell(t, c, pos(1, 0))
 			if p, ok := c.SelectedFixture(); !ok || p != pos(1, 0) || c.State() != FixtureTargeting || c.battle.Fixtures()[0].Done {
 				t.Fatalf("1 回目は選ぶだけ: %v %v %v", p, ok, c.State())
 			}
 			if got := c.OpenHighlight(); !slices.Equal(got, []tactics.Pos{pos(1, 0)}) {
 				t.Fatalf("開くマスの強調 %v", got)
 			}
-			c.Click(pos(1, 0))
+			leftCell(t, c, pos(1, 0))
 			if c.State() != Playing || !c.battle.Fixtures()[0].Done {
 				t.Fatalf("2 回目で確定: %v", c.State())
 			}
@@ -195,12 +231,22 @@ func TestFixtureUING09(t *testing.T) {
 
 	t.Run("TC-DES-NG-28-04 修理中の主人公は移動先を選ばず直すだけの一覧。取消しで Idle", func(t *testing.T) {
 		c := newIdleWith(t, uiFixtureSetup(uiLordApt, pos(1, 1), uiDeviceFixture("dev", tactics.BrokenDevice, 2, 1, 2, 3)))
-		repairOnce(t, c, pos(2, 1))
+		leftCell(t, c, pos(1, 1))
+		leftCell(t, c, pos(2, 1))
+		if _, red := c.Overlay(); len(red) == 0 {
+			t.Fatal("修理中でないときは攻撃の範囲が出る")
+		}
+		leftMenu(t, c, "直す")
+		leftCell(t, c, pos(2, 1))
+		leftCell(t, c, pos(2, 1))
 		playOut(c)
 		ng09EndTurn(t, c)
-		c.Click(pos(2, 1))
+		leftCell(t, c, pos(2, 1))
 		if c.State() != Moved || !slices.Equal(c.MenuLabels(), []string{"直す"}) {
 			t.Fatalf("状態 %v 一覧 %v", c.State(), c.MenuLabels())
+		}
+		if blue, red := c.Overlay(); len(blue) != 0 || len(red) != 0 {
+			t.Fatalf("修理中に範囲が出る %v %v", blue, red)
 		}
 		c.Cancel()
 		if c.State() != Idle {
@@ -332,7 +378,31 @@ func TestFixtureUING09(t *testing.T) {
 	t.Run("TC-DES-NG-28-08 地形の情報に仕掛けを出し、開くマスを強調する。宝箱の中身は出さない", func(t *testing.T) {
 		c := newIdleWith(t, uiFixtureSetup(uiLordApt, pos(1, 1),
 			uiDeviceFixture("dev", tactics.BrokenDevice, 2, 1, 2, 3), uiChestFixture(3, 3), uiDeviceFixture("sealed", tactics.SealedDevice, 3, 5, 4, 0)))
-		lines := func(p tactics.Pos) []string { return infoTexts(c.Panel(p, true).View(c.metrics)) }
+		lines := func(p tactics.Pos) []string { return infoTexts(battleInfo(c, p)) }
+		// 仕掛けの行は地形の行とは別に出し、ほかの文の行と重ならない。
+		terrainAndFixture := func(v InfoView) {
+			t.Helper()
+			var ys []int
+			for _, x := range v.Texts {
+				if strings.HasPrefix(x.Text, "地形: ") && !strings.Contains(x.Text, "回避") {
+					t.Errorf("地形の効果が消えた %q", x.Text)
+				}
+				if strings.HasPrefix(x.Text, "仕掛け:") {
+					ys = append(ys, x.Y)
+				}
+			}
+			for _, x := range v.Texts {
+				for _, y := range ys {
+					if !strings.HasPrefix(x.Text, "仕掛け:") && x.Y < y+lineHeight && y < x.Y+lineHeight {
+						t.Errorf("仕掛けの行と重なる %q", x.Text)
+					}
+				}
+			}
+			if len(ys) != 1 || !containsText(infoTexts(v), "回避") {
+				t.Errorf("行 %v %q", ys, infoTexts(v))
+			}
+		}
+		terrainAndFixture(battleInfo(c, pos(2, 1)))
 		if l := lines(pos(2, 1)); !slices.Contains(l, "仕掛け: 壊れた装置　修理 0/3") {
 			t.Errorf("未操作の装置 %q", l)
 		}
@@ -359,7 +429,7 @@ func TestFixtureUING09(t *testing.T) {
 		c2.Click(pos(2, 1))
 		c2.Click(pos(2, 1))
 		playOut(c2)
-		if l := infoTexts(c2.Panel(pos(2, 1), true).View(c2.metrics)); !slices.Contains(l, "仕掛け: 宝箱（操作済み）") {
+		if l := infoTexts(battleInfo(c2, pos(2, 1))); !slices.Contains(l, "仕掛け: 宝箱（操作済み）") {
 			t.Errorf("操作済み %q", l)
 		}
 	})
@@ -408,6 +478,20 @@ func TestFixtureUING09(t *testing.T) {
 		if containsText(hr(), "仕掛け:") {
 			t.Errorf("適性のない兵種に行がある: %q", hr())
 		}
+		// 軽歩兵の準備の画面。軽歩兵のキャラは #238 で足すので、試験用の名簿に足す。
+		sc := ng09ScoutScenes(t)
+		i := slices.IndexFunc(sc.campaign.Roster, func(m core.Member) bool { return m.Character == "ngscout" })
+		if i < 0 {
+			t.Fatalf("名簿に軽歩兵がない %+v", sc.campaign.Roster)
+		}
+		sc.prepareMember = i
+		var hrScout []string
+		for _, x := range sc.prepareHiResView().Texts {
+			hrScout = append(hrScout, x.Text)
+		}
+		if !slices.Contains(hrScout, scout) {
+			t.Errorf("軽歩兵の準備の画面 %q", hrScout)
+		}
 		class, ok := cat.Class("scout")
 		if !ok || !slices.Equal(class.Aptitudes, []string{defs.AptitudeUnlock, defs.AptitudeUnlockAdjacent}) {
 			t.Fatalf("軽歩兵の適性 %v", class.Aptitudes)
@@ -418,7 +502,7 @@ func TestFixtureUING09(t *testing.T) {
 		playOut(c)
 		both := func(want string) {
 			t.Helper()
-			if l := infoTexts(c.Panel(pos(2, 1), true).View(c.metrics)); !slices.Contains(l, want) {
+			if l := infoTexts(battleInfo(c, pos(2, 1))); !containsText(l, want) {
 				t.Errorf("情報欄に %q がない: %q", want, l)
 			}
 			if l := infoTexts(c.DetailView(c.Units()[0], SectionStats)); !slices.Contains(l, want) {
@@ -428,6 +512,11 @@ func TestFixtureUING09(t *testing.T) {
 		both("修理中 1/3（この番は直した）")
 		ng09EndTurn(t, c)
 		both("修理中 1/3（離れられない）")
+		// 選んだまま、ほかのユニットにカーソルを合わせても、下段に出る。
+		leftCell(t, c, pos(2, 1))
+		if l := infoTexts(battleInfo(c, pos(0, 7))); !containsText(l, "修理中 1/3（離れられない）") {
+			t.Errorf("下段に修理中の文がない %q", l)
+		}
 	})
 
 	t.Run("TC-DES-NG-28-10 選ぶと、移動先のどこかから届く仕掛けだけに枠が付く", func(t *testing.T) {
@@ -484,6 +573,13 @@ func TestFixtureUING09(t *testing.T) {
 			t.Helper()
 			if got := c.board().TerrainAt(gate).Cost > 0; got != open {
 				t.Fatalf("盤面の門 %v、%v のはず", got, open)
+			}
+			want := "地形: 閉じた門"
+			if open {
+				want = "地形: 開いた門"
+			}
+			if l := infoTexts(battleInfo(c, gate)); !containsText(l, want) {
+				t.Fatalf("右欄の地形 %q、%q のはず", l, want)
 			}
 			if got := len(c.Minimap().Fixtures) == 0; got != open {
 				t.Fatalf("ミニマップの点 %v", c.Minimap().Fixtures)
@@ -561,9 +657,16 @@ func TestFixtureUING09(t *testing.T) {
 		if ov, ok := s.DeployMapOverview(); !ok || len(ov.Fixtures) != 1 {
 			t.Fatalf("配置の全体図 %+v", ov.Fixtures)
 		}
-		s.deployCursor = v.Deploy.Board.Fixtures()[0].Pos
-		if v = s.View(); v.Info != nil && !containsText(infoTexts(*v.Info), "仕掛け: 宝箱") {
-			t.Fatalf("配置の情報 %q", infoTexts(*v.Info))
+		// 味方を選んで、右欄を必ず出してから確かめる。
+		s.deploySelected = 0
+		s.SetDeployCursor(cellCenterAt(s.metrics, s.deployCamera, v.Deploy.Board.Fixtures()[0].Pos))
+		v = s.View()
+		if v.Info == nil {
+			t.Fatal("配置の右欄がない")
+		}
+		l := infoTexts(*v.Info)
+		if !slices.Contains(l, "仕掛け: 宝箱") || !containsText(l, "回避") {
+			t.Fatalf("配置の情報 %q", l)
 		}
 	})
 
@@ -639,8 +742,14 @@ func TestFixtureUING09(t *testing.T) {
 	})
 }
 
-// ng09DeployScenes は、新作の 1 章のマップに宝箱を 1 つ足した目録で、配置の場面まで進める。
-func ng09DeployScenes(t *testing.T) *SceneController {
+// cellCenterAt はカメラ cam でのマス p の中心の画面の座標を返す。
+func cellCenterAt(m Metrics, cam Camera, p tactics.Pos) (int, int) {
+	sp := cam.Screen(m, p)
+	return sp.X + m.Cell/2, sp.Y + m.Cell/2
+}
+
+// ng09Scenes は、新作の定義の写しを edit で直した目録で、1 章の準備の場面まで進める。
+func ng09Scenes(t *testing.T, hires bool, edit func(fstest.MapFS)) *SceneController {
 	t.Helper()
 	m := fstest.MapFS{}
 	err := fs.WalkDir(data.Alchemy(), ".", func(p string, d fs.DirEntry, err error) error {
@@ -654,22 +763,50 @@ func ng09DeployScenes(t *testing.T) *SceneController {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(m["maps.toml"].Data)
-	// ch01 の定義の終わり（次の [[maps]] の前）に宝箱を足す。
-	start := strings.Index(src, `id = "ch01"`)
-	next := start + strings.Index(src[start:], "\n[[maps]]\n")
-	chest := "\n[[maps.fixtures]]\nid = \"box\"\nkind = \"chest\"\nx = 1\ny = 15\nitem = \"potion\"\n"
-	m["maps.toml"].Data = []byte(src[:next] + chest + src[next:])
+	edit(m)
 	cat, err := defload.Load(m)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := NewSceneController(Config{Catalog: cat, Store: &memoryStore{}, NextSeed: func() uint64 { return 7 }, StartChapter: "ch01"})
+	s := NewSceneController(Config{Catalog: cat, Store: &memoryStore{}, NextSeed: func() uint64 { return 7 }, HiRes: hires, StartChapter: "ch01"})
 	s.Choose(0)
 	s.Choose(0)
 	for i := 0; i < 200 && (s.Scene() == Story || s.Scene() == Joined); i++ {
 		s.Advance()
 	}
+	return s
+}
+
+// ng09Replace は写しの file の old を new に 1 か所だけ置き換える。
+func ng09Replace(t *testing.T, m fstest.MapFS, file, old, new string) {
+	t.Helper()
+	src := string(m[file].Data)
+	if !strings.Contains(src, old) {
+		t.Fatalf("%s に %q がない", file, old)
+	}
+	m[file].Data = []byte(strings.Replace(src, old, new, 1))
+}
+
+// ng09ScoutScenes は、初めの名簿に試験用の軽歩兵を足した高解像度の準備の場面を返す。
+func ng09ScoutScenes(t *testing.T) *SceneController {
+	t.Helper()
+	return ng09Scenes(t, true, func(m fstest.MapFS) {
+		ng09Replace(t, m, "characters.toml", "[[characters]]\nid = \"aoi\"", "[[characters]]\nid = \"ngscout\"\nname = \"軽\"\nclass = \"scout\"\nweapon = \"iron_sword\"\n\n[[characters]]\nid = \"aoi\"")
+		ng09Replace(t, m, "game.toml", `party = ["aoi", "dain", "tori", "nemu"]`, `party = ["aoi", "dain", "tori", "ngscout"]`)
+	})
+}
+
+// ng09DeployScenes は、新作の 1 章のマップに宝箱を 1 つ足した目録で、配置の場面まで進める。
+func ng09DeployScenes(t *testing.T) *SceneController {
+	t.Helper()
+	s := ng09Scenes(t, false, func(m fstest.MapFS) {
+		src := string(m["maps.toml"].Data)
+		// ch01 の定義の終わり（次の [[maps]] の前）に宝箱を足す。
+		start := strings.Index(src, `id = "ch01"`)
+		next := start + strings.Index(src[start:], "\n[[maps]]\n")
+		chest := "\n[[maps.fixtures]]\nid = \"box\"\nkind = \"chest\"\nx = 1\ny = 15\nitem = \"potion\"\n"
+		m["maps.toml"].Data = []byte(src[:next] + chest + src[next:])
+	})
 	s.enterDeploy()
 	return s
 }
