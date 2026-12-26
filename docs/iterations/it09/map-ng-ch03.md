@@ -2,7 +2,7 @@
 
 - 対象: Issue #236（3 章の部分）/ IT09 / FR-SYS-05・FR-ITM-05 / DES-NG-06（DES-NG01 6 章）、DES-NG-23・24（DES-NG08）
 - 版: 0.3（2026-12-26。#236 の 3 章。1・2 章は別の記録）。自動の試し遊びは実施、開発者の試遊と画面の確認は未実施
-- 入力: IT09-PLAN 7 章、DES-NG08 v0.4（承認 E-173。基準は DES-NG-23、敵の数値は DES-NG-24）、反復 8 の制作記録 [map-ng-ch03.md](../it08/map-ng-ch03.md)、手直し前の測定 [measure-before.md](measure-before.md)、1 章の制作記録 [map-ng-ch01.md](map-ng-ch01.md)
+- 入力: IT09-PLAN 7 章、DES-NG08 v0.5（基準は DES-NG-23、敵の数値は DES-NG-24）、反復 8 の制作記録 [map-ng-ch03.md](../it08/map-ng-ch03.md)、手直し前の測定 [measure-before.md](measure-before.md)、1 章の制作記録 [map-ng-ch01.md](map-ng-ch01.md)
 - 変えたデータ: `data/alchemy/maps.toml` の `ch03` の敵・増援だけ。地形・出撃の枠・勝利条件・章・物語・兵種・武器・アイテム・重装兵の数値は変えていない
 - 変えたテスト: `internal/core` の `measure_it09_test.go`（TC-DES-NG-23-20）、`alchemy_ch03_test.go`（TC-DES-NG-06-16・17）、`alchemy_campaign_209_test.go`（TC-DES-NG-06-18）、`internal/ui` の `prepare_hires_ng05_test.go`（TC-DES-NG-11-14）
 
@@ -56,7 +56,7 @@ Lv1・成長と剛力薬なしで、指揮官が浄水施設（守備 ＋2。魔
 
 ## 3. 測定（TC-DES-NG-23-20）
 
-基準（DES-NG-23）: 道具なし（TC-DES-NG-23-03 の条件）で 20 seed 中 5 勝以下、爆弾あり（TC-DES-NG-23-09 の条件）で 15 勝以上。調整の合格の条件には、同じ 20 回への合わせ込みを避けるため、seed 1〜60 の合計で道具なし 15 勝以下・爆弾あり 45 勝以上も加えた（管理役の決定）。条件は手直し前の測定と同じ（新規の名簿から 3 章を直接開始、離脱、最大 40 ターン、巻き戻しあり、行動順 ダイン・トーリ・ネム・アオイ・ハル、進路 (8,10) → (8,6) → (8,3)、Hold 無効・Bait・HealItems）。値は固有スキル（遠投・連携・届け上手）と、爆弾の点が同じなら近い爆心を選ぶ打ち手の直しを入れた土台（`it09/236-chapters`）のもの。テストは seed 1〜20 で基準を外れると失敗する。
+基準（DES-NG-23）: 道具なし（TC-DES-NG-23-03 の条件）で 20 seed 中 5 勝以下、爆弾あり（TC-DES-NG-23-09 の条件）で 15 勝以上。E-167 の合否の基準は seed 1〜20 のまま。追加の確認として、同じ 20 回への合わせ込みを避けるため、seed 1〜60 の合計で道具なし 15 勝以下・爆弾あり 45 勝以上も加えた（管理役の決定）。条件は手直し前の測定と同じ（新規の名簿から 3 章を直接開始、離脱、最大 40 ターン、巻き戻しあり、行動順 ダイン・トーリ・ネム・アオイ・ハル、進路 (8,10) → (8,6) → (8,3)、Hold 無効・Bait・HealItems）。値は固有スキル（遠投・連携・届け上手）と、爆弾の点が同じなら近い爆心を選ぶ打ち手の直しを入れた土台（`it09/236-chapters`）のもの。テストは seed 1〜20 で基準を外れると失敗する。
 
 実行: `RENKIN_IT09_MEASURE=1 go test ./internal/core -timeout 60m -run '^TestIT09MeasureCh03$' -v -count=1`。場面は `RENKIN_IT09_SCENES=1`、ほかの seed は `RENKIN_IT09_SEEDS=21-60`（合否を判定しない）。
 
