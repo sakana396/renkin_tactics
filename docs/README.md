@@ -50,6 +50,7 @@
 | 横断 | 危険範囲の描画の計測のレビュー | [REV-146](reviews/REV-146-it10-256-draw-measure.md) | #256。指摘と対応 |
 | 横断 | 配置・結果の画面の文の重なりと兵種名のレビュー | [REV-147](reviews/REV-147-it10-260-ui-overlap.md) | #260。指摘と対応 |
 | 横断 | 5 章の背景のレビュー | [REV-148](reviews/REV-148-it10-261-ch05-art.md) | #261。指摘と対応 |
+| 横断 | 起動の試験でエラーの窓を出さない直しのレビュー | [REV-151](reviews/REV-151-it10-266-dialog.md) | #266。指摘と対応 |
 | 横断 | 新作 5 章のレビュー | [REV-149](reviews/REV-149-it10-255-ch05.md) | #255。指摘と対応 |
 | 横断 | 粘着瓶・剛力薬を使う測定のレビュー | [REV-150](reviews/REV-150-it10-257-measure-items.md) | #257。指摘と対応、管理役の決定 |
 | 計画 | 反復 1 の振り返り | [iterations/it01/retrospective.md](iterations/it01/retrospective.md) | v0.2 承認（E-37） |

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -39,6 +40,12 @@ func copyBase(t *testing.T) fstest.MapFS {
 
 func fixedNow() time.Time { return time.Unix(0, 12345) }
 
+// TestMain は、試験の間ずっと誤りの窓を出さないようにする。Windows では閉じられるまで試験が止まるため（#266）。
+func TestMain(m *testing.M) {
+	showDataError = func(string) {}
+	os.Exit(m.Run())
+}
+
 // 起動の流れを画面を開かずに確かめる（DES-CMD-02）。
 func TestRun(t *testing.T) {
 	t.Run("TC-FR-SYS-04-22 定義の誤りはすべて表示し画面を動かさない", func(t *testing.T) {
@@ -47,6 +54,10 @@ func TestRun(t *testing.T) {
 		fsys["items.toml"] = &fstest.MapFile{Data: []byte("[[items]]\nid = \"potion\"\nname = \"回復薬\"\nheal = 0\n")}
 		var stderr bytes.Buffer
 		started := false
+		var shown []string
+		old := showDataError
+		showDataError = func(message string) { shown = append(shown, message) }
+		t.Cleanup(func() { showDataError = old })
 		code := run([]string{"-game", "base"}, &stderr, fsys, fixedNow, func(ui.Config) error { started = true; return nil })
 		if code != 1 || started {
 			t.Fatal(code, started)
@@ -55,6 +66,9 @@ func TestRun(t *testing.T) {
 			if !strings.Contains(stderr.String(), want) {
 				t.Error(stderr.String())
 			}
+		}
+		if len(shown) != 1 || shown[0] != strings.TrimSuffix(stderr.String(), "\n") {
+			t.Errorf("窓に出す文が標準エラーと同じでない、または 1 回でない: %q", shown)
 		}
 	})
 	t.Run("TC-NFR-06-14 遊ぶ版は -savedir の下の logs に出撃ごとの行動の記録を作り、時計と標準エラーを渡す", func(t *testing.T) {
