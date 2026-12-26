@@ -70,8 +70,8 @@
 | 設計 | 設計書（新作 NG08: 敵と測定） | [03_design/design-ng08-enemies.md](03_design/design-ng08-enemies.md) | v0.4 承認（2026-12-01。#235、E-173、REV-135。爆弾を使う測定の打ち手、新作の測定の薬の選び方）。v0.3 承認（2026-11-28。#235 後半 2、E-171・E-172、REV-134。3 章の打ち手の停止の仕組みと釣り役（Bait、E-171））。v0.2 承認（2026-11-25。#235、E-167・E-168、REV-130）。基準（爆弾なし 5/20 以下・道具あり 15/20 以上）、とても弱い敵・敵の魔法使い・特効の槍、後半の作業 |
 | 設計 | 設計書（新作 NG09: 軽歩兵と古代の装置） | [03_design/design-ng09-scout-device.md](03_design/design-ng09-scout-device.md) | v0.4（2026-12-26。#237、E-178 の委任による管理役の決定、REV-136）。DES-NG-25〜28、E-174〜E-177。軽歩兵、壊れた装置・封じられた装置・扉・宝箱、複数ターンの修理、一団の領域、画面。4 章の配置と打ち手の拡張は #239 |
 | 試験 | 新作 NG09 の試験仕様 | [04_test/test-spec-ng09.md](04_test/test-spec-ng09.md) | v0.1（#237。TC-DES-NG-25〜28。未実装・未実施） |
-| 設計 | 設計書（新作 NG10: 仲間の固有スキル） | [03_design/design-ng10-skills.md](03_design/design-ng10-skills.md) | v0.2（#238、E-178 の委任による管理役の決定、REV-140）。DES-NG-29〜31。遠投・連携・届け上手・一撃離脱。大盾・狙撃は維持 |
-| 試験 | 新作 NG10 の試験仕様 | [04_test/test-spec-ng10.md](04_test/test-spec-ng10.md) | v0.2（#238。TC-DES-NG-29〜31、試験コードとの対応。Windows 実行・測定・試遊は別途） |
+| 設計 | 設計書（新作 NG10: 仲間の固有スキル） | [03_design/design-ng10-skills.md](03_design/design-ng10-skills.md) | v0.3（#238、E-178 の委任による管理役の決定、REV-140・REV-141）。DES-NG-29〜31。遠投・連携・届け上手・一撃離脱。大盾・狙撃は維持 |
+| 試験 | 新作 NG10 の試験仕様 | [04_test/test-spec-ng10.md](04_test/test-spec-ng10.md) | v0.3（#238。TC-DES-NG-29〜31、試験コードとの対応。画面の試験は Windows で実行して成功。測定・試遊は別途） |
 | 横断 | 仲間の固有スキルの設計レビュー | [REV-140](reviews/REV-140-it09-238-skills-design.md) | #238。指摘への対応と E-178 の委任による管理役の決定 |
 | 試験 | 新作 NG08 の試験仕様 | [04_test/test-spec-ng08.md](04_test/test-spec-ng08.md) | #235 の測定 |
 | 制作 | 反復 9 手直し前の測定 | [iterations/it09/measure-before.md](iterations/it09/measure-before.md) | #235、1〜3章 |
