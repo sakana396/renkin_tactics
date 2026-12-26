@@ -94,6 +94,8 @@
 | 制作 | 反復 9 ch03「水のゆく先」の手直しの制作記録 | [iterations/it09/map-ng-ch03.md](iterations/it09/map-ng-ch03.md) | v0.3（#236、3 章。seed 1〜60 で道具なし 6 勝・爆弾あり 50 勝） |
 | 制作 | 新作 4 章の制作記録 | [iterations/it09/map-ng-ch04.md](iterations/it09/map-ng-ch04.md) | v0.3（#239、測り直し。8 章の古い記述は #255 で直した）。v0.2（#239、REV-144）。v0.1（#239）。「灯の消えた家」の地図・仕掛け・敵・ナジラ・測定・物語 |
 | 計画 | 反復 10 計画書（IT10-PLAN） | [iterations/it10/plan.md](iterations/it10/plan.md) | v0.2（2026-12-26。REV-145。E-179 の委任による管理役の決定。反復 10 の終わりに報告）。新作の 5 章（壊れた装置を何ターンもかけて直し、その間を守る章） |
+| 計画 | 反復 10 の試遊の手引き（IT10-PLAYTEST） | [iterations/it10/playtest.md](iterations/it10/playtest.md) | v0.1（#258。試遊はまだ） |
+| 計画 | 反復 10 の振り返り（IT10-RETRO） | [iterations/it10/retrospective.md](iterations/it10/retrospective.md) | v0.1 案（#258。試遊の前） |
 | 制作 | 新作 5 章の制作記録 | [iterations/it10/map-ng-ch05.md](iterations/it10/map-ng-ch05.md) | v0.3（#255、REV-149）。v0.1（#255）。「夜明け前の荷道」の地図・仕掛け・敵・測定・物語 |
 | 制作 | 反復 10 粘着瓶・剛力薬を使う測定 | [iterations/it10/measure-items.md](iterations/it10/measure-items.md) | v0.3（#257、REV-150。1〜4 章、seed 1〜60 の 240 戦で、爆弾だけ 195 勝、粘着瓶・剛力薬も使って 200 勝。章ごとの差は判定できなかった。使う下限と行動の順で結果が大きく変わる） |
 | 試験 | 反復 8 の試遊の記録（IT08-PLAYTEST） | [iterations/it08/playtest.md](iterations/it08/playtest.md) | v0.1 案（開発者の承認待ち）。#214。2026-11-23 の試遊（main 95c3d86）と 11-24 の #227 の版の確認、行動の記録（1〜3 章）、E-153〜E-160、#214 の申し送りの確かめ |
