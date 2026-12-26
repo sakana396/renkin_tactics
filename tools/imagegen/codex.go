@@ -13,12 +13,15 @@ import (
 	"strings"
 )
 
-// wrapPrompt は、Codex CLI に渡す依頼文を組み立てる。指示文はそのまま、印の間に入れる。
+// wrapPrompt は、Codex CLI に渡す依頼文を組み立てる（DES-NG-12）。指示文はそのまま、印の間に入れる。
 // Codex には、組み込みの image_gen を 1 回だけ使い、ファイルを作らず、保存した PNG の道筋だけを返すよう頼む。
-func wrapPrompt(prompt string) string {
+func wrapPrompt(prompt string, hasReferences bool) string {
 	var b strings.Builder
 	b.WriteString("Use the built-in image_gen tool exactly once to generate one image from the prompt between the markers below. ")
 	b.WriteString("Pass the prompt as-is; do not rewrite or add to it. ")
+	if hasReferences {
+		b.WriteString("Pass the attached images to image_gen as reference images. ")
+	}
 	b.WriteString("Do not run shell commands and do not create or edit files. ")
 	b.WriteString("After the image is generated, reply with only the absolute path of the saved PNG file.\n\n")
 	b.WriteString("<<<PROMPT\n")
@@ -27,11 +30,19 @@ func wrapPrompt(prompt string) string {
 	return b.String()
 }
 
-// execArgs は `codex exec` の引数。読み取り専用のサンドボックスで、セッションを残さず、出来事を JSONL で受け取る。
-func execArgs(workdir, model string) []string {
+// execArgs は `codex exec` の引数を組み立てる（DES-NG-12）。
+func execArgs(workdir, model string, refs ...referenceImage) []string {
 	args := []string{"exec", "--skip-git-repo-check", "--ephemeral", "-c", `approval_policy="never"`, "-s", "read-only", "-C", workdir, "--json"}
 	if model != "" {
 		args = append(args, "-m", model)
+	}
+	if len(refs) > 0 {
+		args = append(args, "-i")
+		for _, ref := range refs {
+			args = append(args, ref.Path)
+		}
+		// 可変長の -i の値を -- で終え、最後の - を標準入力の指定にする。
+		args = append(args, "--")
 	}
 	return append(args, "-")
 }

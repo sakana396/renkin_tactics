@@ -61,14 +61,14 @@ name = "隊長"
 weapon_type = "lance"
 base = { hp = 24, str = 7, skl = 6, spd = 5, def = 5, mov = 5, lck = 3, mag = 0, res = 3 }
 
-# とても弱い敵（DES-NG-24）。絵は選定まで欠落時の代替表示を使う。
+# とても弱い敵（DES-NG-24）。
 [[classes]]
 id = "rabble"
 name = "弱い兵"
 weapon_type = "sword"
 base = { hp = 10, str = 0, skl = 0, spd = 3, def = 0, mov = 5, lck = 0, mag = 0, res = 0 }
 
-# 敵の魔道士（DES-NG-24）。絵は選定まで欠落時の代替表示を使う。
+# 敵の魔道士（DES-NG-24）。
 [[classes]]
 id = "mage"
 name = "魔道士"

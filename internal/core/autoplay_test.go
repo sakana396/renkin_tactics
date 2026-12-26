@@ -30,6 +30,8 @@ type autoPlan struct {
 	OnTurnStart func(turn int)
 	// OnRewind は、賢い打ち手の巻き戻しが成功した直後に、戻したターンを渡して呼ぶ（nil なら呼ばない）。
 	OnRewind func(turn int)
+	// Fixtures は、隊が動かす仕掛けと時機。賢い打ち手の工夫 Fixtures だけが使う（#239）。
+	Fixtures []fixtureStep
 }
 
 // autoResult は自動の試し遊びの結果。

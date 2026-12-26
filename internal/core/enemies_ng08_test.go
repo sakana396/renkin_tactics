@@ -1,7 +1,6 @@
 package core
 
 import (
-	"errors"
 	"io/fs"
 	"reflect"
 	"testing"
@@ -18,12 +17,12 @@ func TestNG08Enemies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Run("TC-DES-NG-24-08 新兵種の絵が未配置", func(t *testing.T) {
+	t.Run("TC-DES-NG-24-08 弱い兵・魔道士の絵が 2 枚とも配置済み", func(t *testing.T) {
 		for _, id := range []string{"rabble", "mage"} {
 			t.Run(id, func(t *testing.T) {
 				_, err := fs.Stat(data.AlchemyMedia(), "art/units/enemy_"+id+".png")
-				if !errors.Is(err, fs.ErrNotExist) {
-					t.Errorf("絵の欠落: %v", err)
+				if err != nil {
+					t.Errorf("絵がない: %v", err)
 				}
 			})
 		}

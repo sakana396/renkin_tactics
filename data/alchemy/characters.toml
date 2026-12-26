@@ -60,3 +60,16 @@ bonus = { hp = 1, str = 0, skl = 0, spd = 0, def = 0, mov = 0 }
 growth = { hp = 50, str = 5, skl = 40, spd = 45, def = 20, lck = 40, mag = 50, res = 45 }
 weapons = ["fire", "heal_staff"]
 items = [{ item = "potion", count = 1 }, { item = "bomb_small", count = 1 }]
+
+# 元・抜け荷屋の軽歩兵。4 章の始めに加わる（chapters.toml の joins）。速くて脆く、封じられた装置と宝箱を隣から動かせる
+# bonus は、Lv3 までに伸びる見込み（成長率 × 2）を四捨五入したもの（制作記録 docs/iterations/it09/map-ng-ch04.md）
+[[characters]]
+id = "nazira"
+skill = "hit_and_run"
+name = "ナジラ"
+class = "scout"
+level = 3
+bonus = { hp = 1, str = 1, skl = 1, spd = 1, def = 0, mov = 0, lck = 1 }
+growth = { hp = 45, str = 30, skl = 55, spd = 60, def = 10, lck = 45, mag = 0, res = 20 }
+weapon = "iron_sword"
+items = [{ item = "potion", count = 1 }]

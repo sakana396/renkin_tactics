@@ -26,9 +26,9 @@ func TestGameFlag(t *testing.T) {
 			args []string
 			want string
 		}{
-			{"alchemy", []string{"-game", "alchemy", "-savedir", "dev"}, "ch01,ch02,ch03"},
+			{"alchemy", []string{"-game", "alchemy", "-savedir", "dev"}, "ch01,ch02,ch03,ch04"},
 			{"base を明示", []string{"-game", "base", "-savedir", "dev"}, "ch01,ch02,ch03,ch04,ch05,ch06,ch07,ch08,ch09"},
-			{"指定なし", []string{"-savedir", "dev"}, "ch01,ch02,ch03"},
+			{"指定なし", []string{"-savedir", "dev"}, "ch01,ch02,ch03,ch04"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				var stderr bytes.Buffer
@@ -100,7 +100,13 @@ func TestGameFlag(t *testing.T) {
 			t.Fatal(code, stderr.String())
 		}
 		stderr.Reset()
-		if code := run([]string{"-game", "alchemy", "-chapter", "ch04", "-savedir", "dev"}, &stderr, data.Base(), fixedNow, func(ui.Config) error { return nil }); code != 2 || !strings.Contains(stderr.String(), "ch04") || !strings.Contains(stderr.String(), "ch03") {
+		started = false
+		if code := run([]string{"-game", "alchemy", "-chapter", "ch04", "-savedir", "dev"}, &stderr, data.Base(), fixedNow, func(ui.Config) error { started = true; return nil }); code != 0 || !started {
+			t.Fatal(code, stderr.String())
+		}
+		// 旧作にだけある章は受けず、使える章（最後は ch04）を知らせる。
+		stderr.Reset()
+		if code := run([]string{"-game", "alchemy", "-chapter", "ch05", "-savedir", "dev"}, &stderr, data.Base(), fixedNow, func(ui.Config) error { return nil }); code != 2 || !strings.Contains(stderr.String(), "ch05") || !strings.Contains(stderr.String(), "ch04") {
 			t.Fatal(code, stderr.String())
 		}
 	})

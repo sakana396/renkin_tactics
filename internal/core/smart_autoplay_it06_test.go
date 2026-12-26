@@ -46,6 +46,10 @@ type smartFeatures struct {
 	// HealItems は、薬を選ぶとき回復しない道具（爆弾など）を飛ばす（E-173。DES-NG-23）。偽なら持ち物のうち数が残る最初の道具を薬とみなし、
 	// 薬が尽きると爆弾を選んで失敗し、その場で待つ（旧作の測定の動き）。smartAll には入れない。新作の測定（measure_it09_test.go）で使う。
 	HealItems bool
+	// Fixtures は、作戦（autoPlan.Fixtures）に書いた仕掛けへ向かい、隊がそろってから動かす（#239、DES-NG-23）。smartAll には入れない。
+	Fixtures bool
+	// HitAndRun は、一撃離脱を持つ仲間が、攻撃のあとに下がるマスまで見込んで攻撃を選び、攻撃のあとそこへ下がる（#239、DES-NG-23）。smartAll には入れない。
+	HitAndRun bool
 }
 
 // smartAll はすべての工夫を使う賢い打ち手。
@@ -199,6 +203,8 @@ type smartPlayer struct {
 	// baitFailed は、釣り役を出したターンに仲間が倒れて巻き戻した釣り役。次に敵を倒すまで釣り役にしない（工夫 Bait）。
 	// 巻き戻しは乱数も戻すので（DES-RWD-03）、同じ釣り役が同じ動きをすると同じ結果になりうるため。巻き戻しでは戻さない。
 	baitFailed map[int]bool
+	// busy は、このターンに攻撃・回復・道具を使ったか（仕掛けを動かす時機を選ぶ。工夫 Fixtures）。
+	busy bool
 }
 
 // hit2 は、表示の命中率 r（0〜100）の攻撃が当たる本当の確率（0〜99 の乱数 2 つの和が 2r より小さい。DES-BTL-06）。
@@ -595,7 +601,7 @@ func (p *smartPlayer) attackOption(i int) *smartOption {
 				if counterDeath > p.riskLimit(u) && !(o.Boss && killP >= 0.9) {
 					continue
 				}
-				ok, death, expected, attackers := p.safeFor(i, t, w, skip, counter, u.HP)
+				ok, death, expected, attackers := p.safeFor(i, p.standAfter(i, t, w, skip, counter), w, skip, counter, u.HP)
 				score := 100*killP + 40*dealt/float64(o.Stats.HP) - 400*death - 30*expected/float64(u.Stats.HP) - 2*float64(attackers)
 				if !p.f.Threat {
 					score = killP*100 + dealt*2 - afterCounter - expected*0.5
@@ -628,7 +634,8 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 	if !p.f.Bomb {
 		return nil
 	}
-	u := p.b.Units()[i]
+	units := p.b.Units()
+	u := units[i]
 	var best *smartOption
 	bestDist := 0
 	for k, stack := range u.Items {
@@ -637,6 +644,9 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 		}
 		for _, to := range sortedTiles(p.b.Reachable(i)) {
 			for _, center := range p.b.CellsWithin(to, p.b.BombThrowRange(i, stack.Item)) {
+				if !blastKills(units, center, stack.Item) {
+					continue // 倒せる敵が範囲にいない爆心は、予想を呼ぶ前に外す（速くするためで、選ぶ候補は変わらない）。
+				}
 				c := center
 				cmd := tactics.Command{Unit: i, To: to, Action: tactics.UseItem, Item: k, Blast: &c}
 				f, err := p.b.BlastForecast(cmd)
@@ -681,6 +691,16 @@ func (p *smartPlayer) bombOption(i int) *smartOption {
 		}
 	}
 	return best
+}
+
+// blastKills は、center を爆心にした爆弾 item で倒れる敵がいるか（固定ダメージ。DES-NG-01）。
+func blastKills(units []tactics.Unit, center tactics.Pos, item tactics.Item) bool {
+	for _, u := range units {
+		if u.Alive && u.Side == tactics.Enemy && u.HP <= item.BlastDamage && dist(center, u.Pos) <= item.BlastRadius {
+			return true
+		}
+	}
+	return false
 }
 
 // pickBomb は、攻撃・回復のいちばんよい候補 chosen と爆弾の候補 bombs から選ぶ（DES-NG-23）。
@@ -784,13 +804,15 @@ func (p *smartPlayer) act(o *smartOption) error {
 	}
 	if err == nil {
 		p.mark(turn, o.cmd.Unit, o.cmd.To)
+		p.busy = p.busy || o.cmd.Action == tactics.Attack || o.cmd.Action == tactics.Heal || o.cmd.Action == tactics.UseItem
 	}
 	p.note(events)
 	if p.log != nil {
 		p.log(fmt.Sprintf("T%d %s HP%d %v→%v %v 対象%d %s err=%v", p.b.Turn, u.Name, u.HP, u.Pos, o.cmd.To, o.cmd.Action, o.cmd.Target, o.why+bombScene, err))
 	}
 	// 再移動は使わず、その場で終える（今の打ち手と同じ。再移動で下がる工夫は勝ち数が増えなかったので入れていない）。
-	if pc, ok := p.b.PendingCanto(); ok && err == nil {
+	// 一撃離脱だけは、工夫 HitAndRun で下がる（#239）。
+	if pc, ok := p.b.PendingCanto(); ok && err == nil && !p.retreat(turn, pc.Unit) {
 		more, cerr := p.b.Act(tactics.Command{Unit: pc.Unit, To: p.b.Units()[pc.Unit].Pos, Action: tactics.CantoEnd})
 		p.note(more)
 		err = cerr
@@ -825,13 +847,13 @@ func (p *smartPlayer) bestTile(i int, tiles []tactics.Pos, hp int) tactics.Pos {
 		}
 		safe, death, expected, attackers := p.safeFor(i, t, u.EquippedWeapon(), -1, nil, hp)
 		fb := 1000*death + expected + float64(c)/16
-		if p.banned(i, t) {
+		if p.banned(i, t) || p.onOthersFixture(i, t) {
 			fb += 10000
 		}
 		if fallback == nil || fb < fallback.score {
 			fallback = &cand{t, fb}
 		}
-		if !safe {
+		if !safe || p.onOthersFixture(i, t) {
 			continue
 		}
 		score := float64(c)
@@ -934,7 +956,7 @@ func (p *smartPlayer) phase() {
 		clear(p.baitFailed)
 	}
 
-	p.engaged = false
+	p.engaged, p.busy = false, false
 	n := 0
 	var sx, sy int
 	for _, o := range p.b.Units() {
@@ -976,7 +998,7 @@ func (p *smartPlayer) phase() {
 		return out
 	}
 	// 修理中の自軍は「直す」しかできないので、先に必ず直す（DES-NG-28）。待機が拒まれて番が終わらなくなるのを防ぐ。
-	// 仕掛けへ向かって操作する拡張は #239。
+	// 仕掛けへ向かって操作するのは工夫 Fixtures（smart_fixture_it09_test.go）。
 	for i, u := range p.b.Units() {
 		if !u.Alive || u.Side != tactics.Player || !u.Repairing || u.Acted || !live() {
 			continue
@@ -1023,6 +1045,11 @@ func (p *smartPlayer) phase() {
 			if chosen == nil {
 				chosen = p.moveOption(i)
 			}
+		}
+		if o := p.rushOption(r, tried); o != nil {
+			chosen = o
+		} else if chosen == nil {
+			chosen = p.operateOption(r, tried)
 		}
 		if chosen == nil {
 			// 攻撃も回復もしない仲間は、受けに強い順に動く。

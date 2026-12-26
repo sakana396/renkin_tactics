@@ -2,6 +2,7 @@ package defload_test
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"reflect"
 	"slices"
@@ -94,7 +95,17 @@ y = 1
 ` + extra + fixtures
 }
 
-// loadNG09 は試験用のマップを足して読み込む。足したマップの添字は maps[3]。
+// ng09Path は、足した試験用のマップの位置（"maps[4]" など）。新作の章の数が変わっても、新作のマップの次になる。
+func ng09Path(t *testing.T) string {
+	t.Helper()
+	b, err := fs.ReadFile(data.Alchemy(), "maps.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fmt.Sprintf("maps[%d]", strings.Count("\n"+string(b), "\n[[maps]]\n"))
+}
+
+// loadNG09 は試験用のマップを足して読み込む。足したマップの位置は ng09Path。
 func loadNG09(t *testing.T, mapText string, edits ...edit) (*defs.Catalog, error) {
 	t.Helper()
 	m := alchemyFS(t)
@@ -210,7 +221,7 @@ func TestFixtureDefinitionNG09(t *testing.T) {
 		}
 	})
 	t.Run("TC-DES-NG-27-04 fixtures の誤り", func(t *testing.T) {
-		const p = "maps[3].fixtures"
+		p := ng09Path(t) + ".fixtures"
 		for _, tc := range []struct{ name, old, new, path, reason string }{
 			{"id が空", `id = "north"`, `id = ""`, p + "[0].id", "空"},
 			{"id の重なり", `id = "south"`, `id = "north"`, p + "[1].id", "重なって"},
@@ -270,8 +281,8 @@ opens = [{ x = %O%, y = %P% }]
   "##########",`
 		// 門の奥にその門の装置がある。
 		_, err := loadNG09(t, ng09Map(rows, ng09Slots, "", at("7", "4", "4", "2")))
-		wantPath(t, "門の奥の装置", err, "maps[3].fixtures[0]", "slots[0]")
-		wantPath(t, "門の奥の装置", err, "maps[3].fixtures[0]", "slots[1]")
+		wantPath(t, "門の奥の装置", err, ng09Path(t)+".fixtures[0]", "slots[0]")
+		wantPath(t, "門の奥の装置", err, ng09Path(t)+".fixtures[0]", "slots[1]")
 		// 壁で囲まれた装置（ボスは部屋の外の西に置けないので、枠を東に置く）。
 		walled := `"##########",
   "#...#....#",
@@ -280,7 +291,7 @@ opens = [{ x = %O%, y = %P% }]
   "#.#.#....#",
   "##########",`
 		_, err = loadNG09(t, ng09Map(walled, `[{ x = 5, y = 1 }, { x = 5, y = 2 }]`, "", at("1", "4", "4", "2")))
-		wantPath(t, "囲まれた装置", err, "maps[3].fixtures[0]", "slots[0]")
+		wantPath(t, "囲まれた装置", err, ng09Path(t)+".fixtures[0]", "slots[0]")
 		// 1 つの枠だけが分断されている。
 		split := `"##########",
   "#...#....#",
@@ -289,7 +300,7 @@ opens = [{ x = %O%, y = %P% }]
   "#.#.#....#",
   "##########",`
 		_, err = loadNG09(t, ng09Map(split, `[{ x = 5, y = 1 }, { x = 1, y = 4 }]`, "", at("6", "1", "4", "2")))
-		wantPath(t, "分断された枠", err, "maps[3].fixtures[0]", "slots[1]")
+		wantPath(t, "分断された枠", err, ng09Path(t)+".fixtures[0]", "slots[1]")
 		if err != nil && strings.Contains(err.Error(), "slots[0]") {
 			t.Errorf("届く枠まで拒んだ: %v", err)
 		}
@@ -324,7 +335,7 @@ y = 4
 opens = [{ x = 4, y = 2 }]
 `
 		_, err := loadNG09(t, ng09Map(rows, ng09Slots, "", fixture))
-		wantPath(t, "ボスに届かない", err, "maps[3].enemies[0]", "ボスに届きません")
+		wantPath(t, "ボスに届かない", err, ng09Path(t)+".enemies[0]", "ボスに届きません")
 		closed := strings.Replace(rows, `"#...G..#.#"`, `"#...#..#.#"`, 1)
 		if _, err := loadNG09(t, ng09Map(closed, ng09Slots, "", "")); err != nil {
 			t.Errorf("仕掛けのないマップ: %v", err)
@@ -349,13 +360,17 @@ y = ` + y + `
 			t.Errorf("%v", err)
 		}
 	})
-	t.Run("TC-DES-NG-27-17 本体の定義に仕掛けはない", func(t *testing.T) {
+	t.Run("TC-DES-NG-27-17 旧作と新作 1〜3 章の定義に仕掛けはない", func(t *testing.T) {
 		for name, fsys := range map[string]fs.FS{"旧作": data.Base(), "新作": data.Alchemy()} {
 			cat, err := defload.Load(fsys)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, ch := range cat.Chapters() {
+				// 新作 4 章は仕掛けを使う章（#239）。中身は TC-DES-NG-06-20 で確かめる。
+				if name == "新作" && ch.ID == "ch04" {
+					continue
+				}
 				m, ok := cat.Map(ch.Map)
 				if !ok || len(m.Fixtures) != 0 {
 					t.Errorf("%s %s: 仕掛け %d", name, ch.ID, len(m.Fixtures))

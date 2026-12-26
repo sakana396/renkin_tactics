@@ -1,8 +1,8 @@
 # 仲間の固有スキルの試験仕様
 
 - 文書 ID: TST-NG10
-- 版: 0.3（REV-141 の画面の試験の追加と実施を追記）。0.2（#238 実装と試験の対応を追記）。0.1（#238。DES-NG10 v0.2、SRS-001 v0.15、UC-DOC-001 v0.19 に基づく）
-- 状態: #238 の自動試験を実装。戦闘・定義・記録の試験は Linux で実行。画面の試験は Windows で `internal/ui` の全件を実行して成功（2026-12-26、REV-141 の対応後）。軽歩兵への本体の割り当てと全員の確認は #239、試遊は #242。TC-DES-NG-30-13・14 は #236 の配置で実施した（REV-142 F-02）。
+- 版: 0.4（2026-12-26。#239、TC-DES-NG-29-04 を実装）。0.3（REV-141 の画面の試験の追加と実施を追記）。0.2（#238 実装と試験の対応を追記）。0.1（#238。DES-NG10 v0.2、SRS-001 v0.15、UC-DOC-001 v0.19 に基づく）
+- 状態: #238 の自動試験を実装。戦闘・定義・記録の試験は Linux で実行。画面の試験は Windows で `internal/ui` の全件を実行して成功（2026-12-26、REV-141 の対応後）。軽歩兵への本体の割り当てと全員の確認は #239 で実施した。試遊は #242。TC-DES-NG-30-13・14 は #236 の配置で実施した（REV-142 F-02）。
 
 期待値は DES-NG10 の規則、DES-FML-01 の式、試験用の定義値から作る。#238 で本体のアオイ・トーリ・ハルに各スキルを付け（DES-NG10 v0.3 の 1 章）、一撃離脱は試験用の名簿・盤面で確認する。「状態を変えない」は、位置・HP・行動済み・手持ち・効果・乱数・履歴・再移動待ちが操作前と同じことをいう。
 
@@ -51,7 +51,7 @@
 |---|---|
 | TC-DES-NG-29-01・02 | `internal/core/skills_ng10_test.go`。旧作の固定 seed の結果は `internal/core/unchanged_ng09_test.go` の既存の基準と照合する。大盾・狙撃と騎兵の再移動は既存の定義・戦闘・画面の試験も用いる |
 | TC-DES-NG-29-03 | `internal/defload/skills_ng10_test.go` |
-| TC-DES-NG-29-04 | #239 で確認 |
+| TC-DES-NG-29-04 | `internal/core/alchemy_ch04_test.go`（#239。4 章に出撃した 6 人で確かめる） |
 | TC-DES-NG-30-01・03〜06・08〜12 | `internal/core/tactics/skills_ng10_test.go`。09 の巻き戻しと行動記録の再生は `internal/core/skills_ng10_test.go` |
 | TC-DES-NG-30-02 | `internal/core/skills_ng10_test.go` |
 | TC-DES-NG-30-07 | `internal/core/tactics/skill_ai_ng10_test.go` |

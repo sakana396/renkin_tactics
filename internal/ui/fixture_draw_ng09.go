@@ -8,7 +8,7 @@ import (
 	"github.com/sakana396/renkin_tactics/internal/core/tactics"
 )
 
-// 仕掛けの札と枠の描画（DES-NG-28）。絵は #239 で作るので、ここでは字を書いた札で描く。
+// 仕掛けの印と枠の描画（DES-NG-28）。48 px の盤面は絵（fixture_art_ng09.go）、それ以外は字を書いた札で描く。
 
 // fixtureBadgeColor は札の下地の色を返す。操作済みは灰色（DES-NG-28）。
 func fixtureBadgeColor(m FixtureMark) color.NRGBA {
@@ -29,9 +29,17 @@ func fixtureBadgeColor(m FixtureMark) color.NRGBA {
 // minimapFixtureColor はミニマップの未操作の仕掛けの点の色（DES-NG-28）。
 var minimapFixtureColor = color.NRGBA{230, 120, 230, 255}
 
-// drawFixtureMarks は仕掛けの札を描く。地形のすぐ上の層に置く（DES-NG-28）。
+// drawFixtureMarks は仕掛けの絵か札を描く。地形のすぐ上の層に置く（DES-NG-28）。
 func (g *Game) drawFixtureMarks(dst *ebiten.Image, marks []FixtureMark) {
 	for _, m := range marks {
+		if m.Art {
+			var op ebiten.DrawImageOptions
+			s := float64(m.Rect.Dx()) / terrainSide
+			op.GeoM.Scale(s, s)
+			op.GeoM.Translate(float64(m.Rect.Min.X), float64(m.Rect.Min.Y))
+			dst.DrawImage(g.fixtureImage(m.Kind, m.Stage), &op)
+			continue
+		}
 		fillImageRect(dst, m.Rect, fixtureBadgeColor(m))
 		strokeImageRect(dst, m.Rect, 1, white)
 		if m.Rect.Dx() >= 12 {
