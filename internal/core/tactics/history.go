@@ -32,10 +32,13 @@ type HistoryEntry struct {
 	Target     int
 	UnitName   string
 	TargetName string
-	To         Pos
-	Automatic  bool
-	EventStart int
-	EventEnd   int
+	// FixtureName・FixtureVerb は Operate の仕掛けの名前と操作の名前。ほかは空（DES-NG-27）。
+	FixtureName string
+	FixtureVerb string
+	To          Pos
+	Automatic   bool
+	EventStart  int
+	EventEnd    int
 }
 
 type historyEntry = HistoryEntry

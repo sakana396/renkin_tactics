@@ -77,6 +77,8 @@ type ChapterResult struct {
 	Chapter string
 	Members []MemberResult
 	Reward  []defs.ItemCount
+	// Chests は開けた宝箱の道具。勝ったときだけ在庫に入る（DES-NG-27）。
+	Chests  []defs.ItemCount
 	Cleared bool
 }
 
@@ -554,6 +556,13 @@ func (c *Campaign) FinishChapter(s *Sortie) (ChapterResult, error) {
 		if err := next.addReward(ic); err != nil {
 			return ChapterResult{}, err
 		}
+	}
+	// 開けた宝箱の道具は、勝ったときに 1 つずつ在庫に入れる（DES-NG-27）。
+	for _, id := range s.Battle.OpenedChests() {
+		if err := next.addReward(defs.ItemCount{Item: id, Count: 1}); err != nil {
+			return ChapterResult{}, err
+		}
+		result.Chests = changeItem(result.Chests, id, 1)
 	}
 	next.sortStock()
 	next.Chapter++

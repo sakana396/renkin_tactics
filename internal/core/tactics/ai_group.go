@@ -19,7 +19,7 @@ func (b *Battle) planEnemyGroups(count int) {
 	groups := make(map[string][]int)
 	for i := 0; i < count; i++ {
 		u := b.units[i]
-		key := b.groupKey(u.Group, u.Pos)
+		key := b.unitKey(u)
 		if u.Alive && u.Side == Enemy && u.Approach == GroupApproach && !u.Collapsed && !b.groupEntered[key] {
 			groups[key] = append(groups[key], i)
 		}
@@ -243,38 +243,21 @@ func (b *Battle) groupMemberAt(p Pos, members []int) bool {
 	return false
 }
 
-// groupKey は一団の到達できる領域ごとの状態の鍵（DES-AI-02）。
+// unitKey はユニットの一団の状態の鍵。出たときの領域から作る（DES-AI-02、DES-NG-27）。
+func (b *Battle) unitKey(u Unit) string {
+	return b.groupKey(u.Group, u.region)
+}
+
+// groupKey は一団の、初めの地形で到達できる領域ごとの状態の鍵（DES-AI-02）。
+// 門が開いても領域は変えないので、閉じた門で分かれていた同じ名前の一団は別のまま（DES-NG-27、J-02）。
 func (b *Battle) groupKey(group string, at Pos) string {
 	if group == "" {
 		return ""
 	}
-	// 同じ地形の連結領域の左上の座標を代表とする。地形は戦闘中に変わらない。
-	if first, ok := b.groupRegions[at]; ok {
-		return group + ":" + strconv.Itoa(first.X) + ":" + strconv.Itoa(first.Y)
-	}
-	seen := map[Pos]bool{at: true}
-	queue := []Pos{at}
-	first := at
-	for len(queue) > 0 {
-		p := queue[0]
-		queue = queue[1:]
-		if posLess(p, first) {
-			first = p
-		}
-		for _, d := range directions {
-			next := Pos{p.X + d.X, p.Y + d.Y}
-			if seen[next] || !b.inMap(next) || b.TerrainAt(next).Cost < 1 {
-				continue
-			}
-			seen[next] = true
-			queue = append(queue, next)
-		}
-	}
-	if b.groupRegions == nil {
-		b.groupRegions = make(map[Pos]Pos, len(seen))
-	}
-	for p := range seen {
-		b.groupRegions[p] = first
+	// 同じ連結領域の左上の座標を代表とする。
+	first, ok := b.groupRegions[at]
+	if !ok {
+		first = at
 	}
 	return group + ":" + strconv.Itoa(first.X) + ":" + strconv.Itoa(first.Y)
 }
@@ -406,9 +389,9 @@ func (b *Battle) groupMove(unit int, reach map[Pos]int, goal Pos) (Pos, bool) {
 	danger := b.groupDanger[unit]
 	toGoal := b.terrainDistances(goal, true, b.units[unit].Side)
 	var members []int
-	key := b.groupKey(b.units[unit].Group, b.units[unit].Pos)
+	key := b.unitKey(b.units[unit])
 	for i, u := range b.units {
-		if u.Alive && u.Side == Enemy && u.Approach == GroupApproach && !u.Collapsed && b.groupKey(u.Group, u.Pos) == key {
+		if u.Alive && u.Side == Enemy && u.Approach == GroupApproach && !u.Collapsed && b.unitKey(u) == key {
 			members = append(members, i)
 		}
 	}

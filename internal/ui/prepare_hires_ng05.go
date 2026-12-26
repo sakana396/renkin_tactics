@@ -504,12 +504,18 @@ func (s *SceneController) hrCenter(v *PrepareHiResView, box hrBoxFn, txt hrTxtFn
 			txt(fitText(skillDescription(sk), 324), 380, 636+i*16, 1, hrText)
 		}
 	}
+	// 仕掛けの適性があるときは、武器の 2 行を少し詰めて下に 1 行足す（DES-NG-28）。
+	weaponY, matchupY := 690, 710
+	if line := aptitudeLine(u.Aptitude); line != "" {
+		weaponY, matchupY = 686, 703
+		txt(line, 380, 721, 1, hrText)
+	}
 	if len(u.Weapons) > 0 {
 		w := u.Weapons[0]
-		txt(fitText(fmt.Sprintf("武器　%s（%s）", w.Name, weaponTypeName(w.Type)), 324), 380, 690, 1, hrText)
-		txt(fitText(weaponMatchupText(w.Type), 324), 380, 710, 1, hrAqua)
+		txt(fitText(fmt.Sprintf("武器　%s（%s）", w.Name, weaponTypeName(w.Type)), 324), 380, weaponY, 1, hrText)
+		txt(fitText(weaponMatchupText(w.Type), 324), 380, matchupY, 1, hrAqua)
 	} else {
-		txt("武器　なし", 380, 690, 1, hrText)
+		txt("武器　なし", 380, weaponY, 1, hrText)
 	}
 }
 

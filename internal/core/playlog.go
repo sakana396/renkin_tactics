@@ -112,6 +112,11 @@ type logEvent struct {
 	Gains  *logStats `json:"gains,omitempty"`
 	Event  string    `json:"event,omitempty"`
 	Group  string    `json:"group,omitempty"`
+	// 仕掛けの操作だけに書く（DES-NG-27）。
+	Fixture  *int  `json:"fixture,omitempty"`
+	Progress *int  `json:"progress,omitempty"`
+	Need     *int  `json:"need,omitempty"`
+	Done     *bool `json:"done,omitempty"`
 }
 
 // logCommand は Act に渡した操作そのもの（DES-LOG-01）。流し直しはこの値だけを使う（DES-LOG-03）。
@@ -153,6 +158,8 @@ type logRecord struct {
 	TargetName string      `json:"target_name,omitempty"`
 	WeaponName string      `json:"weapon_name,omitempty"`
 	ItemName   string      `json:"item_name,omitempty"`
+	// 仕掛けの操作の行だけに書く（DES-NG-27）。
+	FixtureName string `json:"fixture_name,omitempty"`
 	// end_phase の項目。
 	Unacted *int `json:"unacted,omitempty"`
 	// rewind の項目。
@@ -173,7 +180,7 @@ var sideNames = map[tactics.Side]string{tactics.Player: "player", tactics.Enemy:
 
 var actionNames = map[tactics.Action]string{
 	tactics.Wait: "wait", tactics.Attack: "attack", tactics.UseItem: "item", tactics.Heal: "heal",
-	tactics.CantoMove: "canto_move", tactics.CantoEnd: "canto_end",
+	tactics.CantoMove: "canto_move", tactics.CantoEnd: "canto_end", tactics.Operate: "operate",
 }
 
 var resultNames = map[tactics.Result]string{tactics.Won: "won", tactics.Lost: "lost"}
@@ -185,6 +192,7 @@ var eventNames = map[tactics.EventKind]string{
 	tactics.EventTrigger: "trigger", tactics.EventGroupCharge: "group_charge",
 	tactics.EventBlast: "blast", tactics.EventBlastHit: "blast_hit",
 	tactics.EventItemUse: "item_use", tactics.EventEffectApply: "effect_apply", tactics.EventEffectExpire: "effect_expire",
+	tactics.EventOperate: "operate",
 }
 
 // toLogEvent は出来事を記録の形にする（DES-LOG-01）。
@@ -210,6 +218,10 @@ func toLogEvent(e tactics.Event) logEvent {
 		hit := e.Hit
 		out.Unit, out.Target, out.Hit, out.Amount, out.HP = intPtr(e.Unit), intPtr(e.Target), &hit, intPtr(e.Amount), hpOf(e.Target)
 		out.Crit, out.Pavise = e.Crit, e.Pavise
+	case tactics.EventOperate:
+		done := e.Done
+		out.Unit, out.To, out.Item = intPtr(e.Unit), toLogPos(e.To), e.Item
+		out.Fixture, out.Progress, out.Need, out.Done = intPtr(e.Fixture), intPtr(e.Progress), intPtr(e.Need), &done
 	case tactics.EventBlast:
 		out.Unit, out.To, out.Item = intPtr(e.Unit), toLogPos(e.To), e.Item
 	case tactics.EventBlastHit:
@@ -357,6 +369,11 @@ func (l *PlayLog) Act(b *tactics.Battle, cmd tactics.Command) ([]tactics.Event, 
 	}
 	if (cmd.Action == tactics.Attack || cmd.Action == tactics.Heal) && cmd.Target >= 0 && cmd.Target < len(before) {
 		r.TargetName = before[cmd.Target].Name
+	}
+	if cmd.Action == tactics.Operate {
+		if fixtures := b.Fixtures(); cmd.Target >= 0 && cmd.Target < len(fixtures) {
+			r.FixtureName = fixtures[cmd.Target].Kind.Name()
+		}
 	}
 	l.writeEvents(b, r, events)
 	return events, nil

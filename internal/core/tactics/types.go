@@ -111,6 +111,8 @@ const (
 	CantoMove
 	// CantoEnd は、再移動せずに今の位置で終える（DES-BTL-10）。To は今の位置に限る。
 	CantoEnd
+	// Operate は仕掛けの操作（DES-NG-26）。Target は仕掛けの添字。
+	Operate
 )
 
 // Stats はユニットの能力（DES-BTL-01）。HP は最大 HP。
@@ -240,6 +242,8 @@ type UnitSetup struct {
 	Commander   bool // 小隊長（DES-AI-03）。
 	AI          AI
 	Approach    Approach
+	// Aptitude は仕掛けを操作できる適性（DES-NG-26）。
+	Aptitude Aptitude
 	// ID・Group は敵の識別子と一団の名前（DES-MAP-07）。戦闘の中で比べるだけで、定義を引く手がかりにしない。
 	ID    string
 	Group string
@@ -258,6 +262,8 @@ type Setup struct {
 	Reinforcements []ReinforcementSetup
 	// Events は出来事の列（DES-MAP-07）。定義の順に評価する。
 	Events []MapEventSetup
+	// Fixtures は仕掛けの列（DES-NG-27）。
+	Fixtures []FixtureSetup
 }
 
 // Unit は戦闘の中のユニット（DES-BTL-01）。倒れたユニットは Alive が偽になり、マップから外れる。
@@ -296,6 +302,12 @@ type Unit struct {
 	PowerTonic int
 	Snared     bool
 	Alive      bool
+	// Aptitude は仕掛けを操作できる適性（DES-NG-26）。
+	Aptitude Aptitude
+	// Repairing は修理中。直している装置は今のマスの仕掛けで決まる（DES-NG-26）。
+	Repairing bool
+	// region は出たときの、初めの地形の連結領域の代表。門が開いても変えない（DES-NG-27、J-02）。
+	region Pos
 	// ID・Group は UnitSetup から写す敵の識別子と一団の名前（DES-MAP-07）。
 	ID    string
 	Group string

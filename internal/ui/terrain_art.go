@@ -22,7 +22,7 @@ const (
 )
 
 // terrainPlaceholderIDs は、仮の絵がある地形の ID（新作の data/alchemy/terrains.toml）。
-var terrainPlaceholderIDs = []string{"plain", "rubble", "bush", "wall", "canal", "facility"}
+var terrainPlaceholderIDs = []string{"plain", "rubble", "bush", "wall", "canal", "facility", "gate_closed", "gate_open", "door_closed", "door_open"}
 
 // hasTerrainPlaceholder は、地形の ID に仮の絵があること。
 func hasTerrainPlaceholder(id string) bool {
@@ -237,8 +237,63 @@ func terrainPlaceholder(id string, variant int) (img *image.RGBA, ok bool) {
 		paintCanal(c, r)
 	case "facility":
 		paintFacility(c, r)
+	case "gate_closed":
+		paintFlagstone(c, r)
+		paintGate(c, r, false)
+	case "gate_open":
+		paintFlagstone(c, r)
+		paintGate(c, r, true)
+	case "door_closed":
+		paintFlagstone(c, r)
+		paintDoor(c, r, false)
+	case "door_open":
+		paintFlagstone(c, r)
+		paintDoor(c, r, true)
 	}
 	return c.image(), true
+}
+
+// paintGate は門（DES-NG-28 の仮の絵）を描く。左右の石の柱と、閉じていれば鉄の格子、開いていれば上に上がった格子の端。
+func paintGate(c *canvas, r *terrainRand, open bool) {
+	iron := rgb{52, 56, 68}
+	for _, x := range []int{0, terrainHi - 14} {
+		c.rect(x, 0, x+14, terrainHi, groutColor, 1)
+		c.rect(x+2, 2, x+12, terrainHi-2, rubbleGray.scale(r.rng(0.9, 1.1)), 1)
+	}
+	bottom := terrainHi
+	if open {
+		bottom = 22
+	} else {
+		c.rect(14, 0, terrainHi-14, terrainHi, rgb{40, 40, 48}, 0.55)
+	}
+	for x := 20; x < terrainHi-18; x += 14 {
+		c.rect(x, 0, x+6, bottom, iron, 1)
+		c.rect(x, 0, x+2, bottom, rubbleGray, 0.6)
+	}
+	c.rect(14, 8, terrainHi-14, 15, iron, 1)
+	if !open {
+		c.rect(14, terrainHi-28, terrainHi-14, terrainHi-20, iron, 1)
+	}
+	c.grain(r, 0.03)
+}
+
+// paintDoor は扉（DES-NG-28 の仮の絵）を描く。閉じていれば板戸、開いていれば暗い戸口と脇に寄せた戸板。
+func paintDoor(c *canvas, r *terrainRand, open bool) {
+	wood := rgb{128, 82, 50}
+	c.rect(10, 4, terrainHi-10, terrainHi, groutColor, 1)
+	x1 := terrainHi - 18
+	if open {
+		c.rect(18, 12, terrainHi-18, terrainHi, rgb{34, 30, 34}, 1)
+		x1 = 32
+	}
+	c.rect(18, 12, x1, terrainHi, wood.scale(r.rng(0.95, 1.05)), 1)
+	for x := 30; x < x1; x += 13 {
+		c.rect(x, 12, x+2, terrainHi, wood.scale(0.6), 1)
+	}
+	if !open {
+		c.disc(float64(terrainHi-28), float64(terrainHi/2+8), 4, amberColor, 1)
+	}
+	c.grain(r, 0.03)
 }
 
 // paintFlagstone は砂色の敷石を描く。2 段の石の列で、タイルの縁に目地の半分ずつを置くので、並べても継ぎ目が目立たない。

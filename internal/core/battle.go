@@ -51,7 +51,11 @@ func setupWithAllies(cat *defs.Catalog, m defs.MapDef, allies []tactics.UnitSetu
 	if err != nil {
 		return tactics.Setup{}, err
 	}
-	setup := tactics.Setup{Terrain: terrain, Units: allies}
+	fixtures, err := convertFixtures(cat, m)
+	if err != nil {
+		return tactics.Setup{}, err
+	}
+	setup := tactics.Setup{Terrain: terrain, Units: allies, Fixtures: fixtures}
 	names, err := enemyNames(cat, m)
 	if err != nil {
 		return tactics.Setup{}, err
@@ -125,13 +129,7 @@ func convertMapEvent(cat *defs.Catalog, e defs.MapEvent, names []string) (tactic
 func convertTerrain(cat *defs.Catalog, m defs.MapDef) ([][]tactics.Terrain, error) {
 	bySymbol := map[string]tactics.Terrain{}
 	for _, t := range cat.Terrains() {
-		bySymbol[t.Symbol] = tactics.Terrain{
-			Name:        t.Name,
-			Cost:        t.Cost,
-			Avoid:       t.Avoid,
-			Def:         t.Def,
-			HealPercent: t.HealPercent,
-		}
+		bySymbol[t.Symbol] = terrainOf(t)
 	}
 	rows := make([][]tactics.Terrain, 0, len(m.Rows))
 	for y, row := range m.Rows {
@@ -148,6 +146,71 @@ func convertTerrain(cat *defs.Catalog, m defs.MapDef) ([][]tactics.Terrain, erro
 		rows = append(rows, line)
 	}
 	return rows, nil
+}
+
+// terrainOf は地形の定義を tactics の地形に変える（DES-CORE-01）。
+func terrainOf(t defs.TerrainDef) tactics.Terrain {
+	return tactics.Terrain{Name: t.Name, Cost: t.Cost, Avoid: t.Avoid, Def: t.Def, HealPercent: t.HealPercent}
+}
+
+// convertFixtures はマップの仕掛けを tactics の形に変える（DES-NG-27）。
+// 開いたあとの地形は、開くマスの地形の opens_to で決める。
+func convertFixtures(cat *defs.Catalog, m defs.MapDef) ([]tactics.FixtureSetup, error) {
+	kinds := map[string]tactics.FixtureKind{
+		defs.FixtureBrokenDevice: tactics.BrokenDevice,
+		defs.FixtureSealedDevice: tactics.SealedDevice,
+		defs.FixtureDoor:         tactics.Door,
+		defs.FixtureChest:        tactics.Chest,
+	}
+	bySymbol := map[string]defs.TerrainDef{}
+	for _, t := range cat.Terrains() {
+		bySymbol[t.Symbol] = t
+	}
+	var out []tactics.FixtureSetup
+	for i, f := range m.Fixtures {
+		where := fmt.Sprintf("core: マップ %q の fixtures[%d]", m.ID, i)
+		kind, ok := kinds[f.Kind]
+		if !ok {
+			return nil, fmt.Errorf("%s: 種類 %q がありません", where, f.Kind)
+		}
+		fs := tactics.FixtureSetup{ID: f.ID, Kind: kind, Pos: tactics.Pos{X: f.X, Y: f.Y}, Turns: f.Turns}
+		for _, s := range f.Opens {
+			if s.Y < 0 || s.Y >= len(m.Rows) || s.X < 0 || s.X >= len([]rune(m.Rows[s.Y])) {
+				return nil, fmt.Errorf("%s: 開くマス (%d, %d) がマップの外です", where, s.X, s.Y)
+			}
+			closed := bySymbol[string([]rune(m.Rows[s.Y])[s.X])]
+			opened, ok := cat.Terrain(closed.OpensTo)
+			if !ok {
+				return nil, fmt.Errorf("%s: 開くマス (%d, %d) の地形は開きません", where, s.X, s.Y)
+			}
+			fs.Opens = append(fs.Opens, tactics.FixtureOpen{Pos: tactics.Pos{X: s.X, Y: s.Y}, Terrain: terrainOf(opened)})
+		}
+		if f.Kind == defs.FixtureChest {
+			it, ok := cat.Item(f.Item)
+			if !ok {
+				return nil, fmt.Errorf("%s: 道具 %q がありません", where, f.Item)
+			}
+			fs.ItemID, fs.ItemName = it.ID, it.Name
+		}
+		out = append(out, fs)
+	}
+	return out, nil
+}
+
+// aptitudeOf は兵種の適性を戦闘の形に変える（DES-NG-26）。
+func aptitudeOf(cls defs.ClassDef) tactics.Aptitude {
+	var a tactics.Aptitude
+	for _, name := range cls.Aptitudes {
+		switch name {
+		case defs.AptitudeRepair:
+			a.Repair = true
+		case defs.AptitudeUnlock:
+			a.Unlock = true
+		case defs.AptitudeUnlockAdjacent:
+			a.UnlockAdjacent = true
+		}
+	}
+	return a
 }
 
 // partyOrder は、出撃させる名簿のキャラの ID を、枠に置く順に最大 n 人返す（DES-CORE-01 の反復 2 の変更）。
@@ -203,6 +266,7 @@ func allyUnit(cat *defs.Catalog, id string, slot defs.Slot) (tactics.UnitSetup, 
 	return tactics.UnitSetup{
 		Name:         ch.Name,
 		ClassName:    cls.Name,
+		Aptitude:     aptitudeOf(cls),
 		StaffHealCap: cls.StaffHealCap,
 		Tags:         append([]string(nil), cls.Tags...),
 		Side:         tactics.Player,
@@ -251,6 +315,7 @@ func enemyUnit(cat *defs.Catalog, e defs.EnemyPlacement, name string) (tactics.U
 	return tactics.UnitSetup{
 		Name:         name,
 		ClassName:    cls.Name,
+		Aptitude:     aptitudeOf(cls),
 		StaffHealCap: cls.StaffHealCap,
 		Tags:         append([]string(nil), cls.Tags...),
 		Side:         tactics.Enemy,

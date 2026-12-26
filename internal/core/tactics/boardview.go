@@ -10,6 +10,7 @@ type BoardView struct {
 	Result             Result
 	terrain            [][]Terrain
 	units              []Unit
+	fixtures           []Fixture
 	pendingResume      bool
 	reinforcementHints []ReinforcementHint
 }
@@ -20,16 +21,19 @@ func NewBoardView(setup Setup) (BoardView, error) {
 	if err := validateSetup(setup); err != nil {
 		return BoardView{}, err
 	}
+	regions := terrainRegions(setup.Terrain)
 	units := make([]Unit, len(setup.Units))
 	for i, u := range setup.Units {
 		units[i] = newUnit(u)
+		units[i].region = regions[u.Pos]
 	}
-	return BoardView{Turn: 1, Phase: Player, Result: Ongoing, terrain: cloneTerrain(setup.Terrain), units: units}, nil
+	return BoardView{Turn: 1, Phase: Player, Result: Ongoing, terrain: cloneTerrain(setup.Terrain), units: units, fixtures: newFixtures(setup.Fixtures)}, nil
 }
 
 // BoardView は現在の戦闘から独立した参照値を返す（DES-RWD-05）。
 func (b *Battle) BoardView() BoardView {
 	v := newBoardView(b.terrain, b.units, b.Turn, b.Phase, b.Result, b.NeedsResume())
+	v.fixtures = b.Fixtures()
 	v.reinforcementHints = reinforcementHints(v.Width(), v.Height(), b.Turn, b.Result, b.progress, b.reinforcements, reservedOrigins(b.mapEvents, b.mapState))
 	return v
 }
@@ -46,6 +50,7 @@ func (b *Battle) PreviewRewind(id uint64) (BoardView, error) {
 		}
 		s := h.before
 		v := newBoardView(s.terrain, s.units, s.Turn, s.Phase, s.Result, s.Result == Ongoing && s.progress.stage != playerInput)
+		v.fixtures = cloneFixtures(s.fixtures)
 		v.reinforcementHints = reinforcementHints(v.Width(), v.Height(), s.Turn, s.Result, s.progress, s.reinforcements, reservedOrigins(s.mapEvents, s.mapState))
 		return v, nil
 	}

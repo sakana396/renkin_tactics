@@ -547,6 +547,16 @@ func (s *SceneController) prepareUnit(i int) tactics.Unit {
 			}
 			return out
 		}()}
+	for _, a := range cls.Aptitudes {
+		switch a {
+		case defs.AptitudeRepair:
+			u.Aptitude.Repair = true
+		case defs.AptitudeUnlock:
+			u.Aptitude.Unlock = true
+		case defs.AptitudeUnlockAdjacent:
+			u.Aptitude.UnlockAdjacent = true
+		}
+	}
 	// 名簿の武器の列を順に写し、先頭（初めの装備）を装備にする（DES-ITM-02、REV-069 の申し送り）。
 	for _, id := range m.Weapons {
 		u.Weapons = append(u.Weapons, s.prepareWeapon(id))

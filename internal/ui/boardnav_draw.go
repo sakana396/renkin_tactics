@@ -152,6 +152,7 @@ func (g *Game) drawOverview(dst *ebiten.Image, v MapOverviewView) {
 			g.drawTileSize(dst, t, c.Rect.Min.X, c.Rect.Min.Y, l.Cell)
 		}
 	}
+	g.drawFixtureMarks(dst, v.Fixtures)
 	for _, h := range v.Hints {
 		strokeImageRect(dst, h, 1, hintColor)
 	}

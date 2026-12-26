@@ -104,6 +104,15 @@ type Controller struct {
 	// confirmEnd は、行動していない自軍がいるときに E を 1 回押したこと。
 	confirmEnd bool
 
+	// fixtureVerb・fixtureSel は仕掛けの対象の選択（DES-NG-28）。before は操作の再生中に描く操作の前の盤面。
+	// opFrames・opUnit・opValid は Selected の仕掛けの枠の覚え。
+	fixtureVerb string
+	fixtureSel  int
+	before      *tactics.BoardView
+	opFrames    []tactics.Pos
+	opUnit      int
+	opValid     bool
+
 	// item は爆弾を選んだときの手持ちの添字、blast は仮に選んだ爆心、blastPicked は爆心を仮選択していること（DES-NG-05）。
 	item               int
 	blast              tactics.Pos
@@ -193,6 +202,13 @@ func (c *Controller) Click(p tactics.Pos) {
 		case ok && c.battle.Units()[i].Side == tactics.Player && !c.battle.Units()[i].Acted:
 			// 出している敵の範囲は保つ（DES-IT06 12.4 節）。
 			c.state, c.unit = Selected, i
+			c.opValid = false
+			// 修理中のユニットは移動先を選ばず、その場の行動の一覧を出す（DES-NG-28）。
+			if u := c.battle.Units()[i]; u.Repairing {
+				c.state, c.dest = Moved, u.Pos
+				c.itemAvailableValid = false
+				c.camera.Focus(u.Pos)
+			}
 		case ok && c.battle.Units()[i].Side == tactics.Enemy:
 			// 敵の移動と攻撃の範囲を足す・消す（DES-UI-27）。
 			c.toggleWatched(i)
@@ -215,6 +231,8 @@ func (c *Controller) Click(p tactics.Pos) {
 		}
 	case BombTargeting:
 		c.clickBlast(p)
+	case FixtureTargeting:
+		c.clickFixture(p)
 	case ItemTargeting:
 		c.clickItemTarget(p)
 	case Targeting, HealTargeting:
@@ -265,6 +283,10 @@ func (c *Controller) ChooseAction(a tactics.Action) {
 		c.chooseWeapons(c.staffWeapons(), StaffMenu, HealTargeting)
 	case tactics.UseItem:
 		c.state = ItemMenu
+	case tactics.Operate:
+		if verbs := c.operateVerbs(); len(verbs) > 0 {
+			c.ChooseOperate(verbs[0])
+		}
 	}
 	if c.state == Targeting || c.state == HealTargeting {
 		targets := c.Targets()
@@ -360,6 +382,17 @@ func (c *Controller) Cancel() {
 		c.state = Idle
 	case Moved:
 		c.state = Selected
+		if c.battle.Units()[c.unit].Repairing {
+			c.state = Idle
+		}
+	case FixtureTargeting:
+		if c.fixtureSel >= 0 {
+			c.fixtureSel = -1
+		} else {
+			c.state = Moved
+			c.camera.Focus(c.dest)
+		}
+		c.message = ""
 	case Targeting, HealTargeting:
 		// 攻撃の直接クリックは予測から移動先選択へ、それ以外は予測 → 相手 → 行動一覧へ戻る（DES-UI-34）。
 		if c.state == Targeting && c.quickSpots != nil {
@@ -432,6 +465,9 @@ func (c *Controller) EndPhase() {
 	if c.hasUnacted() && !c.confirmEnd {
 		c.confirmEnd = true
 		c.message = "まだ行動していない自軍がいます。もう一度 E を押すと番を終えます"
+		if c.repairWaiting() {
+			c.message = repairEndTurnMessage
+		}
 		return
 	}
 	events, err := c.log.EndPhase(c.battle)
@@ -479,6 +515,9 @@ func (c *Controller) Tick() {
 // showPhase は、表示する出来事が PhaseStart なら、画面に出すターンと番を合わせる（DES-UI-03）。
 func (c *Controller) showPhase() {
 	c.focusEvent(c.events[c.index])
+	if c.events[c.index].Kind == tactics.EventOperate {
+		c.before = nil
+	}
 	if e := c.events[c.index]; e.Kind == tactics.EventPhaseStart {
 		c.shownTurn, c.shownSide = e.Turn, e.Side
 	}
@@ -500,19 +539,27 @@ func (c *Controller) Units() []tactics.Unit {
 	}
 	units := c.battle.Units()
 	switch c.state {
-	case Moved, Targeting, HealTargeting, ItemMenu, WeaponMenu, StaffMenu, BombTargeting, ItemTargeting:
+	case Moved, Targeting, HealTargeting, ItemMenu, WeaponMenu, StaffMenu, BombTargeting, ItemTargeting, FixtureTargeting:
 		units[c.unit].Pos = c.dest
 	}
 	return units
 }
 
-// Actions は、Moved でできる行動を攻撃（杖なら回復）・アイテム・待機の順に返す（DES-UI-02、DES-UI-18）。
+// Actions は、Moved でできる行動を攻撃（杖なら回復）・アイテム・仕掛けの操作・待機の順に返す（DES-UI-02、DES-UI-18、DES-NG-28）。
+// 仕掛けの操作は、操作の名前ごとに 1 つ（tactics.Operate）を並べる。修理中のユニットは仕掛けの操作だけ。
 // 攻撃は射程に相手がいるとき、アイテムは、爆弾があれば常に、回復薬だけなら HP が最大でないときだけ出す（DES-NG-05）。
 func (c *Controller) Actions() []tactics.Action {
 	if c.state != Moved {
 		return nil
 	}
 	var out []tactics.Action
+	verbs := c.operateVerbs()
+	if c.battle.Units()[c.unit].Repairing {
+		for range verbs {
+			out = append(out, tactics.Operate)
+		}
+		return out
+	}
 	if len(c.Targets()) > 0 {
 		out = append(out, tactics.Attack)
 	}
@@ -521,6 +568,9 @@ func (c *Controller) Actions() []tactics.Action {
 	}
 	if len(c.availableItems()) > 0 {
 		out = append(out, tactics.UseItem)
+	}
+	for range verbs {
+		out = append(out, tactics.Operate)
 	}
 	return append(out, tactics.Wait)
 }
@@ -788,9 +838,19 @@ func (c *Controller) hoveredItem() int {
 // Selected では選んだ自軍の範囲を返す。赤は、移動できるマスから武器が届くマスのうち、移動できないマス。
 // Moved・Targeting・HealTargeting では、移動先から武器が届くマスを第二戻り値で返す。
 func (c *Controller) Overlay() (blue, red map[tactics.Pos]bool) {
+	// 修理中のユニットは「直す」しかできないので、攻撃の範囲を出さない（DES-NG-26、DES-NG-28）。
+	repairing := false
+	switch c.state {
+	case Selected, Moved:
+		repairing = c.battle.Units()[c.unit].Repairing
+	}
 	switch c.state {
 	case Selected:
-		return c.ranges(c.unit)
+		blue, red = c.ranges(c.unit)
+		if repairing {
+			red = nil
+		}
+		return blue, red
 	case Canto:
 		// 再移動で行けるマスだけを青で出す（DES-IT06 12.3 節）。
 		blue = map[tactics.Pos]bool{}
@@ -812,6 +872,9 @@ func (c *Controller) Overlay() (blue, red map[tactics.Pos]bool) {
 		}
 		return nil, red
 	case Moved, Targeting, HealTargeting, WeaponMenu, StaffMenu:
+		if repairing {
+			return nil, nil
+		}
 		// 相手を選んでいる間と一覧の上の行は、選んだ武器 1 本の射程、ほかは攻撃の武器を合わせた射程（DES-ITM-02）。
 		cells := c.battle.AttackRange(c.unit, c.dest)
 		w := c.weapon
@@ -989,7 +1052,8 @@ func (c *Controller) computeDanger() map[tactics.Pos]bool {
 }
 
 // dangerSignature は、危険範囲の結果を左右する盤面の値を並べた印を返す（#227）。
-// 位置・生死・陣営・移動力・粘着（移動 0）・武器の射程と種類。地形と兵種のスキルは戦闘中に変わらない。
+// 位置・生死・陣営・移動力・粘着（移動 0）・武器の射程と種類と、仕掛けの操作済み（門が開くと地形が変わる。DES-NG-28）。
+// 兵種のスキルは戦闘中に変わらない。
 // 値が 1 つでも違えば印が変わる。範囲に影響しない値（HP や剛力薬など）は入れない。
 func (c *Controller) dangerSignature() []int {
 	units := c.battle.Units()
@@ -1007,6 +1071,13 @@ func (c *Controller) dangerSignature() []int {
 		for _, w := range u.Weapons {
 			sig = append(sig, int(w.Type), w.MinRange, w.MaxRange)
 		}
+	}
+	for _, f := range c.battle.Fixtures() {
+		done := 0
+		if f.Done {
+			done = 1
+		}
+		sig = append(sig, done)
 	}
 	return sig
 }
@@ -1030,12 +1101,19 @@ func (c *Controller) ranges(i int) (blue, red map[tactics.Pos]bool) {
 
 // act は決定したコマンドで Act を 1 回だけ呼び、出来事の再生を始める（DES-UI-02、DES-BTL-04）。
 func (c *Controller) act(cmd tactics.Command) {
+	// 操作は地形と仕掛けを変えるので、再生の表示まで操作の前の盤面を描く（DES-NG-28）。
+	var before *tactics.BoardView
+	if cmd.Action == tactics.Operate {
+		v := c.battle.BoardView()
+		before = &v
+	}
 	events, err := c.log.Act(c.battle, cmd)
 	if err != nil {
 		// 決定に失敗したら仮選択を保ち、戦闘の状態も変えない（DES-UI-34）。
 		c.message = fmt.Sprintf("行動できません: %v", err)
 		return
 	}
+	c.before = before
 	c.play(events)
 	c.checkLog()
 }
@@ -1054,7 +1132,7 @@ func (c *Controller) checkLog() {
 
 // play は出来事の再生を始める（DES-UI-04）。
 func (c *Controller) play(events []tactics.Event) {
-	c.itemAvailableValid = false
+	c.itemAvailableValid, c.opValid = false, false
 	c.record = append(c.record, events...)
 	c.state, c.events, c.index, c.frame = Playing, events, 0, 0
 	// 出している敵の範囲（watched）は保ち、再生のあとで戦死した敵を除く（DES-UI-27）。
@@ -1071,6 +1149,7 @@ func (c *Controller) play(events []tactics.Event) {
 func (c *Controller) finish() {
 	// 画面に出すターンと番は、表示した PhaseStart で合わせてある（showPhase）。
 	c.events, c.index, c.frame = nil, 0, 0
+	c.before = nil
 	c.refreshHints()
 	c.pruneWatched()
 	if c.battle.Result != tactics.Ongoing {

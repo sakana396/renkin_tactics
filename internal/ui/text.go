@@ -26,6 +26,8 @@ func actionName(a tactics.Action) string {
 		return "回復"
 	case tactics.UseItem:
 		return "アイテム"
+	case tactics.Operate:
+		return "操作"
 	default:
 		return "待機"
 	}
@@ -286,6 +288,9 @@ func (c *Controller) Guide() []string {
 		lines = append(lines, guideDanger)
 	case ItemTargeting:
 		lines = append(lines, c.itemGuide()...)
+	case FixtureTargeting:
+		lines = append(lines, c.fixtureGuide()...)
+		lines = append(lines, guideDanger)
 	case BombTargeting:
 		lines = append(lines, c.bombGuide()...)
 		if c.message == "" || !c.blastPicked {
@@ -314,7 +319,7 @@ func (c *Controller) Guide() []string {
 	case Playing:
 		// PhaseStart は 1 行目と同じ文になるので出さない。
 		if e, _, ok := c.Event(); ok && e.Kind != tactics.EventPhaseStart {
-			lines = append(lines, EventText(e))
+			lines = append(lines, c.eventText(e))
 		}
 		lines = append(lines, "Space・Enter（押している間）: 早送り")
 		return lines

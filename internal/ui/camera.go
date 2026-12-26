@@ -86,7 +86,7 @@ func (c *Controller) Scroll(dx, dy int) {
 		return
 	}
 	switch c.state {
-	case Idle, Selected, Targeting, HealTargeting, Canto, BombTargeting, ItemTargeting:
+	case Idle, Selected, Targeting, HealTargeting, Canto, BombTargeting, ItemTargeting, FixtureTargeting:
 		c.camera.Move(dx, dy)
 	}
 }

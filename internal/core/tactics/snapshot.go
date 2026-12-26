@@ -26,7 +26,9 @@ type phaseProgress struct {
 // battleSnapshot は復元対象だけの深い写し。履歴と次の ID・残り回数は含めない（DES-RWD-01・03）。
 // 明示の番終了は playerInput、自動移行は enemyStart を保存する（DES-IT04 7.1 節）。
 // 待っている再移動（DES-BTL-10）も値として含める。
-// 地形と増援・出来事の定義は New が入力から独立させ、戦闘中に変更しないので共有する。出来事の状態は深く写す（DES-IT06 9.3 節）。
+// 増援・出来事の定義は New が入力から独立させ、戦闘中に変更しないので共有する。出来事の状態は深く写す（DES-IT06 9.3 節）。
+// 地形の表は、門・扉が開くときに新しい表へ差し替え、元の表は書き換えないので共有する（DES-NG-27）。
+// 仕掛けは進み具合と操作済みを写す。
 type battleSnapshot struct {
 	Turn           int
 	Phase          Side
@@ -43,6 +45,7 @@ type battleSnapshot struct {
 	groupPlan      map[int]Pos
 	groupDanger    map[int]map[Pos]bool
 	groupCollapsed map[string]bool
+	fixtures       []Fixture
 	rngState       []byte
 	eventCount     int
 }
@@ -54,7 +57,7 @@ func (b *Battle) snapshot() battleSnapshot {
 	return battleSnapshot{
 		Turn: b.Turn, Phase: b.Phase, Result: b.Result,
 		units: b.Units(), terrain: b.terrain, reinforcements: b.reinforcements,
-		progress: b.progress, mapEvents: b.mapEvents, mapState: b.mapState.clone(), canto: b.canto, groupEntered: cloneGroupEntered(b.groupEntered), groupGathering: cloneGroupEntered(b.groupGathering), groupPlan: cloneGroupPlan(b.groupPlan), groupDanger: cloneGroupDanger(b.groupDanger), groupCollapsed: cloneGroupEntered(b.groupCollapsed), rngState: append([]byte(nil), data...), eventCount: b.eventCount,
+		progress: b.progress, mapEvents: b.mapEvents, mapState: b.mapState.clone(), canto: b.canto, groupEntered: cloneGroupEntered(b.groupEntered), groupGathering: cloneGroupEntered(b.groupGathering), groupPlan: cloneGroupPlan(b.groupPlan), groupDanger: cloneGroupDanger(b.groupDanger), groupCollapsed: cloneGroupEntered(b.groupCollapsed), rngState: append([]byte(nil), data...), eventCount: b.eventCount, fixtures: b.Fixtures(),
 	}
 }
 
@@ -76,6 +79,7 @@ func (b *Battle) restore(s battleSnapshot) error {
 	b.progress, b.eventCount = s.progress, s.eventCount
 	b.mapEvents, b.mapState = s.mapEvents, s.mapState.clone()
 	b.canto = s.canto
+	b.fixtures = cloneFixtures(s.fixtures)
 	b.groupEntered, b.groupGathering, b.groupPlan = cloneGroupEntered(s.groupEntered), cloneGroupEntered(s.groupGathering), cloneGroupPlan(s.groupPlan)
 	b.groupDanger = cloneGroupDanger(s.groupDanger)
 	b.groupCollapsed = cloneGroupEntered(s.groupCollapsed)

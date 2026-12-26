@@ -167,7 +167,7 @@ func (c *Controller) infoCell(x, y int) (tactics.Pos, bool) {
 // selectedCell は、選んでいるユニットのマス（移動先を選んだあとは移動先）を返す（DES-UI-27）。選んでいなければ ok が偽。
 func (c *Controller) selectedCell() (tactics.Pos, bool) {
 	switch c.state {
-	case Selected, Moved, Targeting, HealTargeting, ItemMenu, WeaponMenu, StaffMenu, Canto, BombTargeting, ItemTargeting:
+	case Selected, Moved, Targeting, HealTargeting, ItemMenu, WeaponMenu, StaffMenu, Canto, BombTargeting, ItemTargeting, FixtureTargeting:
 		if units := c.Units(); c.unit >= 0 && c.unit < len(units) && units[c.unit].Alive {
 			return units[c.unit].Pos, true
 		}
@@ -554,6 +554,11 @@ func (v *InfoView) addEquip(u tactics.Unit, x, y int) int {
 	}
 
 	// スキルは名前を黄で 1 行に出し、次の行に効果の文を出す。キャラのスキルのあとに兵種のスキルを並べる（DES-IT06 12.2 節）。
+	// 仕掛けの適性（DES-NG-28）。
+	if line := aptitudeLine(u.Aptitude); line != "" {
+		v.text(x, y, line, StylePlain)
+		y += lineHeight
+	}
 	v.text(x, y, "スキル:", StyleLabel)
 	skills := unitSkills(u)
 	if len(skills) == 0 {
