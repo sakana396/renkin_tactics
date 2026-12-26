@@ -312,6 +312,11 @@ func checkCommanderSeparateRegionIt07(t *testing.T) {
 	eastFollower := b.units[2]
 	eastFollower.Pos = Pos{5, 1}
 	b.units = append(b.units, eastLeader, eastFollower)
+	// 壁を足してから置き直すので、出たときの領域も作り直す（DES-NG-27）。
+	b.groupRegions = terrainRegions(b.terrain)
+	for i := range b.units {
+		b.units[i].region = b.groupRegions[b.units[i].Pos]
+	}
 	b.fall(nil, 1)
 	if !b.units[2].Collapsed || b.units[4].Collapsed || b.units[5].Collapsed {
 		t.Fatalf("領域を混同した: %+v / %+v / %+v", b.units[2], b.units[4], b.units[5])

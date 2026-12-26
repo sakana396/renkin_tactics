@@ -143,6 +143,8 @@ type (
 		Avoid       int    `toml:"avoid"`
 		Def         int    `toml:"def"`
 		HealPercent int    `toml:"heal_percent"`
+		// OpensTo は、省略と空の文字列を見分けるので、ポインタにする（DES-NG-27）。
+		OpensTo *string `toml:"opens_to"`
 	}
 	rawStats struct {
 		HP  int `toml:"hp"`
@@ -162,6 +164,7 @@ type (
 		WeaponTypes []string `toml:"weapon_types"`
 		Tags        []string `toml:"tags"`
 		Skills      []string `toml:"skills"`
+		Aptitudes   []string `toml:"aptitudes"`
 		Base        rawStats `toml:"base"`
 		// StaffHealCap は杖の回復量の上限。省略は 0（上限なし）（DES-IT06 7.1 節）。
 		StaffHealCap int `toml:"staff_heal_cap"`
@@ -303,6 +306,17 @@ type (
 		Enemies        []rawEnemy         `toml:"enemies"`
 		Reinforcements []rawReinforcement `toml:"reinforcements"`
 		Events         []rawEvent         `toml:"events"`
+		Fixtures       []rawFixture       `toml:"fixtures"`
+	}
+	// rawFixture は仕掛け 1 つ（DES-NG-27）。Opens・Turns・Item は、書いたかを見分ける。
+	rawFixture struct {
+		ID    string    `toml:"id"`
+		Kind  string    `toml:"kind"`
+		X     int       `toml:"x"`
+		Y     int       `toml:"y"`
+		Opens []rawSlot `toml:"opens"`
+		Turns *int      `toml:"turns"`
+		Item  *string   `toml:"item"`
 	}
 	rawChapter struct {
 		Goal   string         `toml:"goal"`
@@ -718,6 +732,9 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 		v.atLeast(FileTerrains, p+".def", r.Def, 0)
 		v.between(FileTerrains, p+".heal_percent", r.HealPercent, 0, 100)
 		t := defs.TerrainDef{ID: r.ID, Name: r.Name, Symbol: r.Symbol, Cost: r.Cost, Avoid: r.Avoid, Def: r.Def, HealPercent: r.HealPercent}
+		if r.OpensTo != nil {
+			t.OpensTo = *r.OpensTo
+		}
 		terrains[i] = t
 		if n := utf8.RuneCountInString(r.Symbol); n != 1 {
 			v.add(FileTerrains, p+".symbol", "地形の文字 %q は 1 文字にしてください（%d 文字）", r.Symbol, n)
@@ -729,6 +746,30 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 		}
 		symbolAt[r.Symbol] = p
 		ref.bySymbol[r.Symbol] = t
+	}
+
+	// 開いたあとの地形（DES-NG-27）。すべての地形を読んでから参照する。
+	for i, r := range rd.terrains {
+		if r.OpensTo == nil {
+			continue
+		}
+		path := fmt.Sprintf("terrains[%d].opens_to", i)
+		if r.Cost != 0 {
+			v.add(FileTerrains, path, "開いたあとの地形は、cost が 0 の地形にだけ書けます")
+		}
+		found := false
+		for _, o := range rd.terrains {
+			if o.ID == *r.OpensTo {
+				found = true
+				if o.Cost < 1 {
+					v.add(FileTerrains, path, "開いたあとの地形 %q の cost は 1 以上にしてください", o.ID)
+				}
+				break
+			}
+		}
+		if !found {
+			v.add(FileTerrains, path, "地形 %q がありません", *r.OpensTo)
+		}
 	}
 
 	// クラス（規則 2、4。能力の範囲はキャラ・敵でボーナスを足したあとに確かめる）。
@@ -758,6 +799,8 @@ func (v *validator) build(rd rawData) *defs.Catalog {
 			kinds = []string{r.WeaponType}
 		}
 		c := defs.ClassDef{ID: r.ID, Name: r.Name, WeaponTypes: kinds, StaffHealCap: r.StaffHealCap, Base: toStats(r.Base), Tags: append([]string(nil), r.Tags...), Skills: append([]string(nil), r.Skills...)}
+		c.Aptitudes = append([]string(nil), r.Aptitudes...)
+		v.aptitudes(p, c.Aptitudes)
 		v.tags(FileClasses, p+".tags", "兵種の分類", c.Tags)
 		v.atLeast(FileClasses, p+".staff_heal_cap", c.StaffHealCap, 0)
 		classes[i] = c
@@ -1334,6 +1377,7 @@ func (v *validator) noStaff(ref refs, weapons []weaponRef) {
 func (v *validator) mapDef(ref refs, p string, r rawMap) defs.MapDef {
 	const f = FileMaps
 	m := defs.MapDef{ID: r.ID, Name: r.Name, Rows: r.Rows}
+	errorsBefore := len(v.errs)
 
 	// 地形の行（規則 3、8）。
 	if n := len(r.Rows); n < 1 || n > maxMapSize {
@@ -1419,6 +1463,9 @@ func (v *validator) mapDef(ref refs, p string, r rawMap) defs.MapDef {
 		}
 	}
 
+	// 仕掛け（DES-NG-27）。
+	m.Fixtures = v.fixtures(ref, p, r, grid)
+
 	// 出来事（DES-MAP-07）。
 	m.Events = v.mapEvents(ref, p, r.Events, len(grid), width(grid), inMap, enemyIDs)
 	approaches := map[string]string{}
@@ -1497,6 +1544,10 @@ func (v *validator) mapDef(ref refs, p string, r rawMap) defs.MapDef {
 		for k, e := range event.Enemies {
 			checkCommander(fmt.Sprintf("%s.events[%d].enemies[%d]", p, j, k), e)
 		}
+	}
+	// 経路の検証は仕掛けのあるマップだけで行う（DES-NG-27）。
+	if len(m.Fixtures) > 0 && len(v.errs) == errorsBefore {
+		v.fixturePaths(ref, p, m, grid)
 	}
 	return m
 }

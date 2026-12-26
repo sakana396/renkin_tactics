@@ -44,6 +44,30 @@ const (
 	EventChargeGroup     = "charge_group"
 )
 
+// 兵種の適性（DES-NG-26）。
+const (
+	AptitudeRepair         = "repair"
+	AptitudeUnlock         = "unlock"
+	AptitudeUnlockAdjacent = "unlock_adjacent"
+)
+
+// 仕掛けの種類（DES-NG-26）。
+const (
+	FixtureBrokenDevice = "broken_device"
+	FixtureSealedDevice = "sealed_device"
+	FixtureDoor         = "door"
+	FixtureChest        = "chest"
+)
+
+// FixtureDef は仕掛け 1 つの定義（DES-NG-27）。
+type FixtureDef struct {
+	ID, Kind string
+	X, Y     int
+	Opens    []Slot // 開くマス。扉は読み込みで自分のマス 1 つにする。
+	Turns    int    // 壊れた装置は 1〜5、ほかは 0。
+	Item     string // 宝箱だけ。
+}
+
 // GameDef はゲーム全体の定義（DES-DAT-01。反復 2 で変更）。
 // Party は初めの名簿（キャラの ID の並び）、Stock は初めの共有の在庫（空でもよい）。
 type GameDef struct {
@@ -60,6 +84,8 @@ type TerrainDef struct {
 	Avoid       int
 	Def         int
 	HealPercent int
+	// OpensTo は閉じた門・扉が開いたあとの地形の ID。ほかは空（DES-NG-27）。
+	OpensTo string
 }
 
 // Stats は能力の値（DES-DAT-01）。クラスの基本値と、キャラ・敵のボーナスに使う。
@@ -86,6 +112,7 @@ type ClassDef struct {
 	StaffHealCap int
 	Tags         []string // 特効の分類（DES-DAT-04）。
 	Skills       []string // 兵種のスキルの ID（DES-DAT-04、DES-BTL-10）。
+	Aptitudes    []string // 仕掛けの適性（DES-NG-26）。
 	Base         Stats
 }
 
@@ -269,6 +296,7 @@ type MapDef struct {
 	Enemies        []EnemyPlacement
 	Reinforcements []Reinforcement
 	Events         []MapEvent
+	Fixtures       []FixtureDef // 仕掛け（DES-NG-27）。
 }
 
 // ChapterDef は章 1 つの定義（DES-DAT-01 の反復 2 の変更）。
@@ -338,6 +366,7 @@ func NewCatalog(game GameDef, terrains []TerrainDef, classes []ClassDef, weapons
 		v.WeaponTypes = append([]string(nil), v.WeaponTypes...)
 		v.Tags = append([]string(nil), v.Tags...)
 		v.Skills = append([]string(nil), v.Skills...)
+		v.Aptitudes = append([]string(nil), v.Aptitudes...)
 		c.classes[v.ID] = v
 	}
 	for _, v := range weapons {
@@ -426,6 +455,7 @@ func (c *Catalog) Class(id string) (ClassDef, bool) {
 	v.WeaponTypes = append([]string(nil), v.WeaponTypes...)
 	v.Tags = append([]string(nil), v.Tags...)
 	v.Skills = append([]string(nil), v.Skills...)
+	v.Aptitudes = append([]string(nil), v.Aptitudes...)
 	return v, ok
 }
 
@@ -492,6 +522,7 @@ func (c *Catalog) Characters() []CharacterDef {
 func (c *Catalog) Classes() []ClassDef {
 	out := make([]ClassDef, 0, len(c.classes))
 	for _, v := range c.classes {
+		v.Aptitudes = append([]string(nil), v.Aptitudes...)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })

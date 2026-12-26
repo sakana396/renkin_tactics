@@ -55,3 +55,43 @@ cost = 1
 avoid = 20
 def = 2
 heal_percent = 20
+
+# 仕掛けで開く門と扉（DES-NG-27）。閉じた地形は通れず、opens_to が開いたあとの地形
+
+[[terrains]]
+id = "gate_closed"
+name = "閉じた門"
+symbol = "G"
+cost = 0
+avoid = 0
+def = 0
+heal_percent = 0
+opens_to = "gate_open"
+
+[[terrains]]
+id = "gate_open"
+name = "開いた門"
+symbol = "g"
+cost = 1
+avoid = 0
+def = 0
+heal_percent = 0
+
+[[terrains]]
+id = "door_closed"
+name = "閉じた扉"
+symbol = "D"
+cost = 0
+avoid = 0
+def = 0
+heal_percent = 0
+opens_to = "door_open"
+
+[[terrains]]
+id = "door_open"
+name = "開いた扉"
+symbol = "d"
+cost = 1
+avoid = 0
+def = 0
+heal_percent = 0
